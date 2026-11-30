@@ -20,6 +20,7 @@ function routesFor(file, pool) {
             if (name === '../config/db') return pool;
             if (name === '../lib/handoffs') return require('../lib/handoffs');
             if (name === '../lib/session') return {readSession:()=>null};
+            if (name === '../lib/shipment-leg-writes') return require('../lib/shipment-leg-writes');
             throw new Error('Unexpected dependency: ' + name);
         }
     };

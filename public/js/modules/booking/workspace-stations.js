@@ -1,4 +1,9 @@
 // Station presentation and copy actions use visual-to-physical row mapping after sorting.
+function workspaceStopLabel(row) {
+    const stops=row.confirmed_stops||row._dynamicStops||[];
+    const names=[...stops].sort((a,b)=>(a.segment===b.segment?a.position-b.position:a.segment==='after_pickup'?-1:1)).map(stop=>stop.location||'ยังไม่ระบุลาน');
+    return names.length?'ฝาก: '+names.join(' → ')+' · แก้ไข':'＋ เพิ่มจุดฝาก';
+}
 function workspaceHasSecondContainer(row) {
     return ['container_2_no','seal_2_no','pop_2_no'].some(key=>String(row[key]||'').trim()) ||
         ['tare_2','max_gross_2'].some(key=>Number(row[key])>0);
@@ -119,14 +124,18 @@ function workspaceCopyRenderer(instance, td, visual, col, prop, value, propertie
         event.stopPropagation(); button.disabled = true;
         const row = instance.getSourceDataAtRow(instance.toPhysicalRow(visual));
         try {
+            const orderId=row.order_id;
             const source = await workspacePreviousCrew(row, prop === '_copy_delivery' ? 2 : 3);
             if (!source.plate && !source.driver) { alert('ขาก่อนหน้ายังไม่มีทะเบียนรถหรือคนขับ'); return; }
             const target = prop === '_copy_delivery' ? 'leg2' : 'leg3';
-            const existing = row[target+'_plate'] || row[target+'_driver'];
+            if(hotGridInstance!==instance)return;
+            const latest=instance.getSourceData().find(item=>item.order_id===orderId);
+            if(!latest)return;
+            const existing = latest[target+'_plate'] || latest[target+'_driver'];
             if (existing && !confirm('แทนที่รถและคนขับด้วยข้อมูลจาก '+source.label+'?')) return;
             const current = instance.toVisualRow(instance.getSourceData().findIndex(item=>item.order_id===row.order_id));
             if (current == null) return;
-            instance.setDataAtRowProp([[current,target+'_plate',source.plate||null],[current,target+'_driver',source.driver||null]]);
+            instance.setDataAtRowProp([[current,target+'_plate',source.plate||null],[current,target+'_driver',source.driver||null]],'crew-copy');
             document.getElementById('dispatch-stage-help').textContent = row.order_id+' · ดึงรถและคนขับจาก '+source.label+' แล้ว กรุณากดบันทึกข้อมูล';
         } catch (error) { alert(error.message); }
         finally { button.disabled = false; }
@@ -138,9 +147,16 @@ async function workspacePreviousCrew(row, target) {
     const response = await fetch('/api/dispatch/stops/'+encodeURIComponent(row.order_id));
     const result = await response.json();
     if (!response.ok || !result.success) throw new Error(result.message || 'โหลดข้อมูลขาฝากตู้ไม่สำเร็จ');
-    const segment = target === 2 ? 'after_pickup' : 'after_delivery';
-    const stop = result.data.filter(item=>item.segment===segment).sort((a,b)=>a.position-b.position).at(-1);
-    if (stop) return {plate:stop.plate, driver:stop.driver, label:'จุดฝาก '+(stop.location||stop.stop_id)};
-    const prefix = 'leg'+(target-1);
-    return {plate:row[prefix+'_plate'], driver:row[prefix+'_driver'], label:target===2?'PICK UP':'DELIVERY'};
+    return workspaceResolvePreviousCrew(row,target,result.data);
+}
+
+function workspaceResolvePreviousCrew(row,target,stops) {
+    const meaningful=crew=>String(crew.plate||'').trim()||String(crew.driver||'').trim();
+    const segment=target===2?'after_pickup':'after_delivery';
+    const candidates=stops.filter(item=>item.segment===segment).sort((a,b)=>b.position-a.position)
+        .map(stop=>({plate:stop.plate,driver:stop.driver,label:'จุดฝาก '+(stop.location||stop.stop_id)}));
+    const previous='leg'+(target-1);
+    candidates.push({plate:row[previous+'_plate'],driver:row[previous+'_driver'],label:target===2?'PICK UP':'DELIVERY'});
+    if(target===3)candidates.push(workspaceResolvePreviousCrew(row,2,stops));
+    return candidates.find(meaningful)||{plate:null,driver:null,label:'ขาก่อนหน้า'};
 }

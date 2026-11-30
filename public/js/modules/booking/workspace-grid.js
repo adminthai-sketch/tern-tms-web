@@ -10,10 +10,10 @@ let workspaceMode = ''; // เก็บโหมดงานของ Booking �
 
 // 🎨 1. ตั้งค่าหมวดหมู่ตารางและสี (แยกรายได้-ค่าใช้จ่าย)
 const workspaceGroups = {
-    job: { label: 'ข้อมูลงาน', fields: [['mode','MODE'],['customer_name','ลูกค้า'],['job_owner','เจ้าของงาน'],['origin','ต้นทาง'],['factory','โรงงาน'],['destination','ปลายทาง'],['container_size','ขนาดตู้']] },
+    job: { label: 'ข้อมูลงาน', fields: [['_stage','สถานีปัจจุบัน'],['mode','MODE'],['customer_name','ลูกค้า'],['job_owner','เจ้าของงาน'],['origin','ต้นทาง'],['factory','โรงงาน'],['destination','ปลายทาง'],['container_size','ขนาดตู้']] },
     pickup: { label: 'PICK UP', fields: [['leg1_plate','ทะเบียนรถ'],['leg1_driver','คนขับ'],['_accept_pickup','รับช่วงงาน'],['leg1_appointment','CY DATE'],['leg1_completed','สถานะรับตู้'],['order_vgm_cutoff','VGM Cutoff']] },
-    container: { label: 'ข้อมูลตู้', fields: [['container_1_no','เบอร์ตู้ 1'],['seal_1_no','SEAL 1'],['tare_1','TARE 1'],['max_gross_1','MAX GROSS 1'],['_container2','ตู้ 2 · รายเที่ยว']] },
-    delivery: { label: 'DELIVERY', fields: [['_copy_delivery','ใช้รถ / คนขับเดิม'],['leg2_plate','ทะเบียนรถ'],['leg2_driver','คนขับ'],['_accept_delivery','รับช่วงงาน'],['leg2_appointment','เวลาเข้าโรงงาน'],['leg2_completed','สถานะส่งมอบ']] },
+    container: { label: 'ข้อมูลตู้', fields: [['container_1_no','เบอร์ตู้'],['seal_1_no','SEAL'],['tare_1','TARE'],['max_gross_1','MAX GROSS'],['_container2','ตู้ 2 · รายเที่ยว']] },
+    delivery: { label: 'DELIVERY', fields: [['_copy_delivery','ใช้รถ / คนขับเดิม'],['leg2_plate','ทะเบียนรถ'],['leg2_driver','คนขับ'],['_accept_delivery','รับช่วงงาน'],['leg2_appointment','เวลาเข้าโรงงาน'],['_stop_action','จุดฝาก / ลาน'],['leg2_completed','สถานะส่งมอบ']] },
     returns: { label: 'RETURN', fields: [['_copy_returns','ใช้รถ / คนขับเดิม'],['leg3_plate','ทะเบียนรถ'],['leg3_driver','คนขับ'],['_accept_returns','รับช่วงงาน'],['order_return_cutoff','Cutoff Time'],['leg3_completed','สถานะคืนตู้']] },
     revenue: { label: 'รายได้ (ลูกค้า)', fields: [['trans_fee','ค่าขนส่ง'],['additional_total','รายได้อื่นรวม'],['additional_notes','หมายเหตุรายได้เพิ่ม'],['iv_no','IV']] },
     expense: { label: 'ค่าใช้จ่าย (ต้นทุน)', fields: [['trip_fee','ค่าเที่ยว'],['port_pass_fee','ค่าผ่านท่า'],['shore_fee','ชอร์'],['lift_fee','ยกตู้'],['deposit_fee','ฝากตู้'],['other_expense','ค่าใช้จ่ายอื่น'],['ar_no','AR']] }
@@ -62,8 +62,8 @@ async function workspaceRequest(url, body) {
 }
 
 function workspaceBuildColumns() {
-    const fields = [['_checkbox','เลือก'],['_action','จัดรถ'],['order_id','Order ID'],['booking_no','Booking'],['_stop_action','จุดฝาก']];
-    const groups = [{label:'จัดการ',colspan:2},{label:'เลขอ้างอิง',colspan:2},'เส้นทาง'];
+    const fields = [['_checkbox','เลือก'],['_action','จัดรถ'],['order_id','Order ID'],['booking_no','Booking']];
+    const groups = [{label:'จัดการ',colspan:2},{label:'เลขอ้างอิง',colspan:2}];
     for (const [key, group] of Object.entries(workspaceGroups)) {
         if (workspaceView[key] === false) {
             fields.push(['_summary_'+key,'สรุปสถานี · กดเพื่อกาง']);
@@ -79,6 +79,7 @@ function workspaceBuildColumns() {
 }
 
 function workspaceSummary(row, key) {
+    if(key==='job')return [tmsOperationStage(row).label,row.mode,row.customer_name].filter(Boolean).join(' · ');
     if (key === 'revenue') return [row.iv_no, 'รายได้: ฿'+(row.trans_fee||0)].filter(Boolean).join(' · ');
     if (key === 'expense') return [row.ar_no, 'คชจ: ฿'+(row.trip_fee||0)].filter(Boolean).join(' · ');
     if (key === 'container') return [row.container_1_no, row.container_2_no].filter(Boolean).join(' / ');
@@ -95,6 +96,7 @@ initContainerHandsontable = function(data) {
     const { fields, groups } = workspaceBuildColumns();
     for (const row of data) {
         row._checkbox = workspaceSelected.has(row.order_id);
+        row._stage=tmsOperationStage(row).label;
         row.additional_total = (row.additional_revenue || []).reduce((sum,item)=>sum+Math.round(Number(item.amount||0)*100),0)/100;
         row.additional_notes = (row.additional_revenue || []).map(item=>[item.type,item.note].filter(Boolean).join(': ')).join(' · ');
         for (const [field, fallback] of [['leg1_appointment','cy_date'],['leg2_appointment',row.mode==='IMPORT'?'unload_date':'load_date'],['order_vgm_cutoff','vgm_cutoff'],['order_return_cutoff','cutoff_time']]) {
@@ -143,7 +145,7 @@ initContainerHandsontable = function(data) {
             if (field === '_checkbox' || field.endsWith('_completed') || field.endsWith('_is_drop') || field === 'is_drop_only') column.type = 'checkbox';
             if (workspaceMoney.includes(field) || /^(tare|max_gross)_/.test(field)) { column.type = 'numeric'; column.numericFormat = {pattern:'0,0.00'}; }
             if (field.endsWith('_plate') || field.endsWith('_driver')) { column.type = 'autocomplete'; column.source = field.endsWith('_plate') ? globalTruckList : globalDriverList; column.strict = false; }
-            if(field==='_stop_action') { column.readOnly=true; column.renderer=(instance,td,r)=>{const row=instance.getSourceDataAtRow(instance.toPhysicalRow(r));td.textContent='ฝาก '+(row.stop_count||0)+' จุด ＋';td.className='workspace-zone-amber';}; }
+            if(field==='_stop_action') { column.readOnly=true; column.renderer=(instance,td,r)=>{const row=instance.getSourceDataAtRow(instance.toPhysicalRow(r));td.textContent=workspaceStopLabel(row);td.title=td.textContent;td.className='workspace-zone-orange';}; }
             if (field === '_action') {
                 column.renderer = (instance, td, r) => {
                     td.replaceChildren(); 
@@ -237,6 +239,7 @@ applyFilters = function() {
 };
 
 saveGridChanges = async function() {
+    if(!await workspaceFinishEditing()){alert('กรุณาตรวจข้อมูลในช่องที่กำลังแก้ไข');return false;}
     if(typeof workspaceFleetOffers!=='undefined')await workspaceFleetOffers;
     for(const input of document.querySelectorAll('.workspace-second-card input'))if(!input.reportValidity())return false;
     if(!workspaceDirty.size) return true;

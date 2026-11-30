@@ -3,6 +3,7 @@ const router = express.Router();
 const pool = require('../config/db');
 const {acceptCompletedLegs}=require('../lib/handoffs');
 const {readSession}=require('../lib/session');
+const {saveShipmentLegPatch}=require('../lib/shipment-leg-writes');
 
 const cleanVal = (val) => (!val || val === '' || val === 'NaN') ? null : String(val).trim();
 const cleanNum = (val) => {
@@ -79,7 +80,8 @@ const shipmentStepFields = shipmentSteps.flatMap(([prefix, extra], index) =>
         const alias = 'step' + (index + 1);
         // Let dispatch keep loading while the vehicle type migration is pending.
         const value = field === 'vehicle_type' ? "to_jsonb(" + alias + ")->>'vehicle_type'" : alias + '.' + field;
-        return value + ' AS ' + column;
+        const selected=field==='vehicle_type'?value:`CASE WHEN ${alias}.order_id IS NULL THEN s.${column} ELSE ${value} END`;
+        return selected + ' AS ' + column;
     })
 ).join(', ');
 const shipmentStepJoins = shipmentSteps.map((_, index) => {
@@ -363,8 +365,9 @@ router.get('/shipments', async (req, res) => {
 
 async function saveDispatchPatch(client, row, actor=null) {
     const result = await client.query(`
-        SELECT s.*, b.mode, b.job_type FROM shipment_operations s
+        SELECT s.*, to_jsonb(s) AS _legacy_values, ${shipmentStepFields}, b.mode, b.job_type FROM shipment_operations s
         JOIN bookings b ON b.booking_no = s.booking_no
+        ${shipmentStepJoins}
         WHERE s.order_id = $1 FOR UPDATE OF s
     `, [row.order_id]);
     if (!result.rows.length) throw requestError('ไม่พบ Order ที่ต้องการบันทึก', 404);
@@ -395,9 +398,17 @@ async function saveDispatchPatch(client, row, actor=null) {
     patch.overall_status = actual ? 'รอวางบิล' :
         DISPATCH_COMPLETION_FIELDS.some(field => order[field]) ? 'กำลังเดินทาง' :
         ['leg1', 'leg2', 'leg3'].some(leg => order[leg + '_plate'] || order[leg + '_driver']) ? 'จัดรถแล้ว' : 'รอจัดรถ';
-    const entries = Object.entries(patch);
+    const persisted={...patch};
+    // Keep a legacy trigger from replacing untouched child values with stale parent values.
+    const before=result.rows[0];
+    if(before._legacy_values)for(const [prefix,extra]of shipmentSteps)for(const suffix of ['plate','driver','completed',extra]){
+        const field=prefix+'_'+suffix;
+        if(!hasField(patch,field)&&before[field]!==before._legacy_values[field])persisted[field]=before[field];
+    }
+    const entries = Object.entries(persisted);
     await client.query('UPDATE shipment_operations SET ' + entries.map(([field], i) => field + ' = $' + (i + 1)).join(', ') +
         ', updated_at = CURRENT_TIMESTAMP WHERE order_id = $' + (entries.length + 1), [...entries.map(([, value]) => value), row.order_id]);
+    await saveShipmentLegPatch(client,row.order_id,patch,order);
     for (const position of [1, 2]) {
         const popField = 'pop_' + position + '_no';
         if (!hasField(row, popField)) continue;

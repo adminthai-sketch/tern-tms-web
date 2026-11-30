@@ -5,7 +5,7 @@ function route(file,query){
     const routes={},router={};let released=false;
     for(const method of ['get','post','put','delete'])router[method]=(path,...handlers)=>routes[method+' '+path]=handlers.at(-1);
     const pool={query,connect:async()=>({query,release(){released=true;}})};
-    const ctx=vm.createContext({require:name=>name==='express'?{Router:()=>router}:name.includes('/handoffs')?require('../lib/handoffs'):
+    const ctx=vm.createContext({require:name=>name==='express'?{Router:()=>router}:name.includes('/shipment-leg-writes')?require('../lib/shipment-leg-writes'):name.includes('/handoffs')?require('../lib/handoffs'):
         name.includes('/session')?{readSession:()=>({id:7}),requirePermission:()=>()=>{}}:pool,module:{exports:{}}});
     vm.runInContext(read(file),ctx);return {routes,released:()=>released};
 }

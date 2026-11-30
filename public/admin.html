@@ -182,6 +182,7 @@
         let globalRolesList = ['Admin', 'User', 'Operation']; 
         let globalTruckList = [];
         let globalDriverList = [];
+        let globalTruckTypes = {};
         let globalCustomersList = []; 
 
         const masterConfigs = {
@@ -211,7 +212,7 @@
                 columns: [
                     { readOnly: true, className: 'bg-slate-50 htCenter' }, 
                     { type: 'text', className: 'font-bold text-primary' }, 
-                    { type: 'dropdown', source: ['6W', '10W', '12W*2', 'เงินสด'], className: 'htCenter' }, 
+                    { type: 'text', className: 'htCenter' },
                     { type: 'dropdown', source: ['ACTIVE', 'INACTIVE', 'MAINTENANCE'], className: 'htCenter font-bold' },
                     { type: 'text' }, { type: 'text' }
                 ]
@@ -284,6 +285,7 @@
             if (!Object.hasOwn(masterConfigs, type)) return;
             history.replaceState(null, '', '#'+type);
             currentMasterType = type;
+            document.getElementById('btn-save-master').disabled=true;
             const cfg = masterConfigs[type];
             deletedIdsList = []; 
 
@@ -310,8 +312,11 @@
             try {
                 let rawRows = [];
                 const response = await fetch(cfg.endpoint);
+                if(!response.ok)throw Error('โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่');
                 if (response.ok) {
                     const result = await response.json();
+                    if(!result.success)throw Error(result.message||'โหลดข้อมูลไม่สำเร็จ');
+                    if(currentMasterType!==type)return;
                     if (result.success && Array.isArray(result.data)) {
                         rawRows = result.data;
                     }
@@ -319,6 +324,7 @@
                     if (type === 'truck_assignments') {
                         if (result.truckList) globalTruckList = result.truckList;
                         if (result.driverList) globalDriverList = result.driverList;
+                        globalTruckTypes=result.truckTypes||{};
                     }
                 }
 
@@ -366,6 +372,7 @@
                             let needsRender = false;
                             changes.forEach(([row, prop, oldValue, newValue]) => {
                                 if (oldValue !== newValue) {
+                                    if(type==='truck_assignments'&&Number(prop)===1&&source!=='fleet-type')this.setDataAtCell(row,2,globalTruckTypes[newValue]||'','fleet-type');
                                     let rData = this.getSourceDataAtRow(this.toPhysicalRow(row));
                                     if (rData) rData._isUnsaved = true;
                                     needsRender = true;
@@ -376,7 +383,8 @@
                     },
                     afterColumnResize: function() { saveUIState('master_' + currentMasterType, { colWidths: this.getPlugin('manualColumnResize').manualColumnWidths }); }
                 });
-            } catch (err) {}
+                document.getElementById('btn-save-master').disabled=false;
+            } catch (err) {if(currentMasterType===type){if(hotMasterInstance){hotMasterInstance.destroy();hotMasterInstance=null;}alert(err.message);}}
         }
 
         document.getElementById('global-search').addEventListener('input', function(e) {
@@ -467,6 +475,9 @@
 
         async function saveCurrentMaster() {
             if (!hotMasterInstance) return;
+            const editor=hotMasterInstance.getActiveEditor?.();
+            if(editor?.isOpened?.()&&!await new Promise(resolve=>editor.finishEditing(false,false,valid=>resolve(valid!==false))))return alert('กรุณาตรวจช่องที่กำลังแก้ไข');
+            if(currentMasterType==='truck_assignments'&&document.getElementById('global-search').value.trim())return alert('ล้างคำค้นหาก่อนบันทึกการจับคู่ เพื่อรักษารายการที่ซ่อนอยู่');
             const btn = document.getElementById('btn-save-master');
             const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...'; btn.disabled = true;

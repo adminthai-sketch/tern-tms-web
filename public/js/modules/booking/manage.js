@@ -280,14 +280,8 @@ let dispatchBooking = '';
 let containerQuickFilter = '';
 
 function getDispatchStage(row) {
-    if (['รอวางบิล', 'ปิดงาน', 'คืนตู้แล้ว'].includes(row.overall_status)) return 'done';
-    if (row.is_drop_only && row.actual_drop_date) return 'done';
-    if (!row.is_drop_only && row.actual_return_date) return 'done';
-    if (!row.leg1_completed && !row.actual_load_date && !row.leg2_completed && !row.leg3_completed) return 'pickup';
-    const domestic = String(row.job_type || '').toUpperCase() === 'DOMESTIC';
-    if (!domestic && !String(row.container_1_no || '').trim()) return 'container';
-    if (row.is_drop_only || (!row.leg2_completed && !row.actual_load_date)) return 'factory';
-    return row.mode === 'TRANSFER' || domestic ? 'done' : 'return';
+    const stage=tmsOperationStage(row).key;
+    return {completed:'done',waiting:'pickup',container:'container',pickup:'pickup',delivery:'factory',return:'return'}[stage];
 }
 
 function renderDispatchStages(booking, rows) {

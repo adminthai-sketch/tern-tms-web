@@ -1,4 +1,5 @@
 let currentDispatchOrder = null; // 🌟 เก็บ Object ของ Order แทนการจำ Index แถว
+let dispatchModalBaseline={};
 
 const dispatchContainerFields = [
     ['container', 'เบอร์ตู้'], ['seal', 'SEAL'], ['tare', 'TARE'],
@@ -137,6 +138,7 @@ window.openDispatchModal = function(rowVisualIndex) {
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     checkVGMAlert();
+    dispatchModalBaseline=readDispatchModalFields();
 };
 
 function renderDispatchEndpoint(mode, jobType) {
@@ -205,40 +207,20 @@ function checkVGMAlert() {
 // 🌟 ก๊อปปี้รถ (ระบุให้ชัดเจนว่าดึงจากขารับตู้ หรือ ฝากลาน) 🌟
 window.copyTruck = async function(fromLegStr, toLegNum) {
     try {
-        const response = await fetch('/api/dispatch/stops/' + encodeURIComponent(currentDispatchOrder.order_id));
-        const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.message || 'โหลดจุดฝากไม่สำเร็จ');
-        const segment = toLegNum === 2 ? 'after_pickup' : 'after_delivery';
-        const previous = result.data.filter(stop => stop.segment === segment).sort((a,b)=>a.position-b.position).at(-1);
-        if (previous) {
-            document.getElementById(`modal-leg${toLegNum}-plate`).value = previous.plate || '';
-            document.getElementById(`modal-leg${toLegNum}-driver`).value = previous.driver || '';
-            document.getElementById('dispatch-copy-source').textContent = 'ใช้ข้อมูลจากจุดฝาก ' + (previous.location || previous.stop_id);
-            return;
-        }
+        const order=currentDispatchOrder;
+        const formOrder={...order};
+        for(const leg of [1,2,3])for(const field of ['plate','driver'])formOrder[`leg${leg}_${field}`]=document.getElementById(`modal-leg${leg}-${field}`).value;
+        const source=await workspacePreviousCrew(formOrder,toLegNum);
+        if(currentDispatchOrder!==order)return;
+        if(!source.plate&&!source.driver)return alert('ขาก่อนหน้ายังไม่มีรถหรือคนขับ');
+        fillFleetOptions(document.getElementById(`modal-leg${toLegNum}-plate`),globalTruckList,source.plate,'-- เลือกรถ --');
+        fillFleetOptions(document.getElementById(`modal-leg${toLegNum}-driver`),globalDriverList,source.driver,'-- เลือกคนขับ --');
+        document.getElementById('dispatch-copy-source').textContent='ใช้ข้อมูลจาก '+source.label+' · กรุณาบันทึก';
     } catch (error) { alert(error.message); return; }
-    // fromLegStr สามารถรับเป็น 'leg1' (รับตู้) หรือ 'drop1' (ฝากลาน) ได้
-    // แต่เพื่อความง่ายในเวอร์ชันนี้ สมมติว่าดึงจาก leg ตรงๆ ไปก่อน เดี๋ยวค่อยไปปรับหน้า HTML ใส่ปุ่มดึง Drop
-    const drop = 'drop' + (toLegNum - 1);
-    const useDrop = currentDispatchOrder?.[drop + '_completed'] === true &&
-        (currentDispatchOrder[drop + '_plate'] || currentDispatchOrder[drop + '_driver']);
-    const plate = useDrop ? currentDispatchOrder[drop + '_plate'] : document.getElementById(`modal-${fromLegStr}-plate`).value;
-    const driver = useDrop ? currentDispatchOrder[drop + '_driver'] : document.getElementById(`modal-${fromLegStr}-driver`).value;
-    
-    document.getElementById(`modal-leg${toLegNum}-plate`).value = plate || '';
-    document.getElementById(`modal-leg${toLegNum}-driver`).value = driver || '';
-    document.getElementById('dispatch-copy-source').textContent = useDrop ? 'ใช้ข้อมูลจากขาฝากตู้' : 'ใช้ข้อมูลจากขาก่อน';
 };
 
-window.saveDispatchModal = async function(btnElement) {
-    if (!currentDispatchOrder) return;
-    
-    const orgText = btnElement.innerHTML;
-    btnElement.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> บันทึก...';
-    btnElement.disabled = true;
-
-    // 1. ดึงข้อมูลจากฟอร์ม
-    const updateData = {
+function readDispatchModalFields() {
+    return {
         order_id: currentDispatchOrder.order_id,
         booking_no: currentDispatchOrder.booking_no,
         is_drop_only: document.getElementById('is-drop-only').checked,
@@ -259,6 +241,14 @@ window.saveDispatchModal = async function(btnElement) {
         actual_return_date: formatDatetimeForDB(document.getElementById('modal-leg3-actual').value),
         order_return_cutoff: formatDatetimeForDB(document.getElementById('modal-leg3-cutoff').value),
     };
+}
+
+window.saveDispatchModal = async function(btnElement) {
+    if (!currentDispatchOrder) return;
+    const orgText=btnElement.innerHTML;
+    btnElement.innerHTML='กำลังบันทึก...';btnElement.disabled=true;
+    const updateData=readDispatchModalFields();
+    for(const key of Object.keys(updateData))if(!['order_id','booking_no'].includes(key)&&updateData[key]===dispatchModalBaseline[key])delete updateData[key];
 
     for (const input of document.querySelectorAll('#dispatch-containers input')) {
         if (!input.reportValidity()) {

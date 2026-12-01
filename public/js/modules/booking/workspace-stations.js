@@ -1,13 +1,20 @@
 // Station presentation and copy actions use visual-to-physical row mapping after sorting.
 function workspaceStopLabel(row) {
-    const stops=row.confirmed_stops||row._dynamicStops||[];
-    const names=[...stops].sort((a,b)=>(a.segment===b.segment?a.position-b.position:a.segment==='after_pickup'?-1:1)).map(stop=>stop.location||'ยังไม่ระบุลาน');
-    return names.length?'ฝาก: '+names.join(' → ')+' · แก้ไข':'＋ เพิ่มจุดฝาก';
+    const stops = typeof getRowStops === 'function' ? getRowStops(row) : (row.confirmed_stops || row._dynamicStops || []);
+    const pCount = stops.filter(s => s.segment === 'after_pickup').length;
+    const dCount = stops.filter(s => s.segment === 'after_delivery').length;
+    if (!pCount && !dCount) return '＋ เพิ่มลานแวะ';
+    const parts = [];
+    if (pCount) parts.push(`รับ:${pCount}`);
+    if (dCount) parts.push(`ส่ง:${dCount}`);
+    return `🅿️ แวะ (${parts.join(' / ')}) · แก้ไข`;
 }
+
 function workspaceHasSecondContainer(row) {
     return ['container_2_no','seal_2_no','pop_2_no'].some(key=>String(row[key]||'').trim()) ||
         ['tare_2','max_gross_2'].some(key=>Number(row[key])>0);
 }
+
 function workspaceOpenContainers(visual, addSecond) {
     if (!workspaceReady()) return;
     openDispatchModal(visual);
@@ -94,7 +101,7 @@ function workspaceRevenueRenderer(instance, td, visual, col, prop, value, proper
     amount.textContent = Number(value||0).toLocaleString('th-TH',{minimumFractionDigits:2});
     const button = document.createElement('button');
     button.type='button'; button.textContent='＋ เพิ่ม / แก้ไข';
-    button.className='workspace-revenue-button';
+    button.className='workspace-revenue-button ml-1';
     button.setAttribute('aria-label','เพิ่มหรือแก้ไขรายได้อื่น '+row.order_id);
     button.onmousedown=event=>{event.preventDefault();event.stopPropagation();};
     button.onclick=event=>{event.stopPropagation();openWorkspaceRevenue(row.order_id);};
@@ -136,7 +143,7 @@ function workspaceCopyRenderer(instance, td, visual, col, prop, value, propertie
             const current = instance.toVisualRow(instance.getSourceData().findIndex(item=>item.order_id===row.order_id));
             if (current == null) return;
             instance.setDataAtRowProp([[current,target+'_plate',source.plate||null],[current,target+'_driver',source.driver||null]],'crew-copy');
-            document.getElementById('dispatch-stage-help').textContent = row.order_id+' · ดึงรถและคนขับจาก '+source.label+' แล้ว กรุณากดบันทึกข้อมูล';
+            document.getElementById('dispatch-stage-help').textContent = row.order_id+' · ดึงรถและคนขับจาก '+source.label+' แล้ว กรุณากดบันทึกตาราง';
         } catch (error) { alert(error.message); }
         finally { button.disabled = false; }
     };
@@ -144,19 +151,37 @@ function workspaceCopyRenderer(instance, td, visual, col, prop, value, propertie
 }
 
 async function workspacePreviousCrew(row, target) {
-    const response = await fetch('/api/dispatch/stops/'+encodeURIComponent(row.order_id));
-    const result = await response.json();
-    if (!response.ok || !result.success) throw new Error(result.message || 'โหลดข้อมูลขาฝากตู้ไม่สำเร็จ');
-    return workspaceResolvePreviousCrew(row,target,result.data);
+    // หากเปิดใน Modal อยู่ ให้ดึงจากลานแวะที่กำลังคีย์ใน Modal ก่อน
+    const modalOpen = !document.getElementById('dispatch-modal')?.classList.contains('hidden');
+    if (modalOpen && typeof collectModalStopsPayload === 'function') {
+        return workspaceResolvePreviousCrew(row, target, collectModalStopsPayload());
+    }
+    if (typeof workspaceStopsDirty !== 'undefined' && workspaceStopsDirty.has(row.order_id)) {
+        return workspaceResolvePreviousCrew(row, target, workspaceStopsDirty.get(row.order_id));
+    }
+    try {
+        const response = await fetch('/api/dispatch/stops/'+encodeURIComponent(row.order_id));
+        const result = await response.json();
+        if (response.ok && result.success) return workspaceResolvePreviousCrew(row, target, result.data);
+    } catch (e) {}
+    return workspaceResolvePreviousCrew(row, target, row.confirmed_stops || []);
 }
 
-function workspaceResolvePreviousCrew(row,target,stops) {
-    const meaningful=crew=>String(crew.plate||'').trim()||String(crew.driver||'').trim();
-    const segment=target===2?'after_pickup':'after_delivery';
-    const candidates=stops.filter(item=>item.segment===segment).sort((a,b)=>b.position-a.position)
-        .map(stop=>({plate:stop.plate,driver:stop.driver,label:'จุดฝาก '+(stop.location||stop.stop_id)}));
-    const previous='leg'+(target-1);
-    candidates.push({plate:row[previous+'_plate'],driver:row[previous+'_driver'],label:target===2?'PICK UP':'DELIVERY'});
-    if(target===3)candidates.push(workspaceResolvePreviousCrew(row,2,stops));
-    return candidates.find(meaningful)||{plate:null,driver:null,label:'ขาก่อนหน้า'};
+function workspaceResolvePreviousCrew(row, target, stops = []) {
+    const meaningful = crew => String(crew.plate||'').trim() || String(crew.driver||'').trim();
+    const segment = target === 2 ? 'after_pickup' : 'after_delivery';
+
+    // ดึงรถจาก "คนไปรับออก (pickup_plate)" ของลานแวะจุดสุดท้ายก่อน ถ้ายังไม่ได้ระบุค่อยดูคนเอาไปลง
+    const candidates = stops
+        .filter(item => item.segment === segment)
+        .sort((a, b) => b.position - a.position)
+        .flatMap(stop => [
+            { plate: stop.pickup_plate ?? stop.plate, driver: stop.pickup_driver ?? stop.driver, label: `คนไปรับจากลานแวะ (${stop.location || '#' + stop.position})` },
+            { plate: stop.drop_plate, driver: stop.drop_driver, label: `คนเอาลงลานแวะ (${stop.location || '#' + stop.position})` }
+        ]);
+
+    const previous = 'leg' + (target - 1);
+    candidates.push({ plate: row[previous+'_plate'], driver: row[previous+'_driver'], label: target === 2 ? 'ขา 1 PICK UP' : 'ขา 2 DELIVERY' });
+    if (target === 3) candidates.push(workspaceResolvePreviousCrew(row, 2, stops));
+    return candidates.find(meaningful) || { plate: null, driver: null, label: 'ขาก่อนหน้า' };
 }

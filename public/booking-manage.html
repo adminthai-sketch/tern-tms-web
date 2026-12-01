@@ -18,32 +18,60 @@
     <link href="https://cdn.jsdelivr.net/npm/handsontable@12.1.2/dist/handsontable.full.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/handsontable@12.1.2/dist/handsontable.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="/css/multi-filters.css?v=20261201">
+    <link rel="stylesheet" href="css/dispatch-stations.css?v=20261201">
+
     <style>
-        /* สไตล์ปุ่มเปิด/ปิดหมวดหมู่ */
-        .workspace-group { padding:6px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:11px; font-weight:700; transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        /* ปุ่มพับ/กางหมวดหมู่ด้านบน */
+        .workspace-group { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 11px; font-weight: 700; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }
         .workspace-group:hover { filter: brightness(0.95); transform: translateY(-1px); }
-        
-        /* 🎨 สีพื้นหลังแยกโซน (7 หมวดหมู่ตาม Requirement) */
-        .workspace-zone-slate { background:#f8fafc!important; color:#334155; } /* ข้อมูลงาน */
-        .workspace-zone-sky { background:#e0f2fe!important; color:#0369a1; } /* PICK UP */
-        .workspace-zone-blue { background:#eff6ff!important; color:#1d4ed8; } /* ข้อมูลตู้ */
-        .workspace-zone-orange { background:#fff7ed!important; color:#c2410c; } /* DELIVERY */
-        .workspace-zone-purple { background:#faf5ff!important; color:#7e22ce; } /* RETURN */
-        .workspace-zone-emerald { background:#ecfdf5!important; color:#047857; } /* รายได้ (ลูกค้า) */
-        .workspace-zone-rose { background:#fff1f2!important; color:#be123c; } /* ค่าใช้จ่าย (ต้นทุน) */
-        
-        /* จัดระเบียบเซลล์และ Hover บรรทัด */
-        .handsontable td[class*="workspace-zone"] { vertical-align:middle; padding:6px 8px; border-right: 1px solid #e2e8f0 !important; border-bottom: 1px solid #e2e8f0 !important; }
-        .handsontable th { background-color: #f1f5f9 !important; color: #475569 !important; font-weight: 700 !important; font-size: 11px !important; border-color: #cbd5e1 !important; }
-        .handsontable tbody tr:hover td { filter: brightness(0.92); cursor: default; transition: background-color 0.1s; border-top: 1px solid #94a3b8 !important; border-bottom: 1px solid #94a3b8 !important; }
-        
+        .workspace-group.is-collapsed { opacity: 0.72; border-style: dashed; }
+
+        /* 🎨 โซนสีตารางแบ่งหมวดหมู่ชัดเจน (9 โซนรวมลานแวะ) */
+        .workspace-zone-slate { background: #f8fafc !important; color: #334155 !important; }      /* ข้อมูลงาน */
+        .workspace-zone-sky { background: #f0f9ff !important; color: #0369a1 !important; }        /* ขา 1 PICK UP */
+        .workspace-zone-indigo { background: #eef2ff !important; color: #3730a3 !important; }     /* ลานแวะฝั่ง PICK UP */
+        .workspace-zone-blue { background: #eff6ff !important; color: #1d4ed8 !important; }       /* ข้อมูลตู้ */
+        .workspace-zone-orange { background: #fff7ed !important; color: #c2410c !important; }     /* ขา 2 DELIVERY */
+        .workspace-zone-amber { background: #fffbeb !important; color: #92400e !important; }      /* ลานแวะฝั่ง DELIVERY */
+        .workspace-zone-purple { background: #faf5ff !important; color: #6b21a8 !important; }     /* ขา 3 RETURN */
+        .workspace-zone-emerald { background: #ecfdf5 !important; color: #047857 !important; }    /* รายได้ */
+        .workspace-zone-rose { background: #fff1f2 !important; color: #be123c !important; }       /* ต้นทุน/ค่าใช้จ่าย */
+
+        /* 🎨 หัวตาราง (Header) สีเข้มขึ้นตามโซน อ่านง่ายสะดุดตา */
+        .handsontable th.workspace-zone-slate { background: #e2e8f0 !important; color: #1e293b !important; }
+        .handsontable th.workspace-zone-sky { background: #bae6fd !important; color: #0c4a6e !important; }
+        .handsontable th.workspace-zone-indigo { background: #c7d2fe !important; color: #312e81 !important; }
+        .handsontable th.workspace-zone-blue { background: #bfdbfe !important; color: #1e3a8a !important; }
+        .handsontable th.workspace-zone-orange { background: #fed7aa !important; color: #7c2d12 !important; }
+        .handsontable th.workspace-zone-amber { background: #fde68a !important; color: #78350f !important; }
+        .handsontable th.workspace-zone-purple { background: #e9d5ff !important; color: #581c87 !important; }
+        .handsontable th.workspace-zone-emerald { background: #a7f3d0 !important; color: #064e3b !important; }
+        .handsontable th.workspace-zone-rose { background: #fecdd3 !important; color: #881337 !important; }
+
+        /* เส้นคั่นแบ่งโซนหนาพิเศษ เวลาเลื่อนซ้าย-ขวาจะรู้ทันทีว่าขึ้นหมวดใหม่ */
+        .handsontable td.workspace-station-start,
+        .handsontable th.workspace-station-start { border-left: 2.5px solid #94a3b8 !important; }
+
+        /* จัดระเบียบเซลล์และไฮไลต์แถวเวลาเอาเมาส์ชี้ */
+        .handsontable td[class*="workspace-zone"] { vertical-align: middle !important; padding: 5px 8px !important; border-right: 1px solid #e2e8f0 !important; border-bottom: 1px solid #e2e8f0 !important; font-size: 11.5px !important; }
+        .handsontable th { font-weight: 700 !important; font-size: 11px !important; border-color: #cbd5e1 !important; vertical-align: middle !important; }
+        .handsontable tbody tr:hover td { filter: brightness(0.95); transition: background-color 0.12s ease; border-top: 1px solid #64748b !important; border-bottom: 1px solid #64748b !important; }
+
+        /* ปุ่มย่อยในตาราง */
+        .workspace-copy-button, .workspace-handoff-button, .workspace-container-button, .workspace-revenue-button {
+            padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; border: 1px solid rgba(15, 23, 42, 0.14);
+            background: #ffffff; color: #1e293b; box-shadow: 0 1px 2px rgba(0,0,0,0.04); transition: all 0.15s;
+        }
+        .workspace-copy-button:hover, .workspace-container-button:hover { background: #0f4c81; color: #ffffff; border-color: #0f4c81; }
+        .workspace-handoff-button.is-accepted { background: #dcfce7; color: #166534; border-color: #86efac; }
+
         /* 🚨 สไตล์แจ้งเตือนเวลา (VGM / Cutoff) */
-        .handsontable td.deadline-yellow { background:#fef08a!important; color:#713f12; font-weight:700; }
-        .handsontable td.deadline-red { background:#fee2e2!important; color:#991b1b; font-weight:700; }
-        .handsontable td.deadline-overdue { background:#991b1b!important; color:white; font-weight:800; animation:deadline-pulse 0.8s infinite; }
-        @keyframes deadline-pulse { 50% { box-shadow:inset 0 0 0 3px #ef4444; color:#fca5a5; } }
+        .handsontable td.deadline-yellow { background: #fef08a !important; color: #713f12 !important; font-weight: 700; }
+        .handsontable td.deadline-red { background: #fee2e2 !important; color: #991b1b !important; font-weight: 700; }
+        .handsontable td.deadline-overdue { background: #991b1b !important; color: white !important; font-weight: 800; animation: deadline-pulse 0.9s infinite; }
+        @keyframes deadline-pulse { 50% { box-shadow: inset 0 0 0 3px #ef4444; color: #fca5a5; } }
     </style>
-<link rel="stylesheet" href="/css/multi-filters.css?v=20261130">
 </head>
 <body class="bg-bglight text-slate-800 h-screen overflow-hidden flex flex-col relative">
 
@@ -76,238 +104,267 @@
 </header>
 
 <main class="flex-1 p-3 overflow-hidden flex flex-col gap-2 relative">
-    <div id="dispatch-toolbar" class="bg-white px-3 py-2 rounded-lg shadow-sm border border-slate-200 flex flex-col gap-2 shrink-0 z-10">
+    <div id="dispatch-toolbar" class="bg-white px-3 py-2.5 rounded-xl shadow-sm border border-slate-200 flex flex-col gap-2 shrink-0 z-10">
+        <!-- แถวบน: ตัวกรอง & ปุ่มจัดการตาราง -->
         <div class="flex flex-wrap justify-between items-center gap-2">
             <div class="flex flex-wrap items-center gap-2">
-                <div class="flex items-center gap-1.5 bg-emerald-50 px-2 py-1 rounded border border-emerald-200 h-8">
+                <div class="flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 h-8">
                     <label class="text-xs font-bold text-emerald-700 flex items-center gap-1"><i class="fa-regular fa-calendar-check"></i> เดือน:</label>
                     <input type="month" id="filter-month" onchange="changeDispatchMonth(this)" class="px-1 py-0 border-none bg-transparent text-xs font-bold text-emerald-700 outline-none cursor-pointer">
                 </div>
                 
-                <input type="search" readonly onfocus="this.readOnly = false" onblur="this.readOnly = true" autocomplete="off" id="filter-run-date" list="dl-run-date" onchange="handleCrossFilter()" placeholder="📅 วันที่วิ่งงาน..." class="px-2 py-1 border border-slate-300 rounded text-xs font-medium outline-none bg-slate-50 h-8 w-32 focus:bg-white focus:border-emerald-500">
+                <input type="search" readonly onfocus="this.readOnly = false" onblur="this.readOnly = true" autocomplete="off" id="filter-run-date" list="dl-run-date" onchange="handleCrossFilter(event)" placeholder="📅 วันที่วิ่งงาน..." class="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-medium outline-none bg-slate-50 h-8 w-32 focus:bg-white focus:border-emerald-500">
                 <datalist id="dl-run-date"></datalist>
 
-                <input type="search" readonly onfocus="this.readOnly = false" onblur="this.readOnly = true" autocomplete="off" id="filter-customer" list="dl-customer" onchange="handleCrossFilter()" placeholder="🏢 ชื่องาน/ลูกค้า..." class="px-2 py-1 border border-slate-300 rounded text-xs font-medium outline-none bg-slate-50 h-8 w-44 focus:bg-white focus:border-emerald-500">
+                <input type="search" readonly onfocus="this.readOnly = false" onblur="this.readOnly = true" autocomplete="off" id="filter-customer" list="dl-customer" onchange="handleCrossFilter(event)" placeholder="🏢 ชื่องาน/ลูกค้า..." class="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-medium outline-none bg-slate-50 h-8 w-44 focus:bg-white focus:border-emerald-500">
                 <datalist id="dl-customer"></datalist>
 
-                <input type="search" readonly onfocus="this.readOnly = false" onblur="this.readOnly = true" autocomplete="off" id="filter-booking-no" list="dl-booking-no" onchange="handleCrossFilter()" placeholder="📝 เลข Booking..." class="px-2 py-1 border border-slate-300 rounded text-xs font-medium outline-none bg-slate-50 h-8 w-32 focus:bg-white focus:border-emerald-500">
+                <input type="search" readonly onfocus="this.readOnly = false" onblur="this.readOnly = true" autocomplete="off" id="filter-booking-no" list="dl-booking-no" onchange="handleCrossFilter(event)" placeholder="📝 เลข Booking..." class="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-medium outline-none bg-slate-50 h-8 w-36 focus:bg-white focus:border-emerald-500">
                 <datalist id="dl-booking-no"></datalist>
 
                 <div class="relative">
-                    <i class="fa-solid fa-magnifying-glass absolute left-2 top-2.5 text-slate-400 text-xs"></i>
-                    <input type="search" readonly onfocus="this.readOnly = false" onblur="this.readOnly = true" autocomplete="off" id="global-search" oninput="applyFilters()" placeholder="ค้นหาเบอร์ตู้..." class="pl-7 pr-2 py-1 border border-slate-300 rounded text-xs font-medium outline-none bg-white h-8 w-48 focus:border-emerald-500 shadow-sm">
+                    <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
+                    <input type="search" readonly onfocus="this.readOnly = false" onblur="this.readOnly = true" autocomplete="off" id="global-search" oninput="applyFilters()" placeholder="ค้นหาเบอร์ตู้ / คนขับ..." class="pl-7 pr-2 py-1 border border-slate-300 rounded-lg text-xs font-medium outline-none bg-white h-8 w-44 focus:border-emerald-500 shadow-sm">
                 </div>
-                <button onclick="clearAllFilters()" class="text-slate-400 hover:text-red-500 px-2 h-8 transition-colors"><i class="fa-solid fa-eraser text-sm"></i></button>
+                <button onclick="clearAllFilters()" class="text-slate-400 hover:text-red-500 px-2 h-8 transition-colors" title="ล้างตัวกรอง"><i class="fa-solid fa-eraser text-sm"></i></button>
             </div>
 
-            <div id="dispatch-toolbar-actions" class="flex items-center gap-2">
-                <button id="btn-toggle-drops" onclick="toggleDropYards()" class="bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold py-1 px-3 rounded text-xs flex items-center gap-1 border border-purple-200 h-8 shadow-sm transition-colors">
-                    <i class="fa-solid fa-eye-slash"></i> แสดงลานฝากตู้
-                </button>
-                <button onclick="saveGridSettings()" class="bg-amber-100 hover:bg-amber-200 text-amber-700 font-bold py-1 px-3 rounded text-xs flex items-center gap-1 border border-amber-300 h-8 shadow-sm">
+            <div id="dispatch-toolbar-actions" class="flex flex-wrap items-center gap-1.5">
+                <!-- 🌟 เมนูใหม่: เพิ่มลานแวะมากกว่า 1 จุดทั้งฝั่ง PICK UP และ DELIVERY 🌟 -->
+                <div class="flex items-center bg-indigo-50/80 p-0.5 rounded-lg border border-indigo-200 gap-1">
+                    <button type="button" onclick="addGridStopColumn('after_pickup')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-1 px-2.5 rounded-md text-[11px] flex items-center gap-1 h-7 shadow-sm transition-colors" title="งอกคอลัมน์ลานแวะฝากตู้หลังรับตู้เพิ่มอีก 1 จุด">
+                        <i class="fa-solid fa-warehouse"></i> + ลานแวะ PICK UP <span id="badge-pickup-stop-count" class="bg-indigo-800 px-1.5 rounded-full text-[10px]">0</span>
+                    </button>
+                    <button type="button" onclick="removeGridStopColumn('after_pickup')" class="text-indigo-600 hover:bg-indigo-200 px-1.5 rounded-md text-xs h-7 font-bold" title="ซ่อนคอลัมน์ลานแวะ PICK UP ว่างตัวท้าย">−</button>
+                </div>
+
+                <div class="flex items-center bg-amber-50/80 p-0.5 rounded-lg border border-amber-300 gap-1">
+                    <button type="button" onclick="addGridStopColumn('after_delivery')" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-1 px-2.5 rounded-md text-[11px] flex items-center gap-1 h-7 shadow-sm transition-colors" title="งอกคอลัมน์ลานแวะฝากตู้หลังออกจากโรงงานเพิ่มอีก 1 จุด">
+                        <i class="fa-solid fa-warehouse"></i> + ลานแวะ DELIVERY <span id="badge-delivery-stop-count" class="bg-amber-700 px-1.5 rounded-full text-[10px]">0</span>
+                    </button>
+                    <button type="button" onclick="removeGridStopColumn('after_delivery')" class="text-amber-700 hover:bg-amber-200 px-1.5 rounded-md text-xs h-7 font-bold" title="ซ่อนคอลัมน์ลานแวะ DELIVERY ว่างตัวท้าย">−</button>
+                </div>
+
+                <button onclick="saveGridSettings()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-1 px-2.5 rounded-lg text-xs flex items-center gap-1 border border-slate-300 h-8 shadow-sm">
                     <i class="fa-solid fa-table-columns"></i> จำมุมมอง
                 </button>
-                <button onclick="deleteContainerRows()" class="bg-red-50 hover:bg-red-100 text-red-600 font-bold py-1 px-3 rounded text-xs flex items-center gap-1 border border-red-200 h-8 shadow-sm">
+                <button onclick="deleteContainerRows()" class="bg-red-50 hover:bg-red-100 text-red-600 font-bold py-1 px-2.5 rounded-lg text-xs flex items-center gap-1 border border-red-200 h-8 shadow-sm">
                     <i class="fa-solid fa-trash-can"></i> ลบตู้
                 </button>
-                <button onclick="addNewContainerRow()" class="bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold py-1 px-3 rounded text-xs flex items-center gap-1 border border-blue-200 h-8 shadow-sm">
-                    <i class="fa-solid fa-plus"></i> เพิ่มตู้เข้า Booking
+                <button onclick="addNewContainerRow()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-1 px-2.5 rounded-lg text-xs flex items-center gap-1 border border-blue-200 h-8 shadow-sm">
+                    <i class="fa-solid fa-plus"></i> เพิ่มตู้
                 </button>
-                <button onclick="exportToExcel()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold py-1 px-3 rounded text-xs flex items-center gap-1 border border-emerald-300 h-8 shadow-sm">
-                    <i class="fa-solid fa-file-excel text-emerald-600"></i> ดาวน์โหลด Excel
+                <button onclick="exportToExcel()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold py-1 px-2.5 rounded-lg text-xs flex items-center gap-1 border border-emerald-300 h-8 shadow-sm">
+                    <i class="fa-solid fa-file-excel text-emerald-600"></i> Excel
                 </button>
-                <button onclick="saveGridChanges()" id="btn-save-grid" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1 px-4 rounded flex items-center gap-1 text-xs h-8 shadow-sm">
-                    <i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูลตาราง
+                <button onclick="saveGridChanges()" id="btn-save-grid" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1 px-4 rounded-lg flex items-center gap-1.5 text-xs h-8 shadow-sm">
+                    <i class="fa-solid fa-floppy-disk"></i> บันทึกตาราง
                 </button>
             </div>
         </div>
         
-        <div id="dispatch-quick-tools" class="flex items-center gap-2 text-xs border-t border-slate-100 pt-2">
+        <!-- แถวกลาง: ตัวกรองด่วน & สถานะบันทึก -->
+        <div id="dispatch-quick-tools" class="flex flex-wrap items-center gap-2 text-xs border-t border-slate-100 pt-2">
             <span class="font-bold text-slate-500"><i class="fa-solid fa-bolt text-amber-500"></i> ตัวกรองด่วน:</span>
             <button id="qf-pending" onclick="setQuickFilter('pending')" class="px-3 py-1 rounded-full border border-slate-300 bg-white hover:bg-blue-50 hover:text-blue-600 font-medium text-slate-600 transition-colors shadow-sm">รอลงเบอร์ตู้</button>
             <button id="qf-filled" onclick="setQuickFilter('filled')" class="px-3 py-1 rounded-full border border-slate-300 bg-white hover:bg-blue-50 hover:text-blue-600 font-medium text-slate-600 transition-colors shadow-sm">ลงเบอร์ตู้แล้ว</button>
             
             <span id="save-status-badge" class="ml-auto font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200 flex items-center gap-1"><i class="fa-solid fa-check text-emerald-500"></i> อัปเดตล่าสุดแล้ว</span>
         </div>
-        <section class="mt-2 border-t border-slate-100 pt-2">
-            <p id="dispatch-booking-summary" class="mb-2 text-xs font-medium text-slate-600" aria-live="polite">เลือกเลข Booking เพื่อจัดเที่ยวตามขั้นตอน</p>
-            <div id="dispatch-primary-views">
-                <div id="dispatch-station-controls" role="group" aria-label="กดสถานีเพื่อกางหรือพับคอลัมน์"></div>
+
+        <!-- แถวล่าง: แถบสถานีสีพับ/กางหมวดหมู่ -->
+        <section class="border-t border-slate-100 pt-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <p id="dispatch-booking-summary" class="text-xs font-semibold text-primary" aria-live="polite">เลือกเลข Booking เพื่อจัดเที่ยวตามขั้นตอน</p>
+                <p id="dispatch-stage-help" class="text-[11px] text-slate-500"></p>
+            </div>
+            <div id="dispatch-primary-views" class="flex flex-wrap items-center gap-2">
+                <div id="dispatch-station-controls" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="กดสถานีเพื่อกางหรือพับคอลัมน์"></div>
             </div>
             <div id="dispatch-stage-tabs" hidden></div>
-            <p id="dispatch-stage-help" class="mt-2 text-xs text-slate-600"></p>
         </section>
     </div>
 
-    <div class="bg-white rounded-lg shadow-sm border border-slate-200 flex-1 relative overflow-hidden">
+    <!-- ตารางหลัก Handsontable -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex-1 relative overflow-hidden">
         <div id="loading-overlay" class="absolute inset-0 bg-white/80 z-10 flex flex-col items-center justify-center hidden">
             <i class="fa-solid fa-circle-notch fa-spin text-4xl text-emerald-600 mb-3"></i>
-            <p class="font-bold text-slate-600">กำลังโหลดข้อมูลตู้...</p>
+            <p class="font-bold text-slate-600">กำลังโหลดข้อมูลตู้และจุดแวะฝาก...</p>
         </div>
         <div id="container-grid-container" class="absolute inset-0 z-0"></div>
     </div>
 </main>
 
-<!-- 🌟 SMART DISPATCH MODAL (ฉลาดขึ้นตามโหมดงาน) 🌟 -->
-<div id="dispatch-modal" class="hidden absolute inset-0 z-[100] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm transition-opacity">
-    <div class="bg-white w-full max-w-6xl rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-[fadeIn_0.3s_ease-out] m-4">
+<!-- 🌟 SMART DISPATCH MODAL (รองรับลานแวะหลายจุด มีคนเอาไปลง + คนไปรับ) 🌟 -->
+<div id="dispatch-modal" class="hidden absolute inset-0 z-[100] items-center justify-center bg-slate-900/70 backdrop-blur-sm transition-opacity">
+    <div class="bg-white w-full max-w-7xl rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-[fadeIn_0.25s_ease-out] m-4">
         
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-gradient-to-r from-emerald-700 to-emerald-600 text-white shadow-sm relative overflow-hidden">
-            <div class="absolute right-0 top-0 bottom-0 opacity-10 transform translate-x-4"><i class="fa-solid fa-truck-fast text-8xl"></i></div>
+        <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-gradient-to-r from-slate-900 via-blue-900 to-emerald-800 text-white shadow-sm relative overflow-hidden">
             <div class="flex items-center gap-4 relative z-10">
-                <div class="bg-white/20 p-2.5 rounded-xl shadow-inner border border-white/30"><i class="fa-solid fa-clipboard-list text-2xl"></i></div>
+                <div class="bg-white/15 p-2.5 rounded-xl border border-white/25"><i class="fa-solid fa-route text-2xl"></i></div>
                 <div>
-                    <h3 class="font-bold text-xl leading-tight tracking-wide flex items-center gap-2">
-                        จัดคิวรถและบันทึกเวลาจริง (Dispatch & Actual Time)
-                    </h3>
-                    <p class="text-sm text-emerald-50 mt-0.5 font-medium">Order: <span id="modal-row-display" class="font-bold text-white bg-emerald-800/80 px-2 py-0.5 rounded shadow-inner ml-1"></span></p>
+                    <h3 class="font-bold text-lg leading-tight tracking-wide">จัดคิวรถ ลานแวะฝากตู้ และบันทึกเวลาจริง (Smart Dispatch)</h3>
+                    <p class="text-xs text-blue-100 mt-0.5 font-medium">Order: <span id="modal-row-display" class="font-bold text-white bg-white/15 px-2 py-0.5 rounded ml-1"></span></p>
                 </div>
             </div>
-            <!-- 🌟 ป้ายบอกจุดจบของงาน (อัปเดตตาม Mode) 🌟 -->
             <div class="hidden md:flex flex-col items-end relative z-10 mr-12">
                 <span class="text-[10px] font-bold text-emerald-200 uppercase tracking-widest mb-0.5">End Point / จุดปิดจ๊อบเที่ยวนี้</span>
-                <div id="endpoint-badge" class="bg-yellow-400 text-yellow-900 font-bold px-3 py-1 rounded-lg text-sm shadow-md flex items-center gap-2 border border-yellow-300">
+                <div id="endpoint-badge" class="bg-yellow-400 text-yellow-900 font-bold px-3 py-1 rounded-lg text-xs shadow-md flex items-center gap-2 border border-yellow-300">
                     <i class="fa-solid fa-flag-checkered"></i> <span>รอตรวจสอบ...</span>
                 </div>
             </div>
-            <button onclick="document.getElementById('dispatch-modal').classList.add('hidden')" class="text-white/80 hover:text-white hover:bg-red-500/80 hover:rotate-90 p-2 rounded-lg transition-all duration-300 absolute right-4"><i class="fa-solid fa-xmark text-2xl"></i></button>
+            <button onclick="document.getElementById('dispatch-modal').classList.add('hidden')" class="text-white/80 hover:text-white hover:bg-red-500/80 p-2 rounded-lg transition-all absolute right-4"><i class="fa-solid fa-xmark text-xl"></i></button>
         </div>
 
-        <!-- Body : Grid 3 ขา -->
-        <div class="p-6 bg-slate-50 overflow-y-auto max-h-[75vh]">
+        <!-- Body -->
+        <div class="p-5 bg-slate-50 overflow-y-auto max-h-[76vh] space-y-5">
             
-            <div class="mb-5 bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap gap-4 items-center justify-between shadow-sm">
-                <div class="flex items-center gap-2 text-amber-800 font-bold text-sm">
-                    <i class="fa-solid fa-bell text-amber-500 animate-pulse text-lg"></i>
-                    <span>เวลาจาก Booking (ใช้อ้างอิง):</span>
+            <!-- แถบอ้างอิงเวลา Cutoff + ข้อมูลตู้ -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                <div class="xl:col-span-4 bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex flex-col gap-2 shadow-sm">
+                    <div class="flex items-center gap-2 text-amber-800 font-bold text-xs">
+                        <i class="fa-solid fa-bell text-amber-500 animate-pulse"></i>
+                        <span>เวลาสำคัญจากหัวบิล Booking:</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
+                        <div class="bg-white px-3 py-2 rounded-lg border border-amber-100 text-slate-600">VGM CUTOFF:<br><span id="ref-vgm-time" class="text-red-600 font-bold">-</span></div>
+                        <div class="bg-white px-3 py-2 rounded-lg border border-amber-100 text-slate-600">CUTOFF TIME:<br><span id="ref-cutoff-time" class="text-red-600 font-bold">-</span></div>
+                    </div>
                 </div>
-                <div class="flex gap-4 text-xs font-semibold">
-                    <div class="bg-white px-3 py-1.5 rounded-lg border border-amber-100 text-slate-600">VGM CUTOFF: <span id="ref-vgm-time" class="text-red-600 font-bold ml-1">-</span></div>
-                    <div class="bg-white px-3 py-1.5 rounded-lg border border-amber-100 text-slate-600">CUTOFF TIME: <span id="ref-cutoff-time" class="text-red-600 font-bold ml-1">-</span></div>
-                </div>
+
+                <section id="dispatch-container-section" class="xl:col-span-8 bg-blue-50/60 border border-blue-200 rounded-xl p-3.5 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <h3 class="text-xs font-bold text-blue-900"><i class="fa-solid fa-box-archive mr-1"></i> ข้อมูลตู้ของเที่ยวนี้</h3>
+                            <p class="text-[11px] text-slate-500">ตู้ 1 เป็นค่าเริ่มต้น · กดเพิ่มตู้ 2 ได้ในเที่ยวเดียวกัน</p>
+                        </div>
+                        <button id="dispatch-add-container" type="button" onclick="addDispatchSecondContainer()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm">＋ เพิ่มตู้ 2</button>
+                    </div>
+                    <div id="dispatch-containers" class="space-y-2"></div>
+                </section>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Grid 3 ขาหลัก + ลานแวะย่อยในแต่ละขา -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
                 
-                <!-- 📦 ขา 1: PICK UP -->
-                <div id="card-leg1" class="bg-white rounded-xl border border-blue-200 shadow-sm overflow-hidden flex flex-col relative transition-all">
-                    <div class="bg-gradient-to-r from-blue-100 to-white border-b border-blue-200 px-4 py-3 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <div class="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shadow-inner">1</div>
-                            <span class="font-bold text-blue-900">PICK UP (รับตู้)</span>
+                <!-- 📦 ขา 1: PICK UP + ลานแวะหลัง PICK UP -->
+                <div class="space-y-3">
+                    <div id="card-leg1" class="bg-white rounded-xl border-2 border-sky-200 shadow-sm overflow-hidden flex flex-col">
+                        <div class="bg-gradient-to-r from-sky-100 to-white border-b border-sky-200 px-4 py-3 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="bg-sky-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">1</div>
+                                <span class="font-bold text-sky-900 text-sm">PICK UP (รับตู้ต้นทาง)</span>
+                            </div>
+                        </div>
+                        <div class="p-4 flex flex-col gap-3">
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div><label class="text-[11px] font-bold text-slate-500 mb-1 block"><i class="fa-solid fa-truck text-sky-500"></i> ทะเบียนรถรับตู้</label><select id="modal-leg1-plate" onchange="handleModalTruckChange(1)" class="w-full text-xs font-bold text-sky-900 border border-sky-200 rounded-lg px-2.5 py-2 bg-sky-50 focus:bg-white outline-none"></select></div>
+                                <div><label class="text-[11px] font-bold text-slate-500 mb-1 block"><i class="fa-solid fa-id-badge text-sky-500"></i> คนขับรถ</label><select id="modal-leg1-driver" onchange="handleModalDriverChange(1)" class="w-full text-xs font-semibold border border-slate-300 rounded-lg px-2.5 py-2 outline-none"></select></div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div><label class="text-[11px] font-bold text-slate-500 mb-1 block">CY DATE (วันเวลารับตู้)</label><input type="datetime-local" id="modal-leg1-time" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-2 py-1.5 outline-none"></div>
+                                <div>
+                                    <label class="text-[11px] font-bold text-red-500 mb-1 flex items-center gap-1">
+                                        VGM CUTOFF <span id="vgm-alert-msg" class="hidden ml-auto text-[9px] bg-white px-1 rounded border"></span>
+                                    </label>
+                                    <input type="datetime-local" id="modal-leg1-vgm" oninput="checkVGMAlert()" class="w-full text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-2 py-1.5 outline-none">
+                                </div>
+                            </div>
+                            <div id="endpoint-leg1" class="hidden bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg flex flex-col gap-1.5">
+                                <label class="text-[11px] font-bold text-emerald-700 flex items-center justify-between">
+                                    <span><i class="fa-solid fa-flag-checkered text-emerald-500"></i> เวลาฝากตู้จริง (Actual)</span>
+                                    <button type="button" onclick="stampCurrentTime('modal-leg1-actual')" class="bg-emerald-600 text-white px-2 py-0.5 rounded text-[9px] hover:bg-emerald-700">แสตมป์ตอนนี้</button>
+                                </label>
+                                <input type="datetime-local" id="modal-leg1-actual" class="w-full text-xs font-bold text-emerald-800 bg-white border border-emerald-300 rounded-lg px-2 py-1.5 outline-none">
+                            </div>
                         </div>
                     </div>
-                    <div class="p-5 flex flex-col gap-4 flex-1">
-                        <div class="space-y-3">
-                            <div><label class="text-[11px] font-bold text-slate-500 mb-1"><i class="fa-solid fa-truck text-blue-400"></i> ทะเบียนรถ</label><select id="modal-leg1-plate" onchange="handleModalTruckChange(1)" class="w-full text-sm font-bold text-blue-900 border border-blue-200 rounded-lg px-3 py-2 bg-blue-50 focus:bg-white outline-none"></select></div>
-                            <div><label class="text-[11px] font-bold text-slate-500 mb-1"><i class="fa-solid fa-id-badge text-blue-400"></i> คนขับรถ</label><select id="modal-leg1-driver" onchange="handleModalDriverChange(1)" class="w-full text-sm font-semibold border border-slate-300 rounded-lg px-3 py-2 outline-none"></select></div>
-                        </div>
-                        <hr class="border-dashed border-slate-200">
-                        <div class="space-y-3">
-                            <div><label class="text-[11px] font-bold text-slate-500 mb-1"><i class="fa-regular fa-clock text-blue-400"></i> CY DATE (วันเวลารับตู้)</label><input type="datetime-local" id="modal-leg1-time" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-2 py-2 outline-none"></div>
-                            
-                            <!-- 🌟 ปุ่มแสตมป์เวลาจริงปิดจ๊อบ (ถ้าจบที่ Drop Only) 🌟 -->
-                            <div id="endpoint-leg1" class="hidden mt-4 bg-emerald-50 border border-emerald-200 p-3 rounded-lg flex flex-col gap-2">
-                                <label class="text-[11px] font-bold text-emerald-700 flex items-center justify-between">
-                                    <span><i class="fa-solid fa-flag-checkered text-emerald-500"></i> <b>เวลาฝากตู้จริง (Actual)</b></span>
-                                    <button onclick="stampCurrentTime('modal-leg1-actual')" class="bg-emerald-600 text-white px-2 py-1 rounded shadow text-[9px] hover:bg-emerald-700">แสตมป์เวลา ณ ตอนนี้</button>
-                                </label>
-                                <input type="datetime-local" id="modal-leg1-actual" class="w-full text-xs font-bold text-emerald-800 bg-white border border-emerald-300 rounded-lg px-2 py-2 outline-none focus:ring-2 focus:ring-emerald-400">
-                            </div>
 
-                            <div>
-                                <label class="text-[11px] font-bold text-red-500 mb-1 flex items-center gap-1">
-                                    <i class="fa-solid fa-triangle-exclamation"></i> VGM CUTOFF (ปรับแก้รายเที่ยว)
-                                    <span id="vgm-alert-msg" class="hidden ml-auto text-[9px] bg-white px-1.5 py-0.5 rounded shadow-sm border"></span>
-                                </label>
-                                <input type="datetime-local" id="modal-leg1-vgm" oninput="checkVGMAlert()" class="w-full text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-2 py-2 outline-none transition-all">
-                            </div>
+                    <!-- 🌟 โซนลานแวะฝั่ง PICK UP (กดเพิ่มได้มากกว่า 1 ลาน: มีคนเอาไปลง + คนไปรับ) 🌟 -->
+                    <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
+                                <i class="fa-solid fa-warehouse text-indigo-600"></i> ลานแวะพักตู้ (ช่วง PICK UP ➔ โรงงาน)
+                            </span>
+                            <button type="button" onclick="addModalStopCard('after_pickup')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1 transition-colors">
+                                <i class="fa-solid fa-plus"></i> เพิ่มลานแวะ
+                            </button>
                         </div>
+                        <div id="modal-stops-after_pickup" class="space-y-2.5"></div>
                     </div>
                 </div>
 
-                <section id="dispatch-container-section" class="dispatch-container-section">
-                    <div class="dispatch-container-heading">
-                        <div><h3>ข้อมูลตู้ของเที่ยวนี้</h3><p>ตู้ 1 เป็นค่าเริ่มต้น · เพิ่มตู้ 2 ได้ใน Order เดิม</p></div>
-                        <button id="dispatch-add-container" type="button" onclick="addDispatchSecondContainer()" class="dispatch-add-container">＋ เพิ่มตู้ 2 ในเที่ยวนี้</button>
-                    </div>
-                    <div id="dispatch-containers" class="space-y-3"></div>
-                </section>
-
-                <!-- 🏭 ขา 2: DELIVERY -->
-                <div id="card-leg2" class="bg-white rounded-xl border border-orange-200 shadow-sm overflow-hidden flex flex-col relative transition-all">
-                    <div class="bg-gradient-to-r from-orange-100 to-white border-b border-orange-200 px-4 py-3 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <div class="bg-orange-500 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shadow-inner">2</div>
-                            <span class="font-bold text-orange-900">DELIVERY (เข้าบรรจุ/ลงของ)</span>
-                        </div>
-                    </div>
-                    <div class="p-5 flex flex-col gap-4 flex-1">
-                        <div class="space-y-3">
-                            <div>
-                                <label class="text-[11px] font-bold text-slate-500 mb-1 flex items-center justify-between">
-                                    <span><i class="fa-solid fa-truck text-orange-400"></i> ทะเบียนรถบรรจุ</span>
-                                    <button onclick="copyTruck('leg1', 2)" class="text-[9px] bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200">ใช้รถขารับตู้</button>
-                                </label>
-                                <select id="modal-leg2-plate" onchange="handleModalTruckChange(2)" class="w-full text-sm font-bold text-orange-900 border border-orange-200 rounded-lg px-3 py-2 bg-orange-50 focus:bg-white outline-none"></select>
+                <!-- 🏭 ขา 2: DELIVERY + ลานแวะหลัง DELIVERY -->
+                <div class="space-y-3">
+                    <div id="card-leg2" class="bg-white rounded-xl border-2 border-orange-200 shadow-sm overflow-hidden flex flex-col">
+                        <div class="bg-gradient-to-r from-orange-100 to-white border-b border-orange-200 px-4 py-3 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="bg-orange-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">2</div>
+                                <span class="font-bold text-orange-900 text-sm">DELIVERY (เข้าบรรจุ/ลงของ)</span>
                             </div>
-                            <div><label class="text-[11px] font-bold text-slate-500 mb-1"><i class="fa-solid fa-id-badge text-orange-400"></i> คนขับรถ</label><select id="modal-leg2-driver" onchange="handleModalDriverChange(2)" class="w-full text-sm font-semibold border border-slate-300 rounded-lg px-3 py-2 outline-none"></select></div>
+                            <button type="button" onclick="copyTruck('leg1', 2)" class="text-[10px] font-bold bg-orange-50 hover:bg-orange-600 hover:text-white px-2 py-1 rounded-md text-orange-700 border border-orange-300 transition-colors">
+                                ↳ ดึงรถขาก่อนหน้า / ลานแวะ
+                            </button>
                         </div>
-                        <hr class="border-dashed border-slate-200">
-                        <div class="space-y-3">
-                            <div><label class="text-[11px] font-bold text-slate-500 mb-1"><i class="fa-regular fa-clock text-orange-400"></i> เวลานัดบรรจุ (Plan)</label><input type="datetime-local" id="modal-leg2-time" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-2 py-2 outline-none"></div>
-                            
-                            <!-- 🌟 ปุ่มแสตมป์เวลาจริงปิดจ๊อบ (ถ้าจบที่ DELIVERY) 🌟 -->
-                            <div id="endpoint-leg2" class="hidden mt-4 bg-emerald-50 border border-emerald-200 p-3 rounded-lg flex flex-col gap-2">
+                        <div class="p-4 flex flex-col gap-3">
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div><label class="text-[11px] font-bold text-slate-500 mb-1 block"><i class="fa-solid fa-truck text-orange-400"></i> ทะเบียนรถเข้าโรงงาน</label><select id="modal-leg2-plate" onchange="handleModalTruckChange(2)" class="w-full text-xs font-bold text-orange-900 border border-orange-200 rounded-lg px-2.5 py-2 bg-orange-50 focus:bg-white outline-none"></select></div>
+                                <div><label class="text-[11px] font-bold text-slate-500 mb-1 block"><i class="fa-solid fa-id-badge text-orange-400"></i> คนขับรถ</label><select id="modal-leg2-driver" onchange="handleModalDriverChange(2)" class="w-full text-xs font-semibold border border-slate-300 rounded-lg px-2.5 py-2 outline-none"></select></div>
+                            </div>
+                            <div><label class="text-[11px] font-bold text-slate-500 mb-1 block">เวลานัดเข้าโรงงาน (Plan)</label><input type="datetime-local" id="modal-leg2-time" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-2 py-1.5 outline-none"></div>
+                            <div id="endpoint-leg2" class="hidden bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg flex flex-col gap-1.5">
                                 <label class="text-[11px] font-bold text-emerald-700 flex items-center justify-between">
-                                    <span><i class="fa-solid fa-flag-checkered text-emerald-500"></i> <b>เวลาส่งมอบจริง (Actual)</b></span>
-                                    <button onclick="stampCurrentTime('modal-leg2-actual')" class="bg-emerald-600 text-white px-2 py-1 rounded shadow text-[9px] hover:bg-emerald-700">แสตมป์เวลา ณ ตอนนี้</button>
+                                    <span><i class="fa-solid fa-flag-checkered text-emerald-500"></i> เวลาส่งมอบจริง (Actual)</span>
+                                    <button type="button" onclick="stampCurrentTime('modal-leg2-actual')" class="bg-emerald-600 text-white px-2 py-0.5 rounded text-[9px] hover:bg-emerald-700">แสตมป์ตอนนี้</button>
                                 </label>
-                                <input type="datetime-local" id="modal-leg2-actual" class="w-full text-xs font-bold text-emerald-800 bg-white border border-emerald-300 rounded-lg px-2 py-2 outline-none focus:ring-2 focus:ring-emerald-400">
+                                <input type="datetime-local" id="modal-leg2-actual" class="w-full text-xs font-bold text-emerald-800 bg-white border border-emerald-300 rounded-lg px-2 py-1.5 outline-none">
                             </div>
                         </div>
+                    </div>
+
+                    <!-- 🌟 โซนลานแวะฝั่ง DELIVERY (กดเพิ่มได้มากกว่า 1 ลาน: มีคนเอาไปลง + คนไปรับ) 🌟 -->
+                    <div class="bg-amber-50/80 border border-amber-300 rounded-xl p-3 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                                <i class="fa-solid fa-warehouse text-amber-600"></i> ลานแวะพักตู้ (ช่วง โรงงาน ➔ RETURN)
+                            </span>
+                            <button type="button" onclick="addModalStopCard('after_delivery')" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1 transition-colors">
+                                <i class="fa-solid fa-plus"></i> เพิ่มลานแวะ
+                            </button>
+                        </div>
+                        <div id="modal-stops-after_delivery" class="space-y-2.5"></div>
                     </div>
                 </div>
 
                 <!-- 🚢 ขา 3: RETURN -->
-                <div id="card-leg3" class="bg-white rounded-xl border border-purple-200 shadow-sm overflow-hidden flex flex-col relative transition-all">
-                    <!-- แผ่นบัง (Overlay) สำหรับงานที่ไม่ใช้ขา 3 -->
-                    <div id="overlay-leg3" class="hidden absolute inset-0 bg-slate-100/80 backdrop-blur-[1px] z-10 flex flex-col items-center justify-center">
-                        <i class="fa-solid fa-ban text-4xl text-slate-300 mb-2"></i>
-                        <span class="font-bold text-slate-500 text-sm">ไม่ใช้สำหรับงานประเภทนี้</span>
+                <div id="card-leg3" class="bg-white rounded-xl border-2 border-purple-200 shadow-sm overflow-hidden flex flex-col relative">
+                    <div id="overlay-leg3" class="hidden absolute inset-0 bg-slate-100/85 backdrop-blur-[1px] z-10 flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-ban text-3xl text-slate-400 mb-1"></i>
+                        <span class="font-bold text-slate-500 text-xs">ไม่ใช้ขา RETURN สำหรับงานประเภทนี้</span>
                     </div>
 
                     <div class="bg-gradient-to-r from-purple-100 to-white border-b border-purple-200 px-4 py-3 flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <div class="bg-purple-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shadow-inner">3</div>
-                            <span class="font-bold text-purple-900">RETURN (คืนตู้)</span>
+                            <div class="bg-purple-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">3</div>
+                            <span class="font-bold text-purple-900 text-sm">RETURN (คืนตู้ท่าเรือ/ลาน)</span>
                         </div>
+                        <button type="button" onclick="copyTruck('leg2', 3)" class="text-[10px] font-bold bg-purple-50 hover:bg-purple-600 hover:text-white px-2 py-1 rounded-md text-purple-700 border border-purple-300 transition-colors">
+                            ↳ ดึงรถขาก่อนหน้า / ลานแวะ
+                        </button>
                     </div>
-                    <div class="p-5 flex flex-col gap-4 flex-1">
-                        <div class="space-y-3">
-                            <div>
-                                <label class="text-[11px] font-bold text-slate-500 mb-1 flex items-center justify-between">
-                                    <span><i class="fa-solid fa-truck text-purple-400"></i> ทะเบียนรถคืนตู้</span>
-                                    <button onclick="copyTruck('leg2', 3)" class="text-[9px] bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200">ใช้รถขาเข้าบรรจุ</button>
-                                </label>
-                                <select id="modal-leg3-plate" onchange="handleModalTruckChange(3)" class="w-full text-sm font-bold text-purple-900 border border-purple-200 rounded-lg px-3 py-2 bg-purple-50 focus:bg-white outline-none"></select>
-                            </div>
-                            <div><label class="text-[11px] font-bold text-slate-500 mb-1"><i class="fa-solid fa-id-badge text-purple-400"></i> คนขับรถ</label><select id="modal-leg3-driver" onchange="handleModalDriverChange(3)" class="w-full text-sm font-semibold border border-slate-300 rounded-lg px-3 py-2 outline-none"></select></div>
+                    <div class="p-4 flex flex-col gap-3">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div><label class="text-[11px] font-bold text-slate-500 mb-1 block"><i class="fa-solid fa-truck text-purple-400"></i> ทะเบียนรถคืนตู้</label><select id="modal-leg3-plate" onchange="handleModalTruckChange(3)" class="w-full text-xs font-bold text-purple-900 border border-purple-200 rounded-lg px-2.5 py-2 bg-purple-50 focus:bg-white outline-none"></select></div>
+                            <div><label class="text-[11px] font-bold text-slate-500 mb-1 block"><i class="fa-solid fa-id-badge text-purple-400"></i> คนขับรถ</label><select id="modal-leg3-driver" onchange="handleModalDriverChange(3)" class="w-full text-xs font-semibold border border-slate-300 rounded-lg px-2.5 py-2 outline-none"></select></div>
                         </div>
-                        <hr class="border-dashed border-slate-200">
-                        <div class="space-y-3">
-                            
-                            <!-- 🌟 ปุ่มแสตมป์เวลาจริงปิดจ๊อบ (สำหรับงาน EX/IM) 🌟 -->
-                            <div id="endpoint-leg3" class="hidden mt-4 bg-emerald-50 border border-emerald-200 p-3 rounded-lg flex flex-col gap-2">
-                                <label class="text-[11px] font-bold text-emerald-700 flex items-center justify-between">
-                                    <span><i class="fa-solid fa-flag-checkered text-emerald-500"></i> <b>เวลาคืนตู้จริง (Actual)</b></span>
-                                    <button onclick="stampCurrentTime('modal-leg3-actual')" class="bg-emerald-600 text-white px-2 py-1 rounded shadow text-[9px] hover:bg-emerald-700">แสตมป์เวลา ณ ตอนนี้</button>
-                                </label>
-                                <input type="datetime-local" id="modal-leg3-actual" class="w-full text-xs font-bold text-emerald-800 bg-white border border-emerald-300 rounded-lg px-2 py-2 outline-none focus:ring-2 focus:ring-emerald-400">
-                            </div>
-
-                            <div><label class="text-[11px] font-bold text-red-500 mb-1"><i class="fa-solid fa-triangle-exclamation"></i> CUTOFF TIME</label><input type="datetime-local" id="modal-leg3-cutoff" class="w-full text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-2 py-2 outline-none"></div>
+                        <div><label class="text-[11px] font-bold text-red-500 mb-1 block"><i class="fa-solid fa-triangle-exclamation"></i> CUTOFF TIME</label><input type="datetime-local" id="modal-leg3-cutoff" class="w-full text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-2 py-1.5 outline-none"></div>
+                        <div id="endpoint-leg3" class="hidden bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg flex flex-col gap-1.5">
+                            <label class="text-[11px] font-bold text-emerald-700 flex items-center justify-between">
+                                <span><i class="fa-solid fa-flag-checkered text-emerald-500"></i> เวลาคืนตู้จริง (Actual)</span>
+                                <button type="button" onclick="stampCurrentTime('modal-leg3-actual')" class="bg-emerald-600 text-white px-2 py-0.5 rounded text-[9px] hover:bg-emerald-700">แสตมป์ตอนนี้</button>
+                            </label>
+                            <input type="datetime-local" id="modal-leg3-actual" class="w-full text-xs font-bold text-emerald-800 bg-white border border-emerald-300 rounded-lg px-2 py-1.5 outline-none">
                         </div>
                     </div>
                 </div>
@@ -316,47 +373,45 @@
         </div>
 
         <!-- Footer -->
-        <div class="p-5 border-t border-slate-200 bg-slate-50 flex justify-between items-center rounded-b-2xl">
-            <p id="dispatch-copy-source" aria-live="polite" class="text-sm text-slate-600"></p>
-            <!-- Drop Only Checkbox -->
-            <label id="drop-only-toggle" class="hidden items-center gap-2 cursor-pointer bg-white px-3 py-2 border border-slate-300 rounded-lg shadow-sm hover:bg-slate-100 transition-colors">
-                <input type="checkbox" id="is-drop-only" class="w-4 h-4 accent-amber-500 rounded" onchange="toggleDropOnlyMode()">
-                <span class="text-sm font-bold text-slate-700"><i class="fa-solid fa-anchor text-amber-500 mr-1"></i> จบงานที่ฝากลาน (Drop Only)</span>
-            </label>
+        <div class="px-6 py-4 border-t border-slate-200 bg-white flex flex-wrap justify-between items-center gap-3 rounded-b-2xl">
+            <div class="flex items-center gap-3">
+                <label id="drop-only-toggle" class="inline-flex items-center gap-2 cursor-pointer bg-amber-50 px-3 py-1.5 border border-amber-200 rounded-lg hover:bg-amber-100 transition-colors">
+                    <input type="checkbox" id="is-drop-only" class="w-4 h-4 accent-amber-600 rounded" onchange="toggleDropOnlyMode()">
+                    <span class="text-xs font-bold text-amber-900"><i class="fa-solid fa-anchor text-amber-600 mr-1"></i> จบงานที่ฝากลาน (Drop Only)</span>
+                </label>
+                <p id="dispatch-copy-source" aria-live="polite" class="text-xs font-semibold text-blue-700"></p>
+            </div>
             
-            <div class="text-xs font-bold text-slate-500 flex items-center gap-1.5"><i class="fa-solid fa-circle-info text-blue-500"></i> บันทึกเวลาที่งานเสร็จจริงเพื่อเปลี่ยนสถานะเป็นรอวางบิล</div>
-            
-            <div class="flex gap-3">
-                <button onclick="document.getElementById('dispatch-modal').classList.add('hidden')" class="px-5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors shadow-sm">ปิดไปก่อน (ยังไม่เสร็จ)</button>
-                <button onclick="saveDispatchModal(this)" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow-lg shadow-emerald-200 transition-all hover:-translate-y-0.5 flex items-center gap-2">
-                    <i class="fa-solid fa-floppy-disk"></i> บันทึกเข้า Database
+            <div class="flex gap-2.5">
+                <button type="button" onclick="document.getElementById('dispatch-modal').classList.add('hidden')" class="px-5 py-2 bg-slate-100 border border-slate-300 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 transition-colors">ยกเลิก</button>
+                <button type="button" onclick="saveDispatchModal(this)" class="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-floppy-disk"></i> บันทึกเที่ยววิ่ง & ลานแวะทั้งหมด
                 </button>
             </div>
         </div>
     </div>
 </div>
 
-<script src="/js/modules/booking/operation-status.js?v=20261130"></script>
-<script src="/js/modules/booking/multi-filters.js?v=20261130"></script>
-<script src="js/modules/booking/manage.js?v=20261130"></script>
-<script src="js/session-login.js?v=20261130"></script>
-<script src="js/modules/booking/manage-grid-legacy.js?v=20261130"></script>
-<script src="js/modules/booking/fleet-options.js?v=20261130"></script>
-<script src="js/modules/booking/manage-modal.js?v=20261130"></script>
-<link rel="stylesheet" href="css/dispatch-stations.css?v=20261130">
-<script src="js/modules/booking/workspace-stations.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-containers.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-fleet-quick.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-handoffs.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-grid.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-persistence.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-finance.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-export.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-stops.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-time.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-toolbar.js?v=20261130"></script>
-<script src="/js/auth.js?v=20261130"></script>
-<script src="/js/password.js?v=20261130"></script>
-<script src="/js/modules/booking/filter-adapter.js?v=20261130"></script>
+<script src="/js/modules/booking/operation-status.js?v=20261201"></script>
+<script src="/js/modules/booking/multi-filters.js?v=20261201"></script>
+<script src="js/modules/booking/manage.js?v=20261201"></script>
+<script src="js/session-login.js?v=20261201"></script>
+<script src="js/modules/booking/manage-grid-legacy.js?v=20261201"></script>
+<script src="js/modules/booking/fleet-options.js?v=20261201"></script>
+<script src="js/modules/booking/manage-modal.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-stations.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-containers.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-fleet-quick.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-handoffs.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-stops.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-grid.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-persistence.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-finance.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-export.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-time.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-toolbar.js?v=20261201"></script>
+<script src="/js/auth.js?v=20261201"></script>
+<script src="/js/password.js?v=20261201"></script>
+<script src="/js/modules/booking/filter-adapter.js?v=20261201"></script>
 </body>
 </html>

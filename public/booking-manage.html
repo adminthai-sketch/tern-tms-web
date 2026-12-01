@@ -72,6 +72,7 @@
         .handsontable td.deadline-overdue { background: #991b1b !important; color: white !important; font-weight: 800; animation: deadline-pulse 0.9s infinite; }
         @keyframes deadline-pulse { 50% { box-shadow: inset 0 0 0 3px #ef4444; color: #fca5a5; } }
     </style>
+<link rel="stylesheet" href="css/dispatch-colors.css?v=20261201b">
 </head>
 <body class="bg-bglight text-slate-800 h-screen overflow-hidden flex flex-col relative">
 
@@ -131,14 +132,14 @@
 
             <div id="dispatch-toolbar-actions" class="flex flex-wrap items-center gap-1.5">
                 <!-- 🌟 เมนูใหม่: เพิ่มลานแวะมากกว่า 1 จุดทั้งฝั่ง PICK UP และ DELIVERY 🌟 -->
-                <div class="flex items-center bg-indigo-50/80 p-0.5 rounded-lg border border-indigo-200 gap-1">
+                <div id="dispatch-yard-pickup" class="flex items-center bg-indigo-50/80 p-0.5 rounded-lg border border-indigo-200 gap-1">
                     <button type="button" onclick="addGridStopColumn('after_pickup')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-1 px-2.5 rounded-md text-[11px] flex items-center gap-1 h-7 shadow-sm transition-colors" title="งอกคอลัมน์ลานแวะฝากตู้หลังรับตู้เพิ่มอีก 1 จุด">
                         <i class="fa-solid fa-warehouse"></i> + ลานแวะ PICK UP <span id="badge-pickup-stop-count" class="bg-indigo-800 px-1.5 rounded-full text-[10px]">0</span>
                     </button>
                     <button type="button" onclick="removeGridStopColumn('after_pickup')" class="text-indigo-600 hover:bg-indigo-200 px-1.5 rounded-md text-xs h-7 font-bold" title="ซ่อนคอลัมน์ลานแวะ PICK UP ว่างตัวท้าย">−</button>
                 </div>
 
-                <div class="flex items-center bg-amber-50/80 p-0.5 rounded-lg border border-amber-300 gap-1">
+                <div id="dispatch-yard-delivery" class="flex items-center bg-amber-50/80 p-0.5 rounded-lg border border-amber-300 gap-1">
                     <button type="button" onclick="addGridStopColumn('after_delivery')" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-1 px-2.5 rounded-md text-[11px] flex items-center gap-1 h-7 shadow-sm transition-colors" title="งอกคอลัมน์ลานแวะฝากตู้หลังออกจากโรงงานเพิ่มอีก 1 จุด">
                         <i class="fa-solid fa-warehouse"></i> + ลานแวะ DELIVERY <span id="badge-delivery-stop-count" class="bg-amber-700 px-1.5 rounded-full text-[10px]">0</span>
                     </button>
@@ -174,9 +175,15 @@
 
         <!-- แถวล่าง: แถบสถานีสีพับ/กางหมวดหมู่ -->
         <section class="border-t border-slate-100 pt-2">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div id="dispatch-booking-context" class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                 <p id="dispatch-booking-summary" class="text-xs font-semibold text-primary" aria-live="polite">เลือกเลข Booking เพื่อจัดเที่ยวตามขั้นตอน</p>
                 <p id="dispatch-stage-help" class="text-[11px] text-slate-500"></p>
+            </div>
+            <div id="dispatch-route-actions" class="dispatch-route-actions" role="group" aria-label="เพิ่มลานแวะระหว่างสถานี">
+                <span class="dispatch-route-station">PICK UP</span><div id="route-after-pickup"></div>
+                <span class="dispatch-route-arrow" aria-hidden="true">→</span>
+                <span class="dispatch-route-station">DELIVERY</span><div id="route-after-delivery"></div>
+                <span class="dispatch-route-arrow" aria-hidden="true">→</span><span class="dispatch-route-station">RETURN</span>
             </div>
             <div id="dispatch-primary-views" class="flex flex-wrap items-center gap-2">
                 <div id="dispatch-station-controls" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="กดสถานีเพื่อกางหรือพับคอลัมน์"></div>
@@ -404,12 +411,13 @@
 <script src="js/modules/booking/workspace-fleet-quick.js?v=20261201"></script>
 <script src="js/modules/booking/workspace-handoffs.js?v=20261201"></script>
 <script src="js/modules/booking/workspace-stops.js?v=20261201"></script>
-<script src="js/modules/booking/workspace-grid.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-colors.js?v=20261201b"></script>
+<script src="js/modules/booking/workspace-grid.js?v=20261201b"></script>
 <script src="js/modules/booking/workspace-persistence.js?v=20261201"></script>
 <script src="js/modules/booking/workspace-finance.js?v=20261201"></script>
 <script src="js/modules/booking/workspace-export.js?v=20261201"></script>
 <script src="js/modules/booking/workspace-time.js?v=20261201"></script>
-<script src="js/modules/booking/workspace-toolbar.js?v=20261201"></script>
+<script src="js/modules/booking/workspace-toolbar.js?v=20261201b"></script>
 <script src="/js/auth.js?v=20261201"></script>
 <script src="/js/password.js?v=20261201"></script>
 <script src="/js/modules/booking/filter-adapter.js?v=20261201"></script>

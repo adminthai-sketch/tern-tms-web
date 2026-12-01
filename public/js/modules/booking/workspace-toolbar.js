@@ -4,6 +4,9 @@ window.addEventListener('DOMContentLoaded', () => {
     const actions = document.getElementById('dispatch-toolbar-actions');
     const primary = document.getElementById('dispatch-primary-views');
     const section = primary.parentElement;
+    // Keep yard shortcuts beside the Booking summary, outside the collapsible tools.
+    document.getElementById('route-after-pickup').append(document.getElementById('dispatch-yard-pickup'));
+    document.getElementById('route-after-delivery').append(document.getElementById('dispatch-yard-delivery'));
     const tools = document.createElement('div');
     tools.id = 'dispatch-extra-tools';
     tools.className = 'dispatch-extra-tools';
@@ -17,7 +20,7 @@ window.addEventListener('DOMContentLoaded', () => {
     actions.append(badge);
     tools.append(document.getElementById('dispatch-quick-tools'));
     for (const item of [...section.children]) {
-        if (item.id !== 'dispatch-primary-views' && item.id !== 'dispatch-booking-summary') tools.append(item);
+        if (!['dispatch-primary-views', 'dispatch-booking-summary', 'dispatch-booking-context', 'dispatch-route-actions'].includes(item.id)) tools.append(item);
     }
     panel.append(tools);
     const toggle = document.createElement('button');

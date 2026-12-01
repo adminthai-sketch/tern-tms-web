@@ -254,6 +254,9 @@ initContainerHandsontable = function(data) {
         filters: true,
         dropdownMenu: true,
         afterGetColHeader: workspaceStationHeader,
+        afterRenderer(td,visual) {workspaceStripeCell(td,visual);},
+        afterOnCellMouseOver(event,coords) {workspaceHighlightRow(coords.row);},
+        afterOnCellMouseOut() {workspaceHighlightRow(-1);},
         afterOnCellMouseDown(event, coords) {
             if (coords.row < 0) return;
             const field = hotGridInstance.colToProp(coords.col);

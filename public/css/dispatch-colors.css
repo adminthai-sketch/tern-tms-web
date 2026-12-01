@@ -1,0 +1,26 @@
+/* Bright section headers with pale alternating rows; status warnings retain their priority. */
+.workspace-zone-slate {--zone-head:#334e7c;--zone-ink:#fff;--zone-row:#edf2fb;--zone-line:#b9c9e2;}
+.workspace-zone-sky {--zone-head:#0284c7;--zone-ink:#fff;--zone-row:#e4f5ff;--zone-line:#8ed1ef;}
+.workspace-zone-indigo {--zone-head:#4f46e5;--zone-ink:#fff;--zone-row:#edebff;--zone-line:#b7afff;}
+.workspace-zone-blue {--zone-head:#2563eb;--zone-ink:#fff;--zone-row:#eaf0ff;--zone-line:#abc5ff;}
+.workspace-zone-orange {--zone-head:#f59e0b;--zone-ink:#422006;--zone-row:#fff1df;--zone-line:#f6ce8e;}
+.workspace-zone-amber {--zone-head:#facc15;--zone-ink:#422006;--zone-row:#fff9d9;--zone-line:#ead26b;}
+.workspace-zone-purple {--zone-head:#7c3aed;--zone-ink:#fff;--zone-row:#f1eaff;--zone-line:#cbb0f8;}
+.workspace-zone-emerald {--zone-head:#059669;--zone-ink:#fff;--zone-row:#e4f8ee;--zone-line:#8fd8b7;}
+.workspace-zone-rose {--zone-head:#db2777;--zone-ink:#fff;--zone-row:#fcebf3;--zone-line:#f1a8c9;}
+#container-grid-container .handsontable th[class*="workspace-zone-"] {background:var(--zone-row,#edf2fb)!important;color:#24344d!important;border-color:var(--zone-line,#cbd5e1)!important;}
+#container-grid-container .handsontable thead tr:first-child th[class*="workspace-zone-"] {background:var(--zone-head,#334e7c)!important;color:var(--zone-ink,#fff)!important;font-weight:700!important;}
+#container-grid-container .handsontable td.workspace-row-even:not(.deadline-yellow):not(.deadline-red):not(.deadline-overdue) {background:#fff!important;}
+#container-grid-container .handsontable td.workspace-row-odd:not(.deadline-yellow):not(.deadline-red):not(.deadline-overdue) {background:var(--zone-row,#edf2fb)!important;}
+#container-grid-container .handsontable td.workspace-station-start {border-left:1px solid var(--zone-line,#b9c9e2)!important;}
+#container-grid-container .handsontable tbody tr:hover td:not(.deadline-yellow):not(.deadline-red):not(.deadline-overdue) {background:#dff3ff!important;}
+#container-grid-container .handsontable td.workspace-row-hover:not(.deadline-yellow):not(.deadline-red):not(.deadline-overdue) {background:#dff3ff!important;}
+#container-grid-container .handsontable td.current:not(.deadline-overdue) {box-shadow:inset 0 0 0 2px #2563eb!important;}
+#dispatch-station-controls .workspace-group.is-expanded {background:var(--zone-head)!important;color:var(--zone-ink)!important;border-color:var(--zone-head)!important;box-shadow:none!important;}
+#dispatch-station-controls .workspace-group.is-collapsed {background:var(--zone-row)!important;border-color:var(--zone-line)!important;color:#334155!important;}
+.dispatch-route-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;margin-bottom:3px;}
+.dispatch-route-station {font-size:11px;font-weight:700;letter-spacing:.2px;padding:4px 8px;border-radius:6px;background:#f1f5f9;color:#334155;}
+.dispatch-route-arrow {color:#94a3b8;font-size:14px;}
+.dispatch-route-actions button:focus-visible {outline:2px solid #2563eb;outline-offset:3px;}
+.dispatch-route-actions [id^="dispatch-yard-"] {display:flex;align-items:center;gap:4px;}
+@media print {#container-grid-container .handsontable td.workspace-row-odd {background:white!important;}}

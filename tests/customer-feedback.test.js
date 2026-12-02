@@ -70,10 +70,12 @@ test('revenue dialog saves the explicitly targeted Order and rejects incomplete 
     assert.equal(calls[0].data[0].additional_revenue[0].amount,500);
 });
 
-test('removing POP and Open Gate from forms does not submit clearing patches for existing data',()=>{
+test('removing container details and Open Gate from forms does not submit clearing patches for existing data',()=>{
     const modal=fs.readFileSync('public/js/modules/booking/manage-modal.js','utf8');
     const save=modal.slice(modal.indexOf('window.saveDispatchModal'));
     assert.ok(!save.includes('leg3_appointment:'));
-    assert.ok(modal.includes("field !== 'pop'"));
+    const ctx=vm.createContext({window:{}});vm.runInContext(modal,ctx);
+    assert.equal(vm.runInContext('dispatchContainerFields.length',ctx),1);
+    assert.equal(vm.runInContext('dispatchContainerFields[0][0]',ctx),'container');
     assert.ok(!fs.readFileSync('public/booking-manage.html','utf8').includes('id="modal-leg3-time"'));
 });

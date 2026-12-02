@@ -89,7 +89,7 @@ test('container 2 expands only its Order and folding never mutates stored fields
     assert.equal(vm.runInContext("workspaceSecondExpanded.has('B')",ctx),false);
     const data=[row,{order_id:'B'}],instance={toPhysicalRow:index=>1-index,getSourceDataAtRow:index=>data[index]};
     assert.equal(ctx.workspaceContainerRowHeight(instance,data,0),52);
-    assert.equal(ctx.workspaceContainerRowHeight(instance,data,1),164);
+    assert.equal(ctx.workspaceContainerRowHeight(instance,data,1),88);
     ctx.workspaceToggleSecond(row.order_id);
     assert.equal(vm.runInContext("workspaceSecondExpanded.has('A')",ctx),false);
     assert.equal(row.container_2_no,'SECOND');assert.equal(row.seal_2_no,'SEAL');

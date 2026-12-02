@@ -1,10 +1,7 @@
 let currentDispatchOrder = null;
 let dispatchModalBaseline = {};
 
-const dispatchContainerFields = [
-    ['container', 'เบอร์ตู้'], ['seal', 'SEAL'], ['tare', 'TARE'],
-    ['max_gross', 'MAX GROSS'], ['pop', 'POP']
-];
+const dispatchContainerFields = [['container', 'เบอร์ตู้']];
 const dispatchContainerKey = (field, position) => field + '_' + position +
     (['container', 'seal', 'pop'].includes(field) ? '_no' : '');
 
@@ -32,7 +29,7 @@ function addDispatchContainer(position) {
         card.append(remove);
     }
 
-    for (const [field, caption] of dispatchContainerFields.filter(([field])=>field !== 'pop')) {
+    for (const [field, caption] of dispatchContainerFields) {
         const label = document.createElement('label');
         label.className = 'text-[11px] font-semibold text-slate-600';
         label.textContent = caption;
@@ -41,9 +38,6 @@ function addDispatchContainer(position) {
         input.name = key;
         input.value = currentDispatchOrder[key] ?? '';
         input.className = 'block w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold text-slate-800 mt-0.5';
-        if (field === 'tare' || field === 'max_gross') {
-            input.type = 'number'; input.step = 'any'; input.min = '0';
-        }
         label.append(input);
         card.append(label);
     }

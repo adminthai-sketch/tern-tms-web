@@ -23,7 +23,7 @@ let workspaceColumns = [];
 const workspaceGroups = {
     job: { label: 'ข้อมูลงาน', fields: [['_stage','สถานีปัจจุบัน'],['mode','MODE'],['customer_name','ลูกค้า'],['job_owner','เจ้าของงาน'],['origin','ต้นทาง'],['factory','โรงงาน'],['destination','ปลายทาง'],['container_size','ขนาดตู้']] },
     pickup: { label: 'PICK UP', fields: [['leg1_plate','ทะเบียนรถ'],['leg1_driver','คนขับ'],['_accept_pickup','รับช่วงงาน'],['leg1_appointment','CY DATE'],['leg1_completed','สถานะรับตู้'],['order_vgm_cutoff','VGM Cutoff']] },
-    container: { label: 'ข้อมูลตู้', fields: [['container_1_no','เบอร์ตู้'],['seal_1_no','SEAL'],['tare_1','TARE'],['max_gross_1','MAX GROSS'],['_container2','ตู้ 2 · รายเที่ยว']] },
+    container: { label: 'ข้อมูลตู้', fields: [['container_1_no','เบอร์ตู้'],['_container2','ตู้ 2 · รายเที่ยว']] },
     pickup_stops: { label: 'ลานแวะ (PICK UP)', dynamicSegment: 'after_pickup', fields: [] },
     delivery: { label: 'DELIVERY', fields: [['_copy_delivery','ใช้รถเดิม'],['leg2_plate','ทะเบียนรถ'],['leg2_driver','คนขับ'],['_accept_delivery','รับช่วงงาน'],['leg2_appointment','เวลาเข้าโรงงาน'],['_stop_action','สรุปลานแวะ'],['leg2_completed','สถานะส่งมอบ']] },
     delivery_stops: { label: 'ลานแวะ (DELIVERY)', dynamicSegment: 'after_delivery', fields: [] },

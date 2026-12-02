@@ -13,7 +13,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const secondary = document.createElement('div');
     secondary.className = 'dispatch-secondary-actions';
     for (const item of [...actions.children]) {
-        if (item.id !== 'btn-save-grid' && !item.getAttribute('onclick')?.includes('exportToExcel')) secondary.append(item);
+        if (!['btn-save-grid', 'btn-workspace-billing'].includes(item.id) && !item.getAttribute('onclick')?.includes('exportToExcel')) secondary.append(item);
     }
     tools.append(secondary);
     const badge = document.getElementById('save-status-badge');

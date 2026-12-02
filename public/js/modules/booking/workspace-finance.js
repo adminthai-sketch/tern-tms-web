@@ -78,9 +78,11 @@ window.addEventListener('DOMContentLoaded', () => {
     revBtn.onclick = openWorkspaceRevenue;
     
     const billBtn = document.createElement('button'); billBtn.innerHTML = '<i class="fa-solid fa-file-invoice"></i> วางบิล / พิมพ์ใบปะหน้า';
+    billBtn.id = 'btn-workspace-billing'; billBtn.type = 'button';
     billBtn.className = 'bg-blue-50 text-blue-700 border border-blue-300 font-bold px-3 py-1.5 rounded-lg text-[11px] hover:bg-blue-600 hover:text-white transition-all shadow-sm ml-auto';
     billBtn.onclick = openWorkspaceBilling;
     
-    btnGroup.append(revBtn, billBtn);
+    btnGroup.append(revBtn);
+    document.getElementById('dispatch-toolbar-actions').append(billBtn);
     host.append(btnGroup);
 });

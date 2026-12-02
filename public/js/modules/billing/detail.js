@@ -40,6 +40,7 @@ window.loadDetailData = async function() {
     try {
         const res = await fetch(`/api/billing/shipments?year=${year}&month=${month}&_t=${Date.now()}`);
         const result = await res.json();
+        if (!res.ok || !result.success || !Array.isArray(result.data)) throw new Error(result.message || 'โหลดข้อมูลวางบิลไม่สำเร็จ กรุณาลองใหม่');
         
         if (result.success && result.data) {
             allRawShipments = result.data.filter(i => i.order_id).map(item => {
@@ -57,7 +58,7 @@ window.loadDetailData = async function() {
             initDetailGrid([]);
         }
     } catch(e) { 
-        console.error("LoadDetailData Error:", e); 
+        alert('❌ โหลดข้อมูลวางบิลไม่สำเร็จ: ' + e.message);
         initDetailGrid([]);
     } finally { 
         if (overlay) overlay.classList.add('hidden'); 

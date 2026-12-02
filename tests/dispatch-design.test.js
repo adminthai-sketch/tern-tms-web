@@ -6,7 +6,7 @@ test('yard shortcuts remain visible beside the Booking summary when secondary to
     const summary=element('dispatch-booking-context');
     section.append(summary,route,primary,element('dispatch-stage-tabs'));
     route.append(element('route-after-pickup'),element('route-after-delivery'));
-    actions.append(element('dispatch-yard-pickup'),element('dispatch-yard-delivery'),element('btn-save-grid'),element('other'));
+    actions.append(element('dispatch-yard-pickup'),element('dispatch-yard-delivery'),element('btn-save-grid'),element('btn-workspace-billing'),element('other'));
     element('save-status-badge');element('dispatch-quick-tools');
     let ready;const ctx=vm.createContext({window:{addEventListener:(name,fn)=>ready=fn},document:{getElementById:id=>nodes[id],createElement:()=>element('new-'+Object.keys(nodes).length)},localStorage:{getItem:()=>null,setItem(){}},requestAnimationFrame:fn=>fn(),hotGridInstance:null});
     vm.runInContext(fs.readFileSync('public/js/modules/booking/workspace-toolbar.js','utf8'),ctx);ready();
@@ -14,6 +14,7 @@ test('yard shortcuts remain visible beside the Booking summary when secondary to
     assert.equal(nodes['dispatch-yard-delivery'].parentElement.id,'route-after-delivery');
     assert.equal(route.parentElement,section);
     assert.equal(summary.parentElement,section);
+    assert.equal(nodes['btn-workspace-billing'].parentElement,actions);
     const tools=panel.children.find(node=>node.id==='dispatch-extra-tools');assert.equal(tools.hidden,true);
     actions.children.find(node=>node.id==='dispatch-toggle-tools').onclick();assert.equal(route.parentElement,section);
 });

@@ -66,6 +66,7 @@
         .btn-action-delete:hover { background-color: #fecaca; color: #b91c1c; }
     </style>
 <link rel="stylesheet" href="/css/admin-shell.css?v=20261123c">
+<script src="/js/admin-master-search.js?v=20261202"></script>
 </head>
 <body class="bg-bglight text-slate-800 h-screen overflow-hidden flex flex-col">
 
@@ -356,6 +357,7 @@
                     manualColumnResize: true, manualColumnMove: true, filters: true,
                     dropdownMenu: ['filter_by_condition', 'filter_by_value', 'filter_action_bar', '---------', 'clear_column'],
                     hiddenColumns: { columns: uiState.hiddenColumns || [], indicators: true },
+                    hiddenRows: { rows: [], indicators: false },
                     colWidths: uiState.colWidths || undefined,
                     stretchH: type === 'rates' ? 'all' : 'none',
                     licenseKey: 'non-commercial-and-evaluation',
@@ -390,15 +392,13 @@
         document.getElementById('global-search').addEventListener('input', function(e) {
             if (!hotMasterInstance) return;
             const query = e.target.value.toLowerCase().trim();
-            if (!query) { hotMasterInstance.loadData(JSON.parse(JSON.stringify(originalTableData))); return; }
-            const filtered = originalTableData.filter(row => row.some(cell => String(cell || '').toLowerCase().includes(query)));
-            hotMasterInstance.loadData(filtered.length > 0 ? filtered : [new Array(masterConfigs[currentMasterType].headers.length).fill("")]);
+            filterMasterRows(hotMasterInstance, query);
         });
 
         function addNewRow() {
             if (!hotMasterInstance) return;
             document.getElementById('global-search').value = ''; 
-            hotMasterInstance.loadData(JSON.parse(JSON.stringify(originalTableData))); 
+            filterMasterRows(hotMasterInstance, '');
             hotMasterInstance.alter('insert_row_above', 0); 
             hotMasterInstance.selectCell(0, 0); 
         }
@@ -477,7 +477,7 @@
             if (!hotMasterInstance) return;
             const editor=hotMasterInstance.getActiveEditor?.();
             if(editor?.isOpened?.()&&!await new Promise(resolve=>editor.finishEditing(false,false,valid=>resolve(valid!==false))))return alert('กรุณาตรวจช่องที่กำลังแก้ไข');
-            if(currentMasterType==='truck_assignments'&&document.getElementById('global-search').value.trim())return alert('ล้างคำค้นหาก่อนบันทึกการจับคู่ เพื่อรักษารายการที่ซ่อนอยู่');
+
             const btn = document.getElementById('btn-save-master');
             const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...'; btn.disabled = true;
@@ -496,7 +496,7 @@
                 const result = await response.json();
                 if (response.ok && result.success) {
                     alert('✅ ' + result.message);
-                    switchMasterTab(currentMasterType); 
+                    await switchMasterTab(currentMasterType);
                 } else { alert('❌ เกิดข้อผิดพลาด: ' + result.message); }
             } catch (err) { alert('❌ บันทึกข้อมูลไม่สำเร็จ: ' + err.message); } 
             finally { btn.innerHTML = originalText; btn.disabled = false; }

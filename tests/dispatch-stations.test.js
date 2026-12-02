@@ -25,7 +25,8 @@ test('failed stop lookup does not silently copy a different crew', async () => {
 
 test('Delivery stays visible; Return no longer offers Open Gate and still exposes Cutoff', () => {
     const grid=fs.readFileSync('public/js/modules/booking/workspace-grid.js','utf8');
-    assert.match(grid,/delivery:true, returns:true/);
+    assert.match(grid,/delivery:\s*true/);
+    assert.match(grid,/returns:\s*true/);
     assert.match(grid,/\['leg2_appointment','เวลาเข้าโรงงาน'\]/);
     assert.ok(!grid.includes("['leg3_appointment','เวลาเปิดประตู']"));
     assert.match(grid,/\['order_return_cutoff','Cutoff Time'\]/);
@@ -58,7 +59,7 @@ test('container management is in the scrollable content, not the modal footer',(
     const html=fs.readFileSync('public/booking-manage.html','utf8');
     assert.ok(html.indexOf('id="dispatch-container-section"')<html.indexOf('<!-- Footer -->'));
     assert.equal((html.match(/id="dispatch-add-container"/g)||[]).length,1);
-    assert.match(html,/เพิ่มตู้ 2 ในเที่ยวนี้/);
+    assert.match(html,/id="dispatch-add-container"[^>]*>[\s\S]*?เพิ่มตู้ 2<\/button>/);
 });
 
 test('second container detection includes seal and weight without requiring its number',()=>{

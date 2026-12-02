@@ -1,13 +1,9 @@
 // Station presentation and copy actions use visual-to-physical row mapping after sorting.
 function workspaceStopLabel(row) {
     const stops = typeof getRowStops === 'function' ? getRowStops(row) : (row.confirmed_stops || row._dynamicStops || []);
-    const pCount = stops.filter(s => s.segment === 'after_pickup').length;
-    const dCount = stops.filter(s => s.segment === 'after_delivery').length;
-    if (!pCount && !dCount) return '＋ เพิ่มลานแวะ';
-    const parts = [];
-    if (pCount) parts.push(`รับ:${pCount}`);
-    if (dCount) parts.push(`ส่ง:${dCount}`);
-    return `🅿️ แวะ (${parts.join(' / ')}) · แก้ไข`;
+    if (!stops.length) return '＋ เพิ่มจุดฝาก';
+    const names = [...stops].sort((a,b)=>a.segment.localeCompare(b.segment)||a.position-b.position).map(stop=>stop.location||'ยังไม่ระบุลาน');
+    return 'ฝาก: '+names.join(' → ')+' · แก้ไข';
 }
 
 function workspaceHasSecondContainer(row) {
@@ -152,19 +148,18 @@ function workspaceCopyRenderer(instance, td, visual, col, prop, value, propertie
 
 async function workspacePreviousCrew(row, target) {
     // หากเปิดใน Modal อยู่ ให้ดึงจากลานแวะที่กำลังคีย์ใน Modal ก่อน
-    const modalOpen = !document.getElementById('dispatch-modal')?.classList.contains('hidden');
+    const modal = typeof document !== 'undefined' ? document.getElementById('dispatch-modal') : null;
+    const modalOpen = modal && !modal.classList.contains('hidden');
     if (modalOpen && typeof collectModalStopsPayload === 'function') {
         return workspaceResolvePreviousCrew(row, target, collectModalStopsPayload());
     }
     if (typeof workspaceStopsDirty !== 'undefined' && workspaceStopsDirty.has(row.order_id)) {
         return workspaceResolvePreviousCrew(row, target, workspaceStopsDirty.get(row.order_id));
     }
-    try {
-        const response = await fetch('/api/dispatch/stops/'+encodeURIComponent(row.order_id));
-        const result = await response.json();
-        if (response.ok && result.success) return workspaceResolvePreviousCrew(row, target, result.data);
-    } catch (e) {}
-    return workspaceResolvePreviousCrew(row, target, row.confirmed_stops || []);
+    const response = await fetch('/api/dispatch/stops/'+encodeURIComponent(row.order_id));
+    const result = await response.json();
+    if (!response.ok || !result.success || !Array.isArray(result.data)) throw new Error(result.message || 'โหลดข้อมูลลานแวะไม่สำเร็จ กรุณาลองใหม่');
+    return workspaceResolvePreviousCrew(row, target, result.data);
 }
 
 function workspaceResolvePreviousCrew(row, target, stops = []) {

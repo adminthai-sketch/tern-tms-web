@@ -66,8 +66,9 @@ router.post('/users', async (req, res) => {
         }
         usernames.add(username);
     }
-    const client = await pool.connect();
+    let client;
     try {
+        client = await pool.connect();
         await client.query('BEGIN');
         const idsToDelete = getValidIds(deletedIds);
         if (idsToDelete.length > 0) {
@@ -92,12 +93,12 @@ router.post('/users', async (req, res) => {
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึก/ลบ ข้อมูลผู้ใช้งานเรียบร้อยแล้ว' });
     } catch (err) {
-        await client.query('ROLLBACK');
+        if (client) await client.query('ROLLBACK');
         if (err.code === '23505' && err.constraint === 'users_username_key') {
             return res.status(409).json({ success: false, message: 'ชื่อผู้ใช้งานนี้มีอยู่แล้ว กรุณาแก้ไขจากแถวเดิม หรือใช้ชื่ออื่น' });
         }
         res.status(500).json({ success: false, message: err.message });
-    } finally { client.release(); }
+    } finally { if (client) client.release(); }
 });
 
 router.get('/roles', async (req, res) => {
@@ -114,8 +115,9 @@ router.get('/roles', async (req, res) => {
 router.post('/roles', async (req, res) => {
     const { data, deletedIds } = req.body;
     if (!data || !Array.isArray(data)) return res.status(400).json({ success: false, message: 'ไม่มีข้อมูลส่งมา' });
-    const client = await pool.connect();
+    let client;
     try {
+        client = await pool.connect();
         await client.query('BEGIN');
         const idsToDelete = getValidIds(deletedIds);
         if (idsToDelete.length > 0) {
@@ -135,9 +137,9 @@ router.post('/roles', async (req, res) => {
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึก/ลบ ข้อมูลกลุ่มสิทธิ์เรียบร้อยแล้ว' });
     } catch (err) {
-        await client.query('ROLLBACK');
+        if (client) await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { client.release(); }
+    } finally { if (client) client.release(); }
 });
 
 // ==========================================
@@ -147,14 +149,15 @@ router.get('/trucks', async (req, res) => {
     try {
         const result = await pool.query(`SELECT id, plate_number, vehicle_type, status, brand, model FROM trucks ORDER BY id ASC`);
         res.json({ success: true, data: result.rows.map(r => [r.id, r.plate_number, r.vehicle_type, r.status, r.brand, r.model]) });
-    } catch (err) { res.json({ success: true, data: [] }); }
+    } catch (err) { res.status(503).json({ success: false, message: 'โหลดข้อมูลหลังบ้านไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วลองใหม่' }); }
 });
 
 router.post('/trucks', async (req, res) => {
     const { data, deletedIds } = req.body;
     if (!data || !Array.isArray(data)) return res.status(400).json({ success: false });
-    const client = await pool.connect();
+    let client;
     try {
+        client = await pool.connect();
         await client.query('BEGIN');
         const idsToDelete = getValidIds(deletedIds);
         if (idsToDelete.length > 0) {
@@ -169,30 +172,31 @@ router.post('/trucks', async (req, res) => {
                 await client.query(`UPDATE trucks SET plate_number=$1, vehicle_type=$2, status=$3, brand=$4, model=$5, updated_at=CURRENT_TIMESTAMP WHERE id=$6`, 
                 [plate_number, vehicle_type, status || 'ACTIVE', brand || '', model || '', id]);
             } else {
-                await client.query(`INSERT INTO trucks (plate_number, vehicle_type, status, brand, model) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (plate_number) DO UPDATE SET vehicle_type=EXCLUDED.vehicle_type, status=EXCLUDED.status`, 
+                await client.query(`INSERT INTO trucks (plate_number, vehicle_type, status, brand, model) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (plate_number) DO UPDATE SET vehicle_type=EXCLUDED.vehicle_type, status=EXCLUDED.status, brand=EXCLUDED.brand, model=EXCLUDED.model`,
                 [plate_number, vehicle_type, status || 'ACTIVE', brand || '', model || '']);
             }
         }
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึก/ลบ ข้อมูลรถเรียบร้อย' });
     } catch (err) {
-        await client.query('ROLLBACK');
+        if (client) await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { client.release(); }
+    } finally { if (client) client.release(); }
 });
 
 router.get('/driver_info', async (req, res) => {
     try {
         const result = await pool.query('SELECT id, driver_name, nickname, phone_number, status FROM drivers ORDER BY id ASC');
         res.json({ success: true, data: result.rows.map(r => [r.id, r.driver_name, r.nickname, r.phone_number, r.status]) });
-    } catch (err) { res.json({ success: true, data: [] }); }
+    } catch (err) { res.status(503).json({ success: false, message: 'โหลดข้อมูลหลังบ้านไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วลองใหม่' }); }
 });
 
 router.post('/driver_info', async (req, res) => {
     const { data, deletedIds } = req.body;
     if (!data || !Array.isArray(data)) return res.status(400).json({ success: false });
-    const client = await pool.connect();
+    let client;
     try {
+        client = await pool.connect();
         await client.query('BEGIN');
         const idsToDelete = getValidIds(deletedIds);
         if (idsToDelete.length > 0) {
@@ -206,16 +210,16 @@ router.post('/driver_info', async (req, res) => {
                 await client.query(`UPDATE drivers SET driver_name=$1, nickname=$2, phone_number=$3, status=$4, updated_at=CURRENT_TIMESTAMP WHERE id=$5`, 
                 [driver_name, nickname, phone_number, status || 'ACTIVE', id]);
             } else {
-                await client.query(`INSERT INTO drivers (driver_name, nickname, phone_number, status) VALUES ($1, $2, $3, $4) ON CONFLICT (driver_name) DO UPDATE SET phone_number=EXCLUDED.phone_number, status=EXCLUDED.status`, 
+                await client.query(`INSERT INTO drivers (driver_name, nickname, phone_number, status) VALUES ($1, $2, $3, $4) ON CONFLICT (driver_name) DO UPDATE SET phone_number=EXCLUDED.phone_number, status=EXCLUDED.status, nickname=EXCLUDED.nickname`,
                 [driver_name, nickname, phone_number, status || 'ACTIVE']);
             }
         }
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึก/ลบ ข้อมูลคนขับเรียบร้อย' });
     } catch (err) {
-        await client.query('ROLLBACK');
+        if (client) await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { client.release(); }
+    } finally { if (client) client.release(); }
 });
 
 router.get('/truck_assignments', async (req, res) => {
@@ -241,8 +245,9 @@ router.get('/truck_assignments', async (req, res) => {
 router.post('/truck_assignments', async (req, res) => {
     const { data,deletedIds } = req.body;
     if(!Array.isArray(data))return res.status(400).json({success:false,message:'รายการจับคู่ไม่ถูกต้อง'});
-    const client = await pool.connect();
+    let client;
     try {
+        client = await pool.connect();
         await client.query('BEGIN');
         await client.query('SELECT pg_advisory_xact_lock(718211)');
         const pairs=[],seen=new Set();
@@ -278,9 +283,9 @@ router.post('/truck_assignments', async (req, res) => {
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึกการจับคู่รถ-คนขับ สำเร็จ 100%' });
     } catch (err) {
-        await client.query('ROLLBACK');
+        if (client) await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { client.release(); }
+    } finally { if (client) client.release(); }
 });
 
 // ==========================================
@@ -290,13 +295,14 @@ router.get('/customers', async (req, res) => {
     try {
         const result = await pool.query('SELECT id, customer_no, customer_name, short_name, billing_name, phone_number, address, tax_id, credit_term FROM customers ORDER BY id ASC');
         res.json({ success: true, data: result.rows.map(r => [r.id, r.customer_no, r.customer_name, r.short_name, r.billing_name, r.phone_number, r.address, r.tax_id, r.credit_term]) });
-    } catch (err) { res.json({ success: true, data: [] }); }
+    } catch (err) { res.status(503).json({ success: false, message: 'โหลดข้อมูลหลังบ้านไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วลองใหม่' }); }
 });
 
 router.post('/customers', async (req, res) => {
     const { data, deletedIds } = req.body;
-    const client = await pool.connect();
+    let client;
     try {
+        client = await pool.connect();
         await client.query('BEGIN');
         const idsToDelete = getValidIds(deletedIds);
         if (idsToDelete.length > 0) {
@@ -318,9 +324,9 @@ router.post('/customers', async (req, res) => {
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึก/ลบ ข้อมูลลูกค้าเรียบร้อย' });
     } catch (err) {
-        await client.query('ROLLBACK');
+        if (client) await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { client.release(); }
+    } finally { if (client) client.release(); }
 });
 
 router.get('/rates', async (req, res) => {
@@ -338,8 +344,9 @@ router.get('/rates', async (req, res) => {
 
 router.post('/rates', async (req, res) => {
     const { data } = req.body;
-    const client = await pool.connect();
+    let client;
     try {
+        client = await pool.connect();
         await client.query('BEGIN');
         await client.query('DELETE FROM rates'); 
         for (const r of data) {
@@ -362,9 +369,9 @@ router.post('/rates', async (req, res) => {
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึกเรทราคาและผูกรหัสลูกค้าสำเร็จ!' });
     } catch (err) {
-        await client.query('ROLLBACK');
+        if (client) await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { client.release(); }
+    } finally { if (client) client.release(); }
 });
 
 module.exports = router;

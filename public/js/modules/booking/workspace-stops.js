@@ -3,6 +3,7 @@
 // =========================================================================
 
 const workspaceStopsDirty = new Map(); // order_id -> array of normalized stops
+const workspaceStopsBase = new Map(); // Snapshot from the first read, never from a later save.
 let workspaceManualStopSlots = { after_pickup: 0, after_delivery: 0 };
 let modalWorkingStops = { after_pickup: [], after_delivery: [] };
 
@@ -12,15 +13,19 @@ function normalizeStopItem(stop = {}, segment = 'after_pickup', index = 0) {
         segment: stop.segment || segment,
         position: Number.isFinite(Number(stop.position)) ? Number(stop.position) : index + 1,
         location: stop.location || '',
+        plate: stop.plate || '',
+        driver: stop.driver || '',
+        appointment: stop.appointment || null,
+        actual_at: stop.actual_at || null,
         // 1. ฝั่งเอาตู้ไปลงลาน (Drop-off)
         drop_plate: stop.drop_plate ?? stop.in_plate ?? '',
         drop_driver: stop.drop_driver ?? stop.in_driver ?? '',
         drop_time: stop.drop_time ?? stop.dropped_at ?? '',
         // 2. ฝั่งไปรับตู้ออกจากลาน (Pick-up) — รองรับ backward-compatibility กับ plate/driver เดิม
-        pickup_plate: stop.pickup_plate ?? stop.plate ?? '',
-        pickup_driver: stop.pickup_driver ?? stop.driver ?? '',
+        pickup_plate: stop.pickup_plate === undefined ? (stop.plate || '') : (stop.pickup_plate || ''),
+        pickup_driver: stop.pickup_driver === undefined ? (stop.driver || '') : (stop.pickup_driver || ''),
         pickup_time: stop.pickup_time ?? stop.picked_up_at ?? '',
-        completed: Boolean(stop.completed)
+        completed: stop.completed === true || stop.completed === 'true'
     };
 }
 
@@ -28,6 +33,7 @@ function getRowStops(row) {
     if (!row) return [];
     if (workspaceStopsDirty.has(row.order_id)) return workspaceStopsDirty.get(row.order_id);
     const raw = Array.isArray(row.confirmed_stops) ? row.confirmed_stops : (Array.isArray(row._dynamicStops) ? row._dynamicStops : []);
+    if (!workspaceStopsBase.has(row.order_id)) workspaceStopsBase.set(row.order_id, JSON.parse(JSON.stringify(raw)));
     return raw.map((item, idx) => normalizeStopItem(item, item.segment || 'after_pickup', idx));
 }
 
@@ -142,7 +148,7 @@ function handleGridStopCellEdit(row, field, value) {
 
     // เก็บเฉพาะลานที่มีข้อมูลอย่างน้อย 1 ช่อง
     const cleanedSeg = segStops
-        .filter(s => s.location || s.drop_plate || s.drop_driver || s.pickup_plate || s.pickup_driver)
+        .filter(s => s.location || s.drop_plate || s.drop_driver || s.pickup_plate || s.pickup_driver || s.drop_time || s.pickup_time || s.completed || s.appointment || s.actual_at)
         .map((s, idx) => ({ ...s, position: idx + 1 }));
 
     const merged = [...otherStops, ...cleanedSeg];
@@ -164,7 +170,8 @@ function getDefaultDropCrewForNewStop(orderRow, segment, existingSegStops) {
     const legPrefix = segment === 'after_pickup' ? 'leg1' : 'leg2';
     const plateEl = document.getElementById(`modal-${legPrefix}-plate`);
     const driverEl = document.getElementById(`modal-${legPrefix}-driver`);
-    const modalOpen = !document.getElementById('dispatch-modal')?.classList.contains('hidden');
+    const modal = document.getElementById('dispatch-modal');
+    const modalOpen = modal && !modal.classList.contains('hidden');
 
     return {
         plate: (modalOpen && plateEl ? plateEl.value : orderRow?.[legPrefix + '_plate']) || '',
@@ -174,28 +181,35 @@ function getDefaultDropCrewForNewStop(orderRow, segment, existingSegStops) {
 
 // บันทึกข้อมูลลานแวะลง Backend API `/api/dispatch/stops/:order_id`
 async function saveOrderStopsToAPI(orderId, stopsArray) {
-    const payloadStops = stopsArray.map((s, idx) => ({
+    if (!workspaceStopsBase.has(orderId)) throw new Error('กรุณาโหลดข้อมูลลานแวะก่อนบันทึก');
+    const payloadStops = stopsArray.map(s => ({
         ...s,
-        position: idx + 1,
         // ส่ง plate & driver คู่กับขาไปรับออก เพื่อให้ API เดิมรองรับได้ทันทีโดยไม่พัง
         plate: s.pickup_plate || s.drop_plate || '',
         driver: s.pickup_driver || s.drop_driver || ''
     }));
 
     const res = await fetch('/api/dispatch/stops/' + encodeURIComponent(orderId), {
-        method: 'POST',
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: workspaceUser?.id, stops: payloadStops })
+        body: JSON.stringify({ base: workspaceStopsBase.get(orderId), stops: payloadStops })
     });
     const result = await res.json();
     if (!res.ok || !result.success) throw new Error(result.message || 'บันทึกลานแวะไม่สำเร็จ');
-    return result.data || payloadStops;
+    const saved = result.data || payloadStops;
+    workspaceStopsBase.set(orderId, JSON.parse(JSON.stringify(saved)));
+    const row = rawShipmentList.find(item => item.order_id === orderId);
+    if (row) row.confirmed_stops = saved;
+    return saved;
 }
 
 async function flushDirtyWorkspaceStops() {
+    let savedCount = 0;
     for (const [orderId, stops] of workspaceStopsDirty.entries()) {
-        await saveOrderStopsToAPI(orderId, stops);
+        try { await saveOrderStopsToAPI(orderId, stops); }
+        catch(error) { if(savedCount) error.message += '\nบันทึกลานแวะสำเร็จแล้ว '+savedCount+' เที่ยว ที่เหลือยังไม่สำเร็จ'; throw error; }
         workspaceStopsDirty.delete(orderId);
+        savedCount++;
     }
 }
 
@@ -207,12 +221,13 @@ window.loadStopsIntoDispatchModal = async function(orderRow) {
     modalWorkingStops = { after_pickup: [], after_delivery: [] };
     let stops = getRowStops(orderRow);
 
-    try {
+    if (!workspaceStopsDirty.has(orderRow.order_id)) try {
         const res = await fetch('/api/dispatch/stops/' + encodeURIComponent(orderRow.order_id));
         if (res.ok) {
             const result = await res.json();
             if (result.success && Array.isArray(result.data)) {
                 stops = result.data.map((item, idx) => normalizeStopItem(item, item.segment, idx));
+                workspaceStopsBase.set(orderRow.order_id, JSON.parse(JSON.stringify(result.data)));
                 orderRow.confirmed_stops = stops;
             }
         }
@@ -361,7 +376,7 @@ window.collectModalStopsPayload = function() {
     syncModalStopInputs('after_pickup');
     syncModalStopInputs('after_delivery');
     const clean = list => list
-        .filter(s => s.location || s.drop_plate || s.drop_driver || s.pickup_plate || s.pickup_driver)
+        .filter(s => s.location || s.drop_plate || s.drop_driver || s.pickup_plate || s.pickup_driver || s.drop_time || s.pickup_time || s.completed || s.appointment || s.actual_at)
         .map((s, idx) => ({ ...s, position: idx + 1 }));
     return [...clean(modalWorkingStops.after_pickup), ...clean(modalWorkingStops.after_delivery)];
 };

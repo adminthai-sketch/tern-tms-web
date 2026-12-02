@@ -178,7 +178,7 @@ test('dispatch and Monitor GET is read-only even when counts do not match', asyn
     }
     assert.deepEqual(db.state(), before);
     assert.ok(db.queries.every(sql => sql.startsWith('SELECT s.*')));
-    const monitor = read('public/booking-monitor.html');
+    const monitor = read('public/js/modules/booking/monitor.js');
     assert.match(monitor, /const apiUrl = `\/api\/shipments\?/);
     assert.match(monitor, /fetch\(apiUrl/);
 });

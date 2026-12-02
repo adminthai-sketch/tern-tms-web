@@ -194,6 +194,9 @@ async function loadContainerGridData() {
         const result = await resShipments.json();
 
         if (result.success && result.data) {
+            if (typeof workspaceStopsBase !== 'undefined') for (const item of result.data) {
+                if (!workspaceStopsDirty.has(item.order_id)) workspaceStopsBase.set(item.order_id, JSON.parse(JSON.stringify(item.confirmed_stops || [])));
+            }
             rawShipmentList = result.data.map(item => {
                 item._disp_run_date = formatDateOnly(item.run_date);
                 item._disp_cy_date = formatShortDate(item.leg1_appointment || item.cy_date);

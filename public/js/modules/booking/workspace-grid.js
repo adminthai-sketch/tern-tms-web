@@ -23,8 +23,8 @@ let workspaceColumns = [];
 const workspaceGroups = {
     job: { label: 'ข้อมูลงาน', fields: [['_stage','สถานีปัจจุบัน'],['mode','MODE'],['customer_name','ลูกค้า'],['job_owner','เจ้าของงาน'],['origin','ต้นทาง'],['factory','โรงงาน'],['destination','ปลายทาง'],['container_size','ขนาดตู้']] },
     pickup: { label: 'PICK UP', fields: [['leg1_plate','ทะเบียนรถ'],['leg1_driver','คนขับ'],['_accept_pickup','รับช่วงงาน'],['leg1_appointment','CY DATE'],['leg1_completed','สถานะรับตู้'],['order_vgm_cutoff','VGM Cutoff']] },
-    pickup_stops: { label: 'ลานแวะ (PICK UP)', dynamicSegment: 'after_pickup', fields: [] },
     container: { label: 'ข้อมูลตู้', fields: [['container_1_no','เบอร์ตู้'],['seal_1_no','SEAL'],['tare_1','TARE'],['max_gross_1','MAX GROSS'],['_container2','ตู้ 2 · รายเที่ยว']] },
+    pickup_stops: { label: 'ลานแวะ (PICK UP)', dynamicSegment: 'after_pickup', fields: [] },
     delivery: { label: 'DELIVERY', fields: [['_copy_delivery','ใช้รถเดิม'],['leg2_plate','ทะเบียนรถ'],['leg2_driver','คนขับ'],['_accept_delivery','รับช่วงงาน'],['leg2_appointment','เวลาเข้าโรงงาน'],['_stop_action','สรุปลานแวะ'],['leg2_completed','สถานะส่งมอบ']] },
     delivery_stops: { label: 'ลานแวะ (DELIVERY)', dynamicSegment: 'after_delivery', fields: [] },
     returns: { label: 'RETURN', fields: [['_copy_returns','ใช้รถเดิม'],['leg3_plate','ทะเบียนรถ'],['leg3_driver','คนขับ'],['_accept_returns','รับช่วงงาน'],['order_return_cutoff','Cutoff Time'],['leg3_completed','สถานะคืนตู้']] },
@@ -348,10 +348,12 @@ saveGridChanges = async function() {
     if (!workspaceDirty.size && !hasStopChanges) return true;
 
     const btn = document.getElementById('btn-save-grid'); btn.disabled = true;
+    const savedParts = [];
     try {
         // 1. บันทึกลานแวะที่แก้ไขบนตาราง
         if (hasStopChanges && typeof flushDirtyWorkspaceStops === 'function') {
             await flushDirtyWorkspaceStops();
+            savedParts.push('ลานแวะที่สำเร็จ');
         }
 
         // 2. บันทึกข้อมูลตารางและค่าใช้จ่าย
@@ -363,11 +365,12 @@ saveGridChanges = async function() {
             if (Object.keys(finance).length > 1) finances.push(finance);
         }
         if (finances.length) await workspaceRequest('/api/dispatch/finance', { data: finances });
+        if (finances.length) savedParts.push('การเงิน');
         if (finances.length) for (const patch of workspaceDirty.values()) for(const key of workspaceMoney) delete patch[key];
         if (operations.length) await workspaceRequest('/api/shipments', { dispatch_patch: true, data: operations });
         
         workspaceDirty.clear(); editedRowIndices.clear(); await loadContainerGridData(); return true;
-    } catch(err) { alert('❌ ' + err.message); return false; }
+    } catch(err) { alert('❌ ' + err.message + (savedParts.length ? '\nบันทึกแล้ว: '+savedParts.join(', ')+' ส่วนที่เหลือยังไม่สำเร็จ' : '\nข้อมูลที่แก้ยังคงอยู่ กรุณาตรวจและลองบันทึกอีกครั้ง')); return false; }
     finally { btn.disabled = false; }
 };
 

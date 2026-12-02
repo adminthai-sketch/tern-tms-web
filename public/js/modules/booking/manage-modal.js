@@ -265,11 +265,14 @@ window.saveDispatchModal = async function(btnElement) {
         if (input.value !== String(currentDispatchOrder[input.name] ?? '')) updateData[input.name] = input.value;
     }
 
+    let stopsSaved = false;
     try {
         // 1. บันทึกลานแวะทั้งหมดของ Order นี้ (ทั้ง PICK UP และ DELIVERY)
         if (typeof collectModalStopsPayload === 'function' && typeof saveOrderStopsToAPI === 'function') {
             const modalStops = collectModalStopsPayload();
             await saveOrderStopsToAPI(currentDispatchOrder.order_id, modalStops);
+            workspaceStopsDirty.delete(currentDispatchOrder.order_id);
+            stopsSaved = true;
         }
 
         // 2. บันทึกข้อมูลจัดรถหลักและข้อมูลตู้ (ถ้ามีการแก้ไข)
@@ -289,7 +292,7 @@ window.saveDispatchModal = async function(btnElement) {
         alert(`✅ บันทึกข้อมูลจัดรถและลานแวะเรียบร้อยแล้ว!${statusMsg}`);
         await loadContainerGridData();
     } catch (err) {
-        alert('❌ ' + (err.message || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้'));
+        alert('❌ ' + (err.message || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้') + (stopsSaved ? '\nลานแวะบันทึกแล้ว แต่ขั้นตอนถัดไปยังไม่สำเร็จ กรุณาตรวจและลองอีกครั้ง' : ''));
     } finally {
         btnElement.innerHTML = orgText;
         btnElement.disabled = false;

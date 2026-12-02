@@ -9,7 +9,7 @@ function workspaceToggleSecond(orderId) {
     else {workspaceSecondExpanded.add(orderId);workspaceSecondDraft.add(orderId);}
 }
 function workspaceSecondContainerRenderer(instance,td,visual,col,prop,value,properties) {
-    Handsontable.renderers.TextRenderer(instance,td,visual,col,prop,value,properties);
+    TmsGrid.renderers.TextRenderer(instance,td,visual,col,prop,value,properties);
     td.replaceChildren();const row=instance.getSourceDataAtRow(instance.toPhysicalRow(visual));
     const expanded=workspaceSecondExpanded.has(row.order_id);
     const exists=workspaceHasSecondContainer(row)||workspaceSecondDraft.has(row.order_id);

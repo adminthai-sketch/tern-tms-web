@@ -7,7 +7,7 @@ const read = file => fs.readFileSync('public/js/modules/booking/' + file, 'utf8'
 test('container 2 starts folded even with an old saved expanded view; toggling preserves data', () => {
     const ctx = vm.createContext({localStorage:{getItem:key=>key==='tms_user'?'{}':'{"container":true,"second":true}'}});
     const grid = read('workspace-grid.js');
-    vm.runInContext(grid.slice(0, grid.indexOf('initContainerHandsontable =')), ctx);
+    vm.runInContext(grid.slice(0, grid.indexOf('initContainerTmsGrid =')), ctx);
     assert.ok(!ctx.workspaceBuildColumns().fields.some(([field])=>field==='container_2_no'));
     assert.ok(ctx.workspaceBuildColumns().fields.some(([field])=>field==='_container2'));
     vm.runInContext('workspaceView.second=true', ctx);

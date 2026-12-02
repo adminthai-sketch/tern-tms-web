@@ -76,7 +76,7 @@ test('deadline units include days, hours and minutes; overdue remains an animate
     vm.runInContext(read('public/js/modules/booking/workspace-stations.js'),ctx);
     assert.equal(ctx.workspaceDuration(1770),'1 วัน 5 ชม. 30 นาที');
     assert.equal(ctx.workspaceDuration(60),'1 ชม.');assert.equal(ctx.workspaceDuration(0),'0 นาที');
-    const grid=read('public/js/modules/booking/workspace-grid.js');vm.runInContext(grid.slice(0,grid.indexOf('initContainerHandsontable =')),ctx);
+    const grid=read('public/js/modules/booking/workspace-grid.js');vm.runInContext(grid.slice(0,grid.indexOf('initContainerTmsGrid =')),ctx);
     const deadline=ctx.workspaceDeadline('2026-11-20T10:00',Date.parse('2026-11-21T15:30+07:00'));
     assert.equal(deadline.level,'overdue');assert.equal(deadline.text,'เลยเวลา 1 วัน 5 ชม. 30 นาที');
     assert.match(read('public/css/dispatch-stations.css'),/deadline-overdue.*animation:workspace-overdue-pulse/);
@@ -98,7 +98,7 @@ test('container 2 expands only its Order and folding never mutates stored fields
 test('inline container 2 edits target the sorted Order and folding preserves its values',()=>{
     const element=()=>({children:[],append(...items){this.children.push(...items);},replaceChildren(){this.children=[];},setAttribute(){},addEventListener(){}});
     const a={order_id:'A'},b={order_id:'B',container_2_no:'SECOND'},td=element();
-    const ctx=vm.createContext({document:{createElement:element},Handsontable:{renderers:{TextRenderer(){}}},workspaceHasSecondContainer:row=>!!row.container_2_no,
+    const ctx=vm.createContext({document:{createElement:element},TmsGrid:{renderers:{TextRenderer(){}}},workspaceHasSecondContainer:row=>!!row.container_2_no,
         workspaceCaptureScroll:()=>null,workspaceRestoreScroll(){},workspaceDirty:new Map(),editedRowIndices:new Set(),updateSaveStatusBadge(){}});
     vm.runInContext(read('public/js/modules/booking/workspace-containers.js'),ctx);
     const instance={toPhysicalRow:()=>1,getSourceDataAtRow:index=>[a,b][index],render(){}};

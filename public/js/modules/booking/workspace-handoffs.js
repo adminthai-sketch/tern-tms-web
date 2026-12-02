@@ -49,7 +49,7 @@ function workspaceEditHandoff(order,target,active,crew,onchange) {
     dialog.showModal();
 }
 function workspaceHandoffRenderer(instance,td,visual,col,prop,value,properties) {
-    Handsontable.renderers.TextRenderer(instance,td,visual,col,prop,value,properties);td.replaceChildren();
+    TmsGrid.renderers.TextRenderer(instance,td,visual,col,prop,value,properties);td.replaceChildren();
     const leg_no={_accept_pickup:1,_accept_delivery:2,_accept_returns:3}[prop];
     const row=instance.getSourceDataAtRow(instance.toPhysicalRow(visual)),target={leg_no},active=workspaceTargetHandoff(row,target);
     const button=document.createElement('button');button.type='button';button.className='workspace-handoff-button'+(active?' is-accepted':'');

@@ -40,7 +40,7 @@ function bookingChildRow(parent, order) {
     return row;
 }
 
-// Stop Handsontable's mousedown selection from replacing the button before click fires.
+// Stop TmsGrid's mousedown selection from replacing the button before click fires.
 document.addEventListener('mousedown', event=>{
     if (event.target.closest('#booking-grid-container button')) {
         event.preventDefault();

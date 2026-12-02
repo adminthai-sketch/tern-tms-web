@@ -7,8 +7,7 @@ function filterMasterRows(grid,query){
         const hidden=[];
         grid.getSourceData().forEach((row,physical)=>{
             if(!row.some(cell=>String(cell??'').toLowerCase().includes(text))){
-                const visual=grid.toVisualRow(physical);
-                if(visual!=null)hidden.push(visual);
+                hidden.push(physical);
             }
         });
         plugin.hideRows(hidden);

@@ -143,7 +143,7 @@ function workspaceSummary(row, key) {
     return workspaceGroups[key].fields.map(([field])=>row[field]).filter(Boolean).slice(0,3).join(' · ');
 }
 
-initContainerHandsontable = function(data) {
+initContainerTmsGrid = function(data) {
     const modes = [...new Set(data.map(row=>row.mode))];
     workspaceMode = modes.length === 1 ? modes[0] : 'EXPORT';
     if (hotGridInstance) hotGridInstance.destroy();
@@ -164,7 +164,7 @@ initContainerHandsontable = function(data) {
     }
     
     let renderedGrid;
-    hotGridInstance = new Handsontable(document.getElementById('container-grid-container'), {
+    hotGridInstance = new TmsGrid(document.getElementById('container-grid-container'), {
         data, 
         columns: fields.map(([field]) => {
             const column = { data: field, readOnly: workspaceReadOnly.has(field) || field.startsWith('_summary') || ['_action','order_id','booking_no'].includes(field) };
@@ -182,13 +182,13 @@ initContainerHandsontable = function(data) {
                 column.renderer = workspaceCopyRenderer;
             }
             if (field === 'additional_total') column.renderer = workspaceRevenueRenderer;
-            if (field === 'additional_notes') column.renderer=(instance,td,r,c,p,value,properties)=>{Handsontable.renderers.TextRenderer(instance,td,r,c,p,value,properties);td.title=value||'';};
+            if (field === 'additional_notes') column.renderer=(instance,td,r,c,p,value,properties)=>{TmsGrid.renderers.TextRenderer(instance,td,r,c,p,value,properties);td.title=value||'';};
             if (field === '_container2') { column.readOnly=true; column.renderer=workspaceSecondContainerRenderer; }
             if (field.startsWith('_accept_')) { column.readOnly=true; column.renderer=workspaceHandoffRenderer; }
             
             if (field === 'order_vgm_cutoff' || field === 'order_return_cutoff') {
                 column.renderer = (instance, td, r, c, p, value, properties) => {
-                    Handsontable.renderers.TextRenderer(instance, td, r, c, p, workspaceFormatDateTime(value), properties);
+                    TmsGrid.renderers.TextRenderer(instance, td, r, c, p, workspaceFormatDateTime(value), properties);
                     const row = instance.getSourceDataAtRow(instance.toPhysicalRow(r));
                     td.classList.remove('deadline-yellow','deadline-red','deadline-overdue');
                     const isFinished = field === 'order_vgm_cutoff' ? row.leg1_completed : row.leg3_completed || row.actual_return_date;
@@ -265,7 +265,6 @@ initContainerHandsontable = function(data) {
             if (event.detail === 2 && /(_appointment|_cutoff|actual_.*_date)$/.test(field)) { workspaceEditTime(coords.row,field); return; }
             if (String(field).startsWith('_summary_') && workspaceReady()) { workspaceView[field.slice(9)] = true; workspaceRefresh(); }
         },
-        licenseKey: 'non-commercial-and-evaluation',
         afterChange(changes, source) {
             if (!changes || source === 'loadData') return;
             const suggestions = workspaceFleetSuggestions(changes, hotGridInstance, source);
@@ -336,7 +335,7 @@ applyFilters = function() {
     workspaceOldApply();
     if (workspacePendingOnly) {
         filteredList = filteredList.filter(row => getDispatchStage(row) !== 'done');
-        initContainerHandsontable(filteredList);
+        initContainerTmsGrid(filteredList);
     }
 };
 

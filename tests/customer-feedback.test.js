@@ -47,7 +47,7 @@ function element(tag) {
 test('inline revenue button opens the Order selected after sorting, without depending on checkboxes',()=>{
     const td=element('td');td.replaceChildren=()=>td.children=[];
     let opened;
-    const ctx=vm.createContext({document:{createElement:element},Handsontable:{renderers:{TextRenderer(){}}},openWorkspaceRevenue:id=>opened=id});
+    const ctx=vm.createContext({document:{createElement:element},TmsGrid:{renderers:{TextRenderer(){}}},openWorkspaceRevenue:id=>opened=id});
     vm.runInContext(stations,ctx);
     ctx.workspaceRevenueRenderer({toPhysicalRow:()=>1,getSourceDataAtRow:index=>({order_id:['ORD-A','ORD-B'][index]})},td,0,0,'additional_total',500,{});
     td.children[1].onclick({stopPropagation(){}});

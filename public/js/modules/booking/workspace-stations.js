@@ -21,7 +21,7 @@ function workspaceOpenContainers(visual, addSecond) {
 }
 
 function workspaceCaptureScroll() {
-    const holder = document.querySelector('#container-grid-container .ht_master .wtHolder');
+    const holder = document.querySelector('#container-grid-container .tabulator-tableholder');
     if (!holder || !hotGridInstance) return null;
     const widths = workspaceColumns.map((_,index)=>hotGridInstance.getColWidth(index));
     let start = 0;
@@ -42,7 +42,7 @@ function workspaceRestoreScroll(saved) {
     const grid = hotGridInstance;
     requestAnimationFrame(()=>{
         if (hotGridInstance !== grid) return;
-        const holder = document.querySelector('#container-grid-container .ht_master .wtHolder');
+        const holder = document.querySelector('#container-grid-container .tabulator-tableholder');
         if (!holder) return;
         if(saved.sorting?.length){
             const configs=saved.sorting.map(item=>({column:workspaceColumns.findIndex(([field])=>field===item.field),sortOrder:item.sortOrder})).filter(item=>item.column>=0);
@@ -71,7 +71,7 @@ function workspaceDuration(totalMinutes) {
 }
 
 function workspaceTimeRenderer(instance, td, r, c, prop, value, properties) {
-    Handsontable.renderers.TextRenderer(instance, td, r, c, prop, value, properties);
+    TmsGrid.renderers.TextRenderer(instance, td, r, c, prop, value, properties);
     td.replaceChildren();
     const label = document.createElement('strong');
     const stamp = workspaceFormatDateTime(value);
@@ -90,7 +90,7 @@ function workspaceFormatDateTime(value) {
 }
 
 function workspaceRevenueRenderer(instance, td, visual, col, prop, value, properties) {
-    Handsontable.renderers.TextRenderer(instance,td,visual,col,prop,value,properties);
+    TmsGrid.renderers.TextRenderer(instance,td,visual,col,prop,value,properties);
     const row = instance.getSourceDataAtRow(instance.toPhysicalRow(visual));
     td.replaceChildren();
     const amount = document.createElement('span');
@@ -117,7 +117,7 @@ function workspaceStationHeader(col, th) {
 }
 
 function workspaceCopyRenderer(instance, td, visual, col, prop, value, properties) {
-    Handsontable.renderers.TextRenderer(instance, td, visual, col, prop, value, properties);
+    TmsGrid.renderers.TextRenderer(instance, td, visual, col, prop, value, properties);
     td.replaceChildren();
     const button = document.createElement('button');
     button.type = 'button'; button.textContent = '↳ ดึงรถ + คนขับ';

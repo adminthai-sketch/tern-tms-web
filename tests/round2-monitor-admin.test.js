@@ -32,7 +32,7 @@ test('Monitor retains the full Booking total when the active view hides older co
 test('deposit UI follows factory appointment and displays yard names rather than an empty count',()=>{
     const ctx=vm.createContext({localStorage:{getItem:()=>null}}),grid=read('public/js/modules/booking/workspace-grid.js');
     vm.runInContext(read('public/js/modules/booking/workspace-stations.js'),ctx);
-    vm.runInContext(grid.slice(0,grid.indexOf('initContainerHandsontable =')),ctx);
+    vm.runInContext(grid.slice(0,grid.indexOf('initContainerTmsGrid =')),ctx);
     const fields=ctx.workspaceBuildColumns().fields.map(([field])=>field);
     assert.equal(fields.indexOf('_stop_action'),fields.indexOf('leg2_appointment')+1);
     assert.equal(ctx.workspaceStopLabel({confirmed_stops:[{segment:'after_pickup',position:0,location:'JTC 1'}]}),'ฝาก: JTC 1 · แก้ไข');

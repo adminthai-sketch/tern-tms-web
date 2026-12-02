@@ -1,5 +1,5 @@
 // ==========================================
-// 🚚 MODULE: BOOKING GRID (จัดการตาราง Handsontable)
+// 🚚 MODULE: BOOKING GRID (จัดการตาราง TmsGrid)
 // ==========================================
 let rateDataMap = {};
 let hotBookingInstance = null;
@@ -152,14 +152,13 @@ async function initBookingTable() {
     let lastClickTime = 0;
     const uiState = JSON.parse(localStorage.getItem(`tms_ui_booking_grid_${user.username}`)) || {};
     
-    hotBookingInstance = new Handsontable(container, {
+    hotBookingInstance = new TmsGrid(container, {
         data: [], colHeaders: [' ', ...allHeaders], columns: [{ type: 'checkbox', className: 'htCenter htMiddle' }, ...columnsConfig],
         rowHeaders: true, minSpareRows: 0, width: '100%', height: '100%',
         manualColumnResize: true, manualColumnMove: true, persistentState: true,
         filters: true, dropdownMenu: ['filter_by_condition', 'filter_by_value', 'filter_action_bar', '---------', 'clear_column'],
         hiddenColumns: { columns: uiState.hiddenColumns || [], indicators: true },
         colWidths: uiState.colWidths || undefined,
-        licenseKey: 'non-commercial-and-evaluation',
         cells: function(row, col) {
             let cp = {};
             if (this.instance) {

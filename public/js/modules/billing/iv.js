@@ -109,7 +109,7 @@ function initIvGrid(data) {
     if (hotIvInstance) hotIvInstance.destroy();
 
     const statusRenderer = function(instance, td, row, col, prop, value) {
-        Handsontable.renderers.DropdownRenderer.apply(this, arguments);
+        TmsGrid.renderers.DropdownRenderer.apply(this, arguments);
         td.style.fontWeight = 'bold';
         td.style.textAlign = 'center';
         td.style.verticalAlign = 'middle';
@@ -151,7 +151,7 @@ function initIvGrid(data) {
         td.style.verticalAlign = 'middle';
     };
 
-    hotIvInstance = new Handsontable(container, {
+    hotIvInstance = new TmsGrid(container, {
         data: data.length > 0 ? data : [{}],
         wordWrap: false, autoRowSize: false, rowHeights: 36, fixedColumnsLeft: 2,
         colHeaders: [
@@ -177,11 +177,11 @@ function initIvGrid(data) {
             { data: 'account_remark', type: 'text', className: 'htLeft htMiddle' }
         ],
         colWidths: [100, 45, 130, 160, 180, 55, 120, 110, 100, 110, 110, 180], // 🌟 ขยายโครงสร้างความกว้างตาราง
-        rowHeaders: true, width: '100%', height: '100%', stretchH: 'all', manualColumnResize: true, licenseKey: 'non-commercial-and-evaluation',
+        rowHeaders: true, width: '100%', height: '100%', stretchH: 'all', manualColumnResize: true,
         afterChange: function(changes, src) {
             if (src !== 'loadData' && changes) {
                 changes.forEach(([row, prop, oldVal, newVal]) => {
-                    const rowData = this.getSourceDataAtRow(row);
+                    const rowData = this.getSourceDataAtRow(this.toPhysicalRow(row));
                     if (prop === 'billing_date' && newVal && rowData.billing_status === 'รอวางบิล') {
                         this.setDataAtRowProp(row, 'billing_status', 'วางบิลแล้ว', 'auto');
                     }

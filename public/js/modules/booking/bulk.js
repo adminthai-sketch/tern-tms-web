@@ -60,11 +60,11 @@ function applyBulkZebraStripingCSS() {
         const style = document.createElement('style');
         style.id = 'tms-bulk-zebra-css';
         style.innerHTML = `
-            .handsontable td { vertical-align: middle !important; border-color: #e2e8f0; font-size: 11px !important; padding: 2px 4px !important; }
-            .handsontable th { background-color: #f1f5f9; color: #475569; font-weight: 700; border-color: #cbd5e1; font-size: 11px; padding: 4px !important; }
-            .handsontable tbody tr:nth-child(even) td { background-color: #f8fafc; }
-            .handsontable tbody tr:nth-child(odd) td { background-color: #ffffff; }
-            .handsontable tbody tr:hover td { background-color: #f1f5f9 !important; }
+            .tms-grid .tabulator-cell { vertical-align: middle !important; border-color: #e2e8f0; font-size: 11px !important; padding: 2px 4px !important; }
+            .tms-grid .tabulator-col { background-color: #f1f5f9; color: #475569; font-weight: 700; border-color: #cbd5e1; font-size: 11px; padding: 4px !important; }
+            .tms-grid .tabulator-row:nth-child(even) .tabulator-cell { background-color: #f8fafc; }
+            .tms-grid .tabulator-row:nth-child(odd) .tabulator-cell { background-color: #ffffff; }
+            .tms-grid .tabulator-row:hover .tabulator-cell { background-color: #f1f5f9 !important; }
         `;
         document.head.appendChild(style);
     }
@@ -150,15 +150,15 @@ window.saveBulkDateTimeModal = function() {
 };
 
 function renderClickableBulkTimeCell(instance, td, row, col, prop, value) {
-    Handsontable.renderers.HtmlRenderer.apply(this, arguments);
+    TmsGrid.renderers.HtmlRenderer.apply(this, arguments);
     const headerTitle = instance.getColHeader(col);
     let content = value ? `<span class="font-bold text-blue-700">${value}</span>` : '<span class="text-slate-400 italic font-medium">+ เพิ่มเวลา</span>';
-    td.innerHTML = `
-        <div class="relative group cursor-pointer w-full h-full min-h-[25px] flex items-center justify-center transition-colors hover:bg-blue-50 px-1" onclick="openBulkDateTimeModal(${row}, ${col}, '${headerTitle}')">
-            ${content}
-            <div class="absolute top-0 right-0 hidden group-hover:flex bg-white border border-blue-200 text-blue-500 rounded p-1 shadow-sm items-center justify-center"><i class="fa-solid fa-clock text-[10px]"></i></div>
-        </div>
-    `;
+    td.replaceChildren();
+    const button=document.createElement('button');button.type='button';
+    button.className='cursor-pointer w-full h-full min-h-[25px] hover:bg-blue-50 px-1';
+    button.textContent=value||'+ เพิ่มเวลา';button.title=headerTitle;
+    button.onclick=()=>openBulkDateTimeModal(row,col,headerTitle);
+    td.append(button);
     td.style.verticalAlign = 'middle'; td.style.padding = '0';
 }
 
@@ -220,7 +220,7 @@ window.initBulkTable = function(dataToLoad = null, userSettings = {}) {
 
     const initialData = dataToLoad || Array.from({ length: 15 }, () => new Array(headers.length).fill(""));
 
-    hotBulkInstance = new Handsontable(container, {
+    hotBulkInstance = new TmsGrid(container, {
         data: initialData,
         colHeaders: headers,
         columns: columnsConfig,
@@ -238,7 +238,6 @@ window.initBulkTable = function(dataToLoad = null, userSettings = {}) {
         colWidths: (userSettings.columnWidths && userSettings.columnWidths.length === headers.length) ? userSettings.columnWidths : undefined, 
         
         contextMenu: ['row_above', 'row_below', 'remove_row', 'undo', 'redo', 'copy', 'cut'],
-        licenseKey: 'non-commercial-and-evaluation',
 
         beforeChange: function(changes, source) {
             if (source === 'auto' || !changes) return;

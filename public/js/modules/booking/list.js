@@ -56,14 +56,14 @@ function applyZebraStripingCSS() {
         const style = document.createElement('style');
         style.id = 'tms-zebra-css';
         style.innerHTML = `
-            .handsontable td { vertical-align: middle !important; border-color: #e2e8f0; font-size: 11px !important; padding: 2px 4px !important; }
-            .handsontable th { background-color: #f1f5f9; color: #475569; font-weight: 700; border-color: #cbd5e1; font-size: 11px; padding: 4px !important; }
-            .handsontable tbody tr:nth-child(even) td { background-color: #f8fafc; }
-            .handsontable tbody tr:nth-child(odd) td { background-color: #ffffff; }
-            .handsontable tbody tr td.ht-edited-row { background-color: #fef9c3 !important; }
-            .handsontable tbody tr:hover td { background-color: #f1f5f9 !important; }
+            .tms-grid .tabulator-cell { vertical-align: middle !important; border-color: #e2e8f0; font-size: 11px !important; padding: 2px 4px !important; }
+            .tms-grid .tabulator-col { background-color: #f1f5f9; color: #475569; font-weight: 700; border-color: #cbd5e1; font-size: 11px; padding: 4px !important; }
+            .tms-grid .tabulator-row:nth-child(even) .tabulator-cell { background-color: #f8fafc; }
+            .tms-grid .tabulator-row:nth-child(odd) .tabulator-cell { background-color: #ffffff; }
+            .tms-grid .tabulator-row .tabulator-cell.ht-edited-row { background-color: #fef9c3 !important; }
+            .tms-grid .tabulator-row:hover .tabulator-cell { background-color: #f1f5f9 !important; }
             
-            .handsontable tbody tr td.child-row { background-color: #f0f9ff !important; color: #3b82f6 !important; border-top: 1px dashed #bfdbfe !important; font-weight: 600; }
+            .tms-grid .tabulator-row .tabulator-cell.child-row { background-color: #f0f9ff !important; color: #3b82f6 !important; border-top: 1px dashed #bfdbfe !important; font-weight: 600; }
             
             .time-tag { display: inline-block; padding: 1px 4px; border-radius: 3px; font-size: 9px; font-weight: 700; margin-right: 2px; margin-bottom: 1px; line-height: 1.1; }
             .tag-cy { background-color: #e0f2fe; color: #0284c7; }
@@ -97,10 +97,10 @@ async function loadBookingGridData() {
             updateDropdownOptions(); 
             applyFilters();
         } else {
-            rawBookingList = []; filteredList = []; initBookingHandsontable([]); updateSummaryFooter([]);
+            rawBookingList = []; filteredList = []; initBookingTmsGrid([]); updateSummaryFooter([]);
         }
     } catch (err) { 
-        initBookingHandsontable([]); 
+        initBookingTmsGrid([]);
     } finally {
         document.getElementById('loading-overlay').classList.add('hidden');
     }
@@ -201,7 +201,7 @@ window.applyFilters = function() {
     });
 
     updateQuickFilterCounts(); 
-    initBookingHandsontable(filteredList); 
+    initBookingTmsGrid(filteredList);
     updateSummaryFooter(filteredList);
 };
 
@@ -250,7 +250,7 @@ function buildTimeHtml(item) {
     };
 }
 
-function initBookingHandsontable(data) {
+function initBookingTmsGrid(data) {
     const container = document.getElementById('booking-grid-container');
     if (!container) return;
     if (hotGridInstance) { hotGridInstance.destroy(); }
@@ -289,7 +289,7 @@ function initBookingHandsontable(data) {
         '📦 PICK UP', '🚚 DELIVERY', '🔄 RETURN'
     ];
 
-    hotGridInstance = new Handsontable(container, {
+    hotGridInstance = new TmsGrid(container, {
         data: formattedTableData,
         colHeaders: colHeaders,
         autoRowSize: false, 
@@ -300,7 +300,7 @@ function initBookingHandsontable(data) {
             { 
                 readOnly: true, // [1]
                 renderer: function(instance, td, row, col, prop, value) {
-                    Handsontable.renderers.HtmlRenderer.apply(this, arguments);
+                    TmsGrid.renderers.HtmlRenderer.apply(this, arguments);
                     const rData = instance.getSourceDataAtRow(instance.toPhysicalRow(row));
                     if (!rData) return;
 
@@ -326,7 +326,7 @@ function initBookingHandsontable(data) {
             { 
                 readOnly: true, // [4] 📦 ตู้ย่อย
                 renderer: function(instance, td, row, col, prop, value) {
-                    Handsontable.renderers.HtmlRenderer.apply(this, arguments);
+                    TmsGrid.renderers.HtmlRenderer.apply(this, arguments);
                     const rData = instance.getSourceDataAtRow(instance.toPhysicalRow(row));
                     if (!rData) return;
                     const bookingNo = rData[3];
@@ -369,7 +369,6 @@ function initBookingHandsontable(data) {
             ? userGridSettings.columnWidths 
             : [30, 95, 40, 100, 65, 65, 80, 90, 65, 110, 75, 80, 80, 35, 60, 60, 120, 100, 100],
         filters: true, dropdownMenu: ['filter_by_condition', 'filter_by_value', 'filter_action_bar'],
-        licenseKey: 'non-commercial-and-evaluation',
 
         afterChange: function(changes, source) {
             if (source === 'loadData' || !changes) return;
@@ -481,7 +480,7 @@ window.saveGridSettings = async function() {
 window.goToFormEdit = function(bookingNo) { window.location.href = `/booking.html?edit=${encodeURIComponent(bookingNo)}`; };
 
 window.renderClickableTimeCell = function(instance, td, row, col, prop, value) {
-    Handsontable.renderers.HtmlRenderer.apply(this, arguments);
+    TmsGrid.renderers.HtmlRenderer.apply(this, arguments);
     const rData = instance.getSourceDataAtRow(instance.toPhysicalRow(row));
     if(rData && rData._isChild) { td.innerHTML = ''; return; } 
     

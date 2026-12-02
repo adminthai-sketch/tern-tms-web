@@ -83,7 +83,7 @@ window.removeGridStopColumn = function(segment) {
     updateStopCountBadges(filteredList);
 };
 
-// ถมค่าลานแวะลง Virtual Properties ของแถว เพื่อให้ Handsontable แสดงและแก้ไขแบบ Excel ได้ทันที
+// ถมค่าลานแวะลง Virtual Properties ของแถว เพื่อให้ TmsGrid แสดงและแก้ไขแบบ Excel ได้ทันที
 function hydrateRowStopProps(row, pickupCount, deliveryCount) {
     const pStops = getRowSegmentStops(row, 'after_pickup');
     const dStops = getRowSegmentStops(row, 'after_delivery');

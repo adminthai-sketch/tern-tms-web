@@ -12,16 +12,21 @@
         tailwind.config = { theme: { extend: { fontFamily: { sans: ['Prompt', 'sans-serif'] }, colors: { primary: '#0f4c81', bglight: '#f8fafc' } } } }
     </script>
 
-    <link href="https://cdn.jsdelivr.net/npm/handsontable@12.1.2/dist/handsontable.full.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/handsontable@12.1.2/dist/handsontable.full.min.js"></script>
+    <link rel="stylesheet" href="/vendor/tabulator-6.3.1/tabulator.min.css">
+<link rel="stylesheet" href="/css/tms-grid.css?v=tabulator-631-1">
+    <script src="/vendor/tabulator-6.3.1/tabulator.min.js"></script>
+<script src="/js/grid/tms-grid.js?v=tabulator-631-1"></script>
+<script src="/js/grid/tms-grid-columns.js?v=tabulator-631-1"></script>
+<script src="/js/grid/tms-grid-plugins.js?v=tabulator-631-1"></script>
+<script src="/js/grid/tms-grid-clipboard.js?v=tabulator-631-1"></script>
 
     <style>
         .ht-row-selected { background-color: #e0f2fe !important; transition: 0.2s; }
         .ht-unsaved { background-color: #fef08a !important; }
-        .handsontable th { font-weight: bold !important; font-size: 13px !important; }
-        .handsontable td { font-size: 13px !important; }
+        .tms-grid .tabulator-col { font-weight: bold !important; font-size: 13px !important; }
+        .tms-grid .tabulator-cell { font-size: 13px !important; }
         
-        div.handsontable.listbox, .handsontable.listbox { 
+        div.tms-grid.listbox, .tms-grid.listbox {
             height: auto !important; 
             min-height: 150px !important; 
             max-height: 320px !important; 
@@ -32,20 +37,20 @@
             border: 1px solid #cbd5e1 !important; 
             z-index: 10000 !important; 
         }
-        div.handsontable.listbox .ht_master, div.handsontable.listbox .wtHolder { 
+        div.tms-grid.listbox .ht_master, div.tms-grid.listbox .wtHolder {
             height: auto !important; 
             min-height: 140px !important; 
             max-height: 300px !important; 
             overflow-y: auto !important; 
         }
-        .handsontable.listbox td { 
+        .tms-grid.listbox .tabulator-cell {
             padding: 8px 12px !important; 
             font-size: 13px !important; 
             color: #334155 !important; 
             border-bottom: 1px solid #f1f5f9 !important; 
             cursor: pointer !important; 
         }
-        .handsontable.listbox tr:hover td, .handsontable.listbox tr td.current { 
+        .tms-grid.listbox tr:hover .tabulator-cell, .tms-grid.listbox tr .tabulator-cell.current {
             background-color: #e0f2fe !important; 
             color: #0369a1 !important; 
             font-weight: 600 !important; 
@@ -65,8 +70,8 @@
         }
         .btn-action-delete:hover { background-color: #fecaca; color: #b91c1c; }
     </style>
-<link rel="stylesheet" href="/css/admin-shell.css?v=20261123c">
-<script src="/js/admin-master-search.js?v=20261202"></script>
+<link rel="stylesheet" href="/css/admin-shell.css?v=tabulator-631-1">
+<script src="/js/admin-master-search.js?v=tabulator-631-1"></script>
 </head>
 <body class="bg-bglight text-slate-800 h-screen overflow-hidden flex flex-col">
 
@@ -349,7 +354,7 @@
                 originalTableData = JSON.parse(JSON.stringify(safeData)); 
                 const uiState = getUIState('master_' + type);
 
-                hotMasterInstance = new Handsontable(document.getElementById('hot-master-container'), {
+                hotMasterInstance = new TmsGrid(document.getElementById('hot-master-container'), {
                     data: safeData,
                     colHeaders: dynamicHeaders,
                     columns: dynamicColumns,
@@ -360,7 +365,6 @@
                     hiddenRows: { rows: [], indicators: false },
                     colWidths: uiState.colWidths || undefined,
                     stretchH: type === 'rates' ? 'all' : 'none',
-                    licenseKey: 'non-commercial-and-evaluation',
                     cells: function(row, col) {
                         let cp = {};
                         if (this.instance) {
@@ -529,10 +533,10 @@
     </script>
 
     <!-- 1. ใส่สคริปต์ควบคุมสิทธิ์และเมนูตัวกลาง (Auth & Sidebar) -->
-    <script src="/js/auth.js"></script>
+    <script src="/js/auth.js?v=tabulator-631-1"></script>
     
     <!-- 2. ใส่สคริปต์เปลี่ยนรหัสผ่าน (เพิ่มกุญแจมุมขวาบน) -->
-    <script src="/js/password.js"></script>
-<script src="/js/admin-shell.js?v=20261123c"></script>
+    <script src="/js/password.js?v=tabulator-631-1"></script>
+<script src="/js/admin-shell.js?v=tabulator-631-1"></script>
 </body>
 </html>

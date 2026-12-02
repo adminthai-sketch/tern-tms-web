@@ -1,0 +1,31 @@
+/* Dispatch table surface. Tabulator alone owns column widths and sticky positions. */
+#container-grid-container.tms-grid {border:1px solid #dce5ef;border-radius:10px;background:#fff;font-family:Prompt,sans-serif;}
+#container-grid-container.tms-grid .tabulator-header {background:#f3f6fb;border-bottom:1px solid #cbd5e1;}
+#container-grid-container.tms-grid .tabulator-col {font-size:11px!important;line-height:1.4;}
+#container-grid-container.tms-grid .tabulator-col .tabulator-col-content {padding:7px 9px;}
+#container-grid-container.tms-grid .tabulator-col-title {font-weight:600;white-space:nowrap!important;}
+#container-grid-container.tms-grid .tabulator-col-group > .tabulator-col-content {padding:8px 10px;}
+#container-grid-container.tms-grid .tabulator-col-group > .tabulator-col-content .tabulator-col-title {font-weight:700;}
+#container-grid-container.tms-grid .tabulator-col[class*="workspace-zone-"]:not(.tabulator-col-group) {background:var(--zone-row,#f3f6fb)!important;color:#334155!important;}
+#container-grid-container.tms-grid .tabulator-col-group[class*="workspace-zone-"] {background:var(--zone-head,#334e7c)!important;color:var(--zone-ink,#fff)!important;}
+#container-grid-container.tms-grid .tabulator-cell {display:inline-flex;align-items:center;padding:7px 9px!important;font-size:12px!important;line-height:1.45;vertical-align:top;border-top:0!important;border-bottom:0!important;border-right:1px solid #e5ebf3!important;filter:none!important;}
+#container-grid-container.tms-grid .tabulator-row {border-bottom:1px solid #e5ebf3;}
+#container-grid-container.tms-grid .tabulator-cell.workspace-station-start {border-left:1px solid #c5d4e6!important;}
+#container-grid-container.tms-grid .tabulator-cell .tms-cell-content {background:transparent!important;border:0!important;padding:0!important;color:inherit!important;line-height:1.45;white-space:nowrap;text-overflow:ellipsis;}
+#container-grid-container.tms-grid .tabulator-cell.workspace-row-even:not(.deadline-yellow):not(.deadline-red):not(.deadline-overdue) {background:#fff!important;color:#334155!important;}
+#container-grid-container.tms-grid .tabulator-cell.workspace-row-odd:not(.deadline-yellow):not(.deadline-red):not(.deadline-overdue) {background:var(--zone-row,#f5f8fd)!important;color:#334155!important;}
+#container-grid-container.tms-grid .tabulator-row:hover .tabulator-cell:not(.deadline-yellow):not(.deadline-red):not(.deadline-overdue) {background:#eaf4ff!important;}
+#container-grid-container.tms-grid .tabulator-cell.deadline-yellow {background:#fffbeb!important;color:#92400e!important;}
+#container-grid-container.tms-grid .tabulator-cell.deadline-red,
+#container-grid-container.tms-grid .tabulator-cell.deadline-overdue {background:#fff1f2!important;color:#be123c!important;font-weight:600!important;}
+#container-grid-container.tms-grid .tabulator-cell.deadline-overdue {animation:tms-deadline-glow 1.6s ease-in-out infinite!important;}
+#container-grid-container.tms-grid .tabulator-cell[class*="deadline-"] * {color:inherit!important;}
+#container-grid-container.tms-grid .tabulator-cell.workspace-time-cell strong {font-size:13px!important;color:inherit!important;font-weight:600;}
+#container-grid-container.tms-grid .tabulator-cell.workspace-time-cell small {font-size:10px;opacity:.75;}
+#container-grid-container.tms-grid .tabulator-cell button {font-size:11px!important;line-height:1.35!important;padding:5px 8px!important;min-height:28px;border-radius:6px!important;}
+#container-grid-container.tms-grid .workspace-copy-button {border-color:#cbd5e1;background:#fff;color:#334155;}
+#container-grid-container.tms-grid .workspace-handoff-button.is-accepted {background:#059669;color:white;border-color:#059669;}
+#container-grid-container.tms-grid .tabulator-cell .htCheckboxRenderer {width:19px;height:19px;margin:0;}
+#container-grid-container.tms-grid .tabulator-row-header {color:#94a3b8;background:#f8fafc!important;font-size:10px!important;}
+@keyframes tms-deadline-glow {0%,100% {box-shadow:inset 0 0 0 1px #fda4af;}50% {box-shadow:inset 0 0 0 1px #e11d48;}}
+@media(prefers-reduced-motion:reduce){#container-grid-container.tms-grid .tabulator-cell.deadline-overdue{animation:none!important;}}

@@ -103,3 +103,13 @@ test('loading a different Booking resets undo so it cannot change the new Bookin
         env.grid.undo();assert.equal(env.grid.source[0].amount,123);
     }finally{await env.close();}
 });
+test('formatting preserves the widths owned by Tabulator and avoids nested background classes',async()=>{
+    const env=await createGrid({data:[{x:'text'}],columns:[{data:'x',className:'workspace-zone-blue bg-blue-50',renderer:(grid,td)=>{td.textContent='content';td.style.color='blue';}}],colWidths:[160]});
+    try{
+        const cell=env.grid.table.getRow(0).getCell('c0'),element=cell.getElement();
+        assert.equal(element.style.width,'160px');
+        env.grid.render();await Promise.resolve();
+        assert.equal(element.style.width,'160px');assert.ok(element.classList.contains('workspace-zone-blue'));
+        assert.equal(element.firstElementChild.className,'tms-cell-content');
+    }finally{await env.close();}
+});

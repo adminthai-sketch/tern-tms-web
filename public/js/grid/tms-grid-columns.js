@@ -77,7 +77,9 @@
         for(const name of native._tmsClasses||[])native.classList.remove(name);
         const classes=[...wrapper.classList].filter(name=>name!=='tms-cell-content');native.classList.add(...classes);native._tmsClasses=classes;
         native.title=wrapper.title||'';for(const [key,val]of Object.entries(wrapper.dataset))native.dataset[key]=val;
-        native.style.cssText=wrapper.style.cssText;
+        // Tabulator owns the cell's width/position. Never replace its inline layout styles.
+        // Apply presentation classes once, on the cell, instead of painting an inner box too.
+        wrapper.className='tms-cell-content';
         return wrapper;
     };}
     Grid.columnsFor=grid=>{

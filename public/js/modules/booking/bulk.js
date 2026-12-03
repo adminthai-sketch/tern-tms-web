@@ -60,11 +60,11 @@ function applyBulkZebraStripingCSS() {
         const style = document.createElement('style');
         style.id = 'tms-bulk-zebra-css';
         style.innerHTML = `
-            .tms-grid .tabulator-cell { vertical-align: middle !important; border-color: #e2e8f0; font-size: 11px !important; padding: 2px 4px !important; }
-            .tms-grid .tabulator-col { background-color: #f1f5f9; color: #475569; font-weight: 700; border-color: #cbd5e1; font-size: 11px; padding: 4px !important; }
-            .tms-grid .tabulator-row:nth-child(even) .tabulator-cell { background-color: #f8fafc; }
-            .tms-grid .tabulator-row:nth-child(odd) .tabulator-cell { background-color: #ffffff; }
-            .tms-grid .tabulator-row:hover .tabulator-cell { background-color: #f1f5f9 !important; }
+            .tms-grid .ag-cell { vertical-align: middle !important; border-color: #e2e8f0; font-size: 11px !important; padding: 2px 4px !important; }
+            .tms-grid .ag-header-cell { background-color: #f1f5f9; color: #475569; font-weight: 700; border-color: #cbd5e1; font-size: 11px; padding: 4px !important; }
+            .tms-grid .ag-row:nth-child(even) .ag-cell { background-color: #f8fafc; }
+            .tms-grid .ag-row:nth-child(odd) .ag-cell { background-color: #ffffff; }
+            .tms-grid .ag-row:hover .ag-cell { background-color: #f1f5f9 !important; }
         `;
         document.head.appendChild(style);
     }

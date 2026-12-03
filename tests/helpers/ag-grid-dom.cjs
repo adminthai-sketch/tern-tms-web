@@ -7,12 +7,12 @@ async function createWindow(){
     const innerText=Object.getOwnPropertyDescriptor(window.HTMLElement.prototype,'innerText');
     Object.defineProperty(window.HTMLElement.prototype,'innerText',{get:innerText.get,set(value){innerText.set.call(this,String(value));}});
     window.addEventListener('error',event=>{errors.push(event.error?.stack||event.message);event.preventDefault();});
-    Object.defineProperty(window.HTMLElement.prototype,'clientWidth',{get(){return this.classList.contains('tabulator')?1000:135;}});
+    Object.defineProperty(window.HTMLElement.prototype,'clientWidth',{get(){return this.classList.contains('tms-grid')?1000:135;}});
     Object.defineProperty(window.HTMLElement.prototype,'offsetWidth',{get(){return this.clientWidth;}});
-    Object.defineProperty(window.HTMLElement.prototype,'clientHeight',{get(){return this.classList.contains('tabulator')||this.classList.contains('tabulator-tableholder')?400:35;}});
+    Object.defineProperty(window.HTMLElement.prototype,'clientHeight',{get(){return this.classList.contains('tms-grid')||this.classList.contains('ag-body-viewport')?400:35;}});
     Object.defineProperty(window.HTMLElement.prototype,'offsetHeight',{get(){return this.clientHeight;}});
-    window.eval(fs.readFileSync('public/vendor/tabulator-6.3.1/tabulator.min.js','utf8'));
-    for(const module of ['tms-grid','tms-grid-columns','tms-grid-plugins','tms-grid-clipboard'])window.eval(fs.readFileSync('public/js/grid/'+module+'.js','utf8'));
+    window.eval(fs.readFileSync('public/vendor/ag-grid-community-36.3.0/ag-grid-community.min.js','utf8'));
+    for(const module of ['tms-grid','tms-grid-sizing','tms-grid-columns','tms-grid-plugins','tms-grid-clipboard'])window.eval(fs.readFileSync('public/js/grid/'+module+'.js','utf8'));
     return {window,errors,close:()=>window.happyDOM.abort()};
 }
 async function createGrid(settings){

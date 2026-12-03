@@ -76,31 +76,67 @@
         const native=cell.getElement();
         for(const name of native._tmsClasses||[])native.classList.remove(name);
         const classes=[...wrapper.classList].filter(name=>name!=='tms-cell-content');native.classList.add(...classes);native._tmsClasses=classes;
-        native.title=wrapper.title||'';for(const [key,val]of Object.entries(wrapper.dataset))native.dataset[key]=val;
+        native.title=wrapper.title||String(value??'');for(const [key,val]of Object.entries(wrapper.dataset))native.dataset[key]=val;
         // Tabulator owns the cell's width/position. Never replace its inline layout styles.
         // Apply presentation classes once, on the cell, instead of painting an inner box too.
         wrapper.className='tms-cell-content';
         return wrapper;
     };}
+
+    Grid.cellContext=params=>({
+        getRow:()=>({getData:()=>params.data}),getField:()=>params.colDef.field,
+        getValue:()=>params.value,getElement:()=>params.eGridCell,
+    });
+    class TmsEditor {
+        init(params){
+            this.params=params;this.value=params.value;this.cancelled=false;
+            const grid=params.context.grid,col=grid._physicalCol(params.column.getColId());
+            const context=Grid.cellContext({...params,colDef:params.column.getColDef()});
+            this.element=editor(grid,col)(context,callback=>this.attached=callback,value=>{
+                const visual=grid.toVisualRow(params.data.__physical),prop=grid._prop(col);
+                grid._change([[visual,prop,grid.source[params.data.__physical][prop],value]],'edit',true);
+                this.value=value;params.stopEditing();
+            },()=>{this.cancelled=true;params.stopEditing(true);});
+        }
+        getGui(){return this.element;}
+        afterGuiAttached(){this.attached?.();}
+        getValue(){return this.value;}
+        isCancelAfterEnd(){return this.cancelled;}
+        destroy(){this.element?._tmsList?.remove();}
+    }
+    class TmsHeader {
+        init(params){
+            const grid=params.context.grid,col=grid._physicalCol(params.column.getColId());
+            this.element=document.createElement('div');this.element.className='tms-ag-header';
+            const title=document.createElement('span');title.className='tms-ag-header-title';title.textContent=params.displayName;title.title=params.displayName;
+            title.onclick=event=>{if(params.enableSorting)params.progressSort(event.shiftKey);};
+            this.element.append(title);
+            if(col>=0){const filter=document.createElement('button');filter.type='button';filter.className='tms-ag-filter';filter.textContent='▾';filter.title='กรอง '+params.displayName;filter.setAttribute('aria-label',filter.title);filter.onclick=event=>{event.stopPropagation();Grid.openFilter(grid,col,filter);};this.element.append(filter);}
+            grid.options.afterGetColHeader?.call(grid,grid._visualCol(params.column.getColId()),params.eGridHeader);
+        }
+        getGui(){return this.element;}
+    }
     Grid.columnsFor=grid=>{
         const leaves=grid.columns.map((config,col)=>({
-            title:String(grid.options.colHeaders?.[col]??config.title??grid.options.nestedHeaders?.at(-1)?.[col]??grid._prop(col)),
-            field:'c'+col,width:grid._width(col),minWidth:45,visible:!grid.hidden.has(col),
-            frozen:grid.order.indexOf(col)<(grid.options.fixedColumnsLeft||grid.options.fixedColumnsStart||0),
-            headerSort:grid.options.columnSorting===true,formatter:format(grid,col),variableHeight:true,
-            editable:cell=>!grid._meta(grid.toVisualRow(cell.getRow().getData().__physical),col).readOnly,
-            editor:config.type==='checkbox'||(grid.rootElement.id==='container-grid-container'&&/(appointment|cutoff|actual_.*_date)$/.test(String(grid._prop(col))))?false:editor(grid,col),
-            headerMenu:()=>Grid.filterMenu(grid,col),
+            headerName:String(grid.options.colHeaders?.[col]??config.title??grid.options.nestedHeaders?.at(-1)?.[col]??grid._prop(col)),
+            field:'c'+col,colId:'c'+col,width:grid._width(col),minWidth:45,maxWidth:420,hide:grid.hidden.has(col),
+            pinned:grid.order.indexOf(col)<(grid.options.fixedColumnsLeft||grid.options.fixedColumnsStart||0)?'left':null,
+            sortable:grid.options.columnSorting===true,cellDataType:false,
+            context:{grid},headerComponent:TmsHeader,wrapHeaderText:true,autoHeaderHeight:true,
+            cellRenderer:params=>format(grid,col)(Grid.cellContext(params)),
+            cellClassRules:{'tms-range-selected':params=>{const s=grid.selection,c=grid._visualCol(params.column.getColId());return !!s&&params.node.rowIndex>=Math.min(s[0],s[2])&&params.node.rowIndex<=Math.max(s[0],s[2])&&c>=Math.min(s[1],s[3])&&c<=Math.max(s[1],s[3]);}},
+            editable:params=>!grid._meta(params.node.rowIndex,col).readOnly&&config.type!=='checkbox'&&!(grid.rootElement.id==='container-grid-container'&&/(appointment|cutoff|actual_.*_date)$/.test(String(grid._prop(col)))),
+            cellEditor:TmsEditor,
         }));
         let result=grid.order.map(col=>leaves[col]);
         if(grid.options.nestedHeaders?.length>1){
             let pos=0;result=grid.options.nestedHeaders[0].map(group=>{
                 const count=typeof group==='object'?group.colspan||1:1,children=leaves.slice(pos,pos+count);pos+=count;
-                const frozen=children.every(child=>child.frozen);children.forEach(child=>delete child.frozen);
-                return {title:typeof group==='object'?group.label:String(group),columns:children,frozen};
+                const zone=grid.columns[pos-count]?.className?.match(/workspace-zone-\w+/)?.[0]||'';
+                return {headerName:typeof group==='object'?group.label:String(group),children,headerClass:'tms-station-group '+zone,marryChildren:true};
             });if(pos<leaves.length)result.push(...leaves.slice(pos));
         }
-        if(grid.options.rowHeaders)result.unshift({title:'#',field:'__rownum',formatter:'rownum',width:44,frozen:true,headerSort:false,resizable:false,editor:false});
+        if(grid.options.rowHeaders)result.unshift({headerName:'#',colId:'__rownum',valueGetter:p=>p.node.rowIndex+1,width:44,minWidth:44,maxWidth:44,pinned:'left',sortable:false,resizable:false,suppressMovable:true,editable:false,cellClass:'tms-row-number'});
         return result;
     };
 })();

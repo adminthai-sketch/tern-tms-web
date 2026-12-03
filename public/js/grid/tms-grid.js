@@ -1,90 +1,52 @@
-/* TMS table contract, implemented with MIT-licensed Tabulator. No database writes here. */
+/* TMS grid contract backed exclusively by MIT-licensed AG Grid Community. */
 (() => {
-    class TmsGrid {
-        constructor(element,settings={}) {
-            if(!window.Tabulator)throw new Error('โหลด Tabulator ไม่สำเร็จ กรุณารีเฟรชหน้า');
-            this.rootElement=element;this.options={...settings};this.source=settings.data||[];
-            this.columns=settings.columns||[];this.order=this.columns.map((_,i)=>i);
-            this.hidden=new Set(settings.hiddenColumns?.columns||[]);this.hiddenRows=new Set();
-            this.conditions=[];this.sorts=[];this.selection=null;this.history=[];this.future=[];
-            this._ensureSpare();element.classList.add('tms-grid');
-            this.table=new Tabulator(element,{
-                data:this._records(),index:'__tmsId',height:settings.height||'100%',
-                layout:settings.stretchH==='all'?'fitColumns':'fitDataTable',
-                columns:TmsGrid.columnsFor(this),movableColumns:!!settings.manualColumnMove,
-                selectableRange:1,selectableRangeColumns:false,selectableRangeRows:false,
-                selectableRangeClearCells:false,editTriggerEvent:'dblclick',
-                clipboard:false,placeholder:'ไม่พบข้อมูลตามตัวกรอง',
-                rowFormatter:row=>this._styleRow(row),
-                columnDefaults:{resizable:settings.manualColumnResize!==false,headerSort:settings.columnSorting===true},
-                rowContextMenu:TmsGrid.contextMenuFor(this),
-            });
-            this.ready=new Promise(resolve=>this.table.on('tableBuilt',()=>{
-                this.built=true;if(this._columnsPending)this.table.setColumns(TmsGrid.columnsFor(this));for(const col of this.hidden)this.table.getColumn('c'+col)?.hide();this._filter();this._styleHeaders();this._wireClipboard();resolve(this);
-            }));
-            this.table.on('cellEdited',cell=>{
-                const physical=cell.getRow().getData().__physical,col=this._physicalCol(cell.getField());
-                const visual=this.toVisualRow(physical),old=this.source[physical]?.[this._prop(col)];
-                try{if(!this._change([[visual,this._prop(col),old,cell.getValue()]],'edit',true))cell.setValue(old,true);}
-                catch(error){cell.setValue(old,true);this._error(error);}
-            });
-            this.table.on('cellMouseDown',(event,cell)=>{
-                const r=this.toVisualRow(cell.getRow().getData().__physical),c=this._visualCol(cell.getField());
-                if(r==null||c<0)return;
-                this.selection=event.shiftKey&&this.selection?[this.selection[0],this.selection[1],r,c]:[r,c,r,c];
-                this.options.afterOnCellMouseDown?.call(this,event,{row:r,col:c},cell.getElement());
-            });
-            this.table.on('cellDblClick',(event,cell)=>{
-                this.options.afterOnCellMouseDown?.call(this,{detail:2,target:event.target},{row:this.toVisualRow(cell.getRow().getData().__physical),col:this._visualCol(cell.getField())},cell.getElement());
-            });
-            this.table.on('cellMouseOver',(event,cell)=>this.options.afterOnCellMouseOver?.call(this,event,{row:this.toVisualRow(cell.getRow().getData().__physical),col:this._visualCol(cell.getField())}));
-            this.table.on('cellMouseOut',event=>this.options.afterOnCellMouseOut?.call(this,event));
-            const rangeChanged=range=>{
-                const cells=range.getCells().flat(),start=cells[0],end=cells.at(-1);
-                if(start&&end)this.selection=[this.toVisualRow(start.getRow().getData().__physical),this._visualCol(start.getField()),this.toVisualRow(end.getRow().getData().__physical),this._visualCol(end.getField())];
-            };
-            this.table.on('rangeChanged',rangeChanged);this.table.on('rangeAdded',rangeChanged);
-            this.table.on('dataSorted',sorters=>{
-                this.sorts=sorters.map(s=>({column:this._visualCol(s.field),sortOrder:s.dir}));this.render();
-            });
-            this.table.on('columnResized',column=>{
-                const i=this._physicalCol(column.getField());if(i<0)return;
-                if(!Array.isArray(this.options.colWidths))this.options.colWidths=this.columns.map((_,j)=>this._width(j));
-                this.options.colWidths[i]=column.getWidth();this.options.afterColumnResize?.call(this);
-            });
-            this.table.on('columnMoved',()=>{
-                this.order=this.table.getColumns().filter(c=>/^c\d+$/.test(c.getField()||'')).map(c=>this._physicalCol(c.getField()));
-                this.options.afterColumnMove?.call(this);
-            });
-        }
-        _prop(col){return this.columns[col]?.data??col;}
-        _physicalCol(field){return /^c\d+$/.test(field||'')?Number(field.slice(1)):-1;}
-        _visualCol(field){return this.order.indexOf(this._physicalCol(field));}
-        _width(col){const widths=this.options.colWidths;return (Array.isArray(widths)?widths[col]:typeof widths==='function'?widths(col):widths)||this.columns[col]?.width||135;}
-        _records(){return this.source.map((row,physical)=>this._record(row,physical));}
-        _record(row,physical){const item={__tmsId:physical,__physical:physical};this.columns.forEach((_,i)=>item['c'+i]=row[this._prop(i)]??null);return item;}
-        _active(){return this._pendingActive|| (this.built?this.table.getRows('active').map(row=>row.getData().__physical):this.source.map((_,i)=>i));}
+ class TmsGrid {
+  constructor(element,settings={}) {
+   if(!window.agGrid)throw Error('โหลด AG Grid ไม่สำเร็จ กรุณารีเฟรชหน้า');
+   this.rootElement=element;this.options={...settings};this.source=settings.data||[];this.columns=settings.columns||[];
+   this.order=this.columns.map((_,i)=>i);this.hidden=new Set(settings.hiddenColumns?.columns||[]);this.hiddenRows=new Set();
+   this.conditions=[];this.sorts=[];this.selection=null;this.history=[];this.future=[];this._ensureSpare();element.classList.add('tms-grid');
+   element.style.height=typeof settings.height==='number'?settings.height+'px':settings.height||'100%';
+   let resolveReady;this.ready=new Promise(resolve=>resolveReady=resolve);
+   const theme=agGrid.themeQuartz.withParams({fontFamily:'Prompt, sans-serif',fontSize:12,headerFontSize:11,rowHeight:48,headerHeight:42,headerBackgroundColor:'#f1f5f9',headerTextColor:'#334155',borderColor:'#e2e8f0',oddRowBackgroundColor:'#f8fafc',rowHoverColor:'#edf5ff',accentColor:'#2563eb',wrapperBorderRadius:10});
+   this.api=agGrid.createGrid(element,{
+    theme,context:{grid:this},rowData:this._records(),columnDefs:TmsGrid.columnsFor(this),getRowId:p=>String(p.data.__tmsId),
+    defaultColDef:{resizable:settings.manualColumnResize!==false,sortable:settings.columnSorting===true,cellDataType:false},
+    animateRows:false,suppressMovableColumns:!settings.manualColumnMove,stopEditingWhenCellsLoseFocus:false,
+    getRowHeight:p=>typeof this.options.rowHeights==='function'?this.options.rowHeights(p.node.rowIndex):this.options.rowHeights||48,
+    isExternalFilterPresent:()=>true,doesExternalFilterPass:node=>!this.hiddenRows.has(node.data.__physical)&&this.conditions.every(c=>TmsGrid.matches(node.data['c'+c.col],c)),
+    onGridReady:event=>queueMicrotask(()=>{this.api=event.api;this.table=this.api;this.built=true;if(this._columnsPending)this.api.setGridOption('columnDefs',TmsGrid.columnsFor(this));this._filter();this._wireClipboard();resolveReady(this);document.fonts?.ready.then(()=>{if(!this.destroyed)this.fitContent();});}),
+    onCellValueChanged:event=>{
+     const physical=event.data.__physical,col=this._physicalCol(event.column.getColId()),visual=this.toVisualRow(physical),oldValue=this.source[physical]?.[this._prop(col)];
+     if(col<0)return;
+     try{if(!this._change([[visual,this._prop(col),oldValue,event.newValue]],'edit',true))this.render();}catch(error){event.data['c'+col]=oldValue;this.render();this._error(error);}
+    },
+    onCellMouseDown:event=>this._mouse(event),
+    onCellDoubleClicked:event=>this.options.afterOnCellMouseDown?.call(this,{detail:2,target:event.event?.target},{row:event.rowIndex,col:this._visualCol(event.column.getColId())},event.event?.target),
+    onCellMouseOver:event=>{if(event.event?.buttons===1&&this.selection){this.selection=[this.selection[0],this.selection[1],event.rowIndex,this._visualCol(event.column.getColId())];this.api.refreshCells({force:true});}this.options.afterOnCellMouseOver?.call(this,event.event,{row:event.rowIndex,col:this._visualCol(event.column.getColId())});},
+    onCellMouseOut:event=>this.options.afterOnCellMouseOut?.call(this,event.event),
+    onCellContextMenu:event=>{event.event?.preventDefault();TmsGrid.openContextMenu?.(this,event.event);},
+    onSortChanged:()=>{if(!this.api)return;this.sorts=this.api.getColumnState().filter(c=>c.sort).map(c=>({column:this._visualCol(c.colId),sortOrder:c.sort}));},
+    onColumnResized:event=>{if(!event.finished||!this.api)return;this.options.colWidths=this.columns.map((_,i)=>this.api.getColumn('c'+i)?.getActualWidth());this.options.afterColumnResize?.call(this);},
+    onColumnMoved:event=>{if(!event.finished||!this.api)return;this.order=this.api.getAllGridColumns().map(c=>this._physicalCol(c.getColId())).filter(c=>c>=0);this.options.afterColumnMove?.call(this);},
+    overlayNoRowsTemplate:'<span class="tms-empty">ไม่พบข้อมูลตามตัวกรอง</span>',
+   });
+   this.table=this.api;
+  }
+  _mouse(event){const col=this._visualCol(event.column.getColId());if(col<0)return;this.selection=event.event?.shiftKey&&this.selection?[this.selection[0],this.selection[1],event.rowIndex,col]:[event.rowIndex,col,event.rowIndex,col];this.options.afterOnCellMouseDown?.call(this,event.event,{row:event.rowIndex,col},event.event?.target);}
+  _prop(col){return this.columns[col]?.data??col;}
+  _physicalCol(field){return /^c\d+$/.test(field||'')?Number(field.slice(1)):-1;}
+  _visualCol(field){return this.order.indexOf(this._physicalCol(field));}
+  _width(col){return TmsGrid.contentWidth(this,col);}
+  _records(){return this.source.map((row,physical)=>this._record(row,physical));}
+  _record(row,physical){const record={__tmsId:physical,__physical:physical};this.columns.forEach((_,i)=>record['c'+i]=row[this._prop(i)]??null);return record;}
+  _active(){if(this._pendingActive)return this._pendingActive;if(!this.built)return this.source.map((_,i)=>i);const rows=[];this.api.forEachNodeAfterFilterAndSort(node=>rows.push(node.data.__physical));return rows;}
         _ensureSpare(){
             const min=this.options.minSpareRows||0;if(!min)return;
             let blank=0;for(let i=this.source.length-1;i>=0;i--){if(this.columns.some((_,c)=>![null,undefined,'',false].includes(this.source[i][this._prop(c)])))break;blank++;}
             while(blank++<min)this.source.push(this.source.some(Array.isArray)||!this.columns.some(c=>typeof c.data==='string')?Array(this.columns.length).fill(''):{});
         }
-        _styleRow(row){
-            const visual=this.toVisualRow(row.getData().__physical);
-            const height=typeof this.options.rowHeights==='function'?this.options.rowHeights(visual):this.options.rowHeights;
-            if(height)row.getElement().style.minHeight=height+'px';
-            row.getElement().classList.toggle('tms-alternate',visual%2===1);
-        }
-        _styleHeaders(){
-            for(const column of this.table.getColumns()){
-                const col=this._visualCol(column.getField());if(col<0)continue;
-                this.options.afterGetColHeader?.call(this,col,column.getElement());
-            }
-            for(const group of this.rootElement.querySelectorAll('.tabulator-col-group')){
-                const child=group.querySelector('.tabulator-col[tabulator-field]');
-                if(child)for(const name of child.classList)if(name.startsWith('workspace-zone-'))group.classList.add(name);
-            }
-        }
+
         _error(error){window.alert?.(error.message||String(error));}
         _change(changes,source='edit',user=false){
             this.options.beforeChange?.call(this,changes,source);
@@ -103,8 +65,9 @@
             return true;
         }
         _meta(visual,physicalCol){return {...this.columns[physicalCol],...(this.options.cells?.call({instance:this},visual,physicalCol)||{})};}
-        _replace(){if(!this.built)return;this.ready=this.table.replaceData(this._records()).then(()=>{this._filter();this._styleHeaders();return this;});}
-        _filter(){if(this.built)this.table.setFilter(record=>!this.hiddenRows.has(record.__physical)&&this.conditions.every(condition=>TmsGrid.matches(record['c'+condition.col],condition)));}
+
+  _replace(){if(!this.built)return;this.api.setGridOption('rowData',this._records());this._filter();this.ready=Promise.resolve(this);}
+  _filter(){if(this.built)this.api.onFilterChanged();}
         getSourceData(){return this.source;}
         getSourceDataAtRow(physical){return this.source[physical];}
         toPhysicalRow(visual){return this._active()[visual];}
@@ -120,17 +83,13 @@
         countRows(){return this._active().length;}
         countCols(){return this.columns.length;}
         getColHeader(col){const headers=this.order.map(i=>this.options.colHeaders?.[i]??this.columns[i]?.title??this.options.nestedHeaders?.at(-1)?.[i]??String(this._prop(i)));return col===undefined?headers:headers[col];}
-        getColWidth(col){return this.built?this.table.getColumn('c'+this.order[col])?.getWidth()||this._width(this.order[col]):this._width(this.order[col]);}
-        getSettings(){return {...this.options,columns:this.columns};}
-        getSelected(){return this.selection?[this.selection.slice()]:undefined;}
-        getSelectedLast(){return this.selection?.slice();}
-        selectCell(row,col,endRow=row,endCol=col,scroll=true){
-            this.selection=[row,col,endRow,endCol];
-            if(this.built){const nativeRow=this.table.getRow(this.toPhysicalRow(row)),column=this.table.getColumn('c'+this.order[col]);
-                if(nativeRow&&column&&scroll){this.table.scrollToRow(nativeRow,'nearest',false).catch(()=>{});this.table.scrollToColumn(column,'nearest',false).catch(()=>{});}
-            }
-        }
-        getActiveEditor(){return this._editor||{isOpened:()=>false,finishEditing:(cancel,restore,callback)=>callback?.(true)};}
+
+  getColWidth(col){return this.api?.getColumn('c'+this.order[col])?.getActualWidth()||this._width(this.order[col]);}
+  getSettings(){return {...this.options,columns:this.columns};}
+  getSelected(){return this.selection?[this.selection.slice()]:undefined;}
+  getSelectedLast(){return this.selection?.slice();}
+  selectCell(row,col,endRow=row,endCol=col,scroll=true){this.selection=[row,col,endRow,endCol];if(this.built){if(scroll){this.api.ensureIndexVisible(row);this.api.ensureColumnVisible('c'+this.order[col]);}this.api.setFocusedCell(row,'c'+this.order[col]);}}
+  getActiveEditor(){return this._editor||{isOpened:()=>false,finishEditing:(cancel,restore,callback)=>{this.api?.stopEditing(cancel);callback?.(true);}};}
         setDataAtCell(row,col,value,source){
             const batch=Array.isArray(row)?row:[[row,col,value]],origin=Array.isArray(row)?col:source;
             this.setDataAtRowProp(batch.map(([r,c,v])=>[r,this.colToProp(c),v]),origin);
@@ -140,13 +99,9 @@
             return this._change(batch.map(([r,p,v])=>[r,p,this.getDataAtRowProp(r,p),v]),origin||'edit');
         }
         populateFromArray(row,col,data){return this.pasteMatrix(data,row,col);}
-        loadData(data){this.source=data||[];this.history=[];this.future=[];this.hiddenRows.clear();this.selection=null;this._ensureSpare();this._replace();this.options.afterChange?.call(this,null,'loadData');}
-        updateSettings(settings){
-            Object.assign(this.options,settings);
-            if(settings.columns){this.columns=settings.columns;this.order=this.columns.map((_,i)=>i);this.table.setColumns(TmsGrid.columnsFor(this));this._replace();}
-            if(settings.hiddenColumns)this.getPlugin('hiddenColumns').hideColumns(settings.hiddenColumns.columns||[]);
-            if(settings.data)this.loadData(settings.data);this.render();
-        }
+
+  loadData(data){this.source=data||[];this.history=[];this.future=[];this.hiddenRows.clear();this.selection=null;this._ensureSpare();this._replace();this.options.afterChange?.call(this,null,'loadData');}
+  updateSettings(settings){Object.assign(this.options,settings);if(settings.columns){this.columns=settings.columns;this.order=this.columns.map((_,i)=>i);this.api.setGridOption('columnDefs',TmsGrid.columnsFor(this));this._replace();}if(settings.hiddenColumns)this.getPlugin('hiddenColumns').hideColumns(settings.hiddenColumns.columns||[]);if(settings.data)this.loadData(settings.data);this.render();}
         alter(action,index,amount=1){
             this.history=[];this.future=[];
             const physical=this.toPhysicalRow(index)??this.source.length;
@@ -155,16 +110,11 @@
             else throw Error('Unsupported row operation: '+action);
             this._ensureSpare();this._replace();
         }
-        render(){
-            if(!this.built||this.destroyed||this._renderQueued)return;
-            this._renderQueued=true;queueMicrotask(()=>{
-                this._renderQueued=false;if(this.destroyed)return;
-                for(const row of this.table.getRows()){const physical=row.getData().__physical;Object.assign(row.getData(),this._record(this.source[physical]||{},physical));row.reformat();row.normalizeHeight();}
-                this._styleHeaders();
-            });
-        }
-        refreshDimensions(){if(this.built&&!this.destroyed)this.table.redraw(true);}
-        destroy(){this.destroyed=true;this._removeClipboard?.();this.table.destroy();this.rootElement.replaceChildren();}
-    }
-    window.TmsGrid=TmsGrid;
+
+  render(){if(!this.built||this.destroyed||this._renderQueued)return;this._renderQueued=true;queueMicrotask(()=>{this._renderQueued=false;if(this.destroyed)return;this.api.forEachNode(node=>Object.assign(node.data,this._record(this.source[node.data.__physical]||{},node.data.__physical)));this.api.refreshCells({force:true});this.api.resetRowHeights();});}
+  refreshDimensions(){if(this.built&&!this.destroyed)this.api.refreshCells({force:true});}
+  fitContent(){this.api.setColumnWidths(this.columns.map((_,i)=>({key:'c'+i,newWidth:TmsGrid.contentWidth(this,i)})));}
+  destroy(){this.destroyed=true;this._removeClipboard?.();this._closeMenu?.();this.api.destroy();this.rootElement.replaceChildren();}
+ }
+ window.TmsGrid=TmsGrid;
 })();

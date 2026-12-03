@@ -21,18 +21,19 @@ function workspaceOpenContainers(visual, addSecond) {
 }
 
 function workspaceCaptureScroll() {
-    const holder = document.querySelector('#container-grid-container .tabulator-tableholder');
+    const holder = document.querySelector('#container-grid-container .ag-body-viewport');
+    const horizontal = document.querySelector('#container-grid-container .ag-body-horizontal-scroll-viewport') || holder;
     if (!holder || !hotGridInstance) return null;
     const widths = workspaceColumns.map((_,index)=>hotGridInstance.getColWidth(index));
     let start = 0;
     const anchors = workspaceColumns.map(([field], index)=>{
-        const item = {field, offset:start-holder.scrollLeft};
+        const item = {field, offset:start-horizontal.scrollLeft};
         start += widths[index]; return item;
     }).filter(item=>item.offset>=0);
     const selected=hotGridInstance.getSelectedLast?.();
     const selectedRow=selected&&selected[0]>=0?hotGridInstance.getSourceDataAtRow(hotGridInstance.toPhysicalRow(selected[0])):null;
     const sorting=hotGridInstance.getPlugin?.('columnSorting')?.getSortConfig?.()||[];
-    return {left:holder.scrollLeft,top:holder.scrollTop,anchors,
+    return {left:horizontal.scrollLeft,top:holder.scrollTop,anchors,
         selected:selectedRow?{id:selectedRow.order_id,field:hotGridInstance.colToProp(selected[1])}:null,
         sorting:sorting.map(item=>({...item,field:workspaceColumns[item.column]?.[0]}))};
 }
@@ -42,7 +43,8 @@ function workspaceRestoreScroll(saved) {
     const grid = hotGridInstance;
     requestAnimationFrame(()=>{
         if (hotGridInstance !== grid) return;
-        const holder = document.querySelector('#container-grid-container .tabulator-tableholder');
+        const holder = document.querySelector('#container-grid-container .ag-body-viewport');
+        const horizontal = document.querySelector('#container-grid-container .ag-body-horizontal-scroll-viewport') || holder;
         if (!holder) return;
         if(saved.sorting?.length){
             const configs=saved.sorting.map(item=>({column:workspaceColumns.findIndex(([field])=>field===item.field),sortOrder:item.sortOrder})).filter(item=>item.column>=0);
@@ -59,7 +61,7 @@ function workspaceRestoreScroll(saved) {
             const index = workspaceColumns.findIndex(([field])=>field===anchor.field);
             left = workspaceColumns.slice(0,index).reduce((sum,_,col)=>sum+grid.getColWidth(col),0)-anchor.offset;
         }
-        holder.scrollLeft = Math.max(0,left);
+        horizontal.scrollLeft = Math.max(0,left);
         holder.scrollTop = saved.top;
     });
 }

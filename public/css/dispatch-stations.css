@@ -2,33 +2,33 @@
 .workspace-group.is-expanded {border-color:#cbd5e1!important;}
 .workspace-group.is-collapsed {opacity:.8;border-style:solid!important;}
 #dispatch-stage-tabs {gap:10px;display:flex;flex-wrap:wrap;}
-.tms-grid .tabulator-cell.workspace-station-start,.tms-grid .tabulator-col.workspace-station-start {border-left:1px solid #cbd5e1!important;}
-.tms-grid .tabulator-cell.workspace-time-cell {vertical-align:middle!important;cursor:pointer;}
+.tms-grid .ag-cell.workspace-station-start,.tms-grid .ag-header-cell.workspace-station-start {border-left:1px solid #cbd5e1!important;}
+.tms-grid .ag-cell.workspace-time-cell {vertical-align:middle!important;cursor:pointer;}
 .workspace-time-cell strong {font-size:12px;font-variant-numeric:tabular-nums;}
 .workspace-time-cell small {font-size:10px;opacity:.75;}
 .workspace-copy-button {border:1px solid currentColor;border-radius:8px;padding:6px 7px;background:#fff;font-size:11px;font-weight:700;cursor:pointer;}
 .workspace-copy-button:disabled {opacity:.5;cursor:wait;}
 /* White work surface; station colours are limited to labels and headings. */
 body {background:#f5f7fb;}
-.tms-grid .tabulator-cell[class*="workspace-zone-"] {background:#fff!important;color:#334155!important;border-color:#edf0f5!important;}
-.tms-grid .tabulator-col[class*="workspace-zone-"] {background:#f5f7fb!important;color:#475569!important;font-weight:700;}
-.tms-grid .tabulator-row:hover .tabulator-cell[class*="workspace-zone-"] {background:#f8fafc!important;}
-.tms-grid .tabulator-cell.workspace-zone-sky {background:#f0f9ff!important;}
-.tms-grid .tabulator-cell.workspace-zone-blue {background:#f5f7ff!important;}
-.tms-grid .tabulator-cell.workspace-zone-orange {background:#fff8f0!important;}
-.tms-grid .tabulator-cell.workspace-zone-purple {background:#faf5ff!important;}
-.tms-grid .tabulator-cell.workspace-zone-emerald {background:#f0fdf7!important;}
-.tms-grid .tabulator-cell.workspace-zone-rose {background:#fff5f6!important;}
-.tms-grid .tabulator-col.workspace-zone-sky {background:#dff1ff!important;color:#075985!important;}
-.tms-grid .tabulator-col.workspace-zone-blue {background:#e6ecff!important;color:#1e40af!important;}
-.tms-grid .tabulator-col.workspace-zone-orange {background:#ffead5!important;color:#9a3412!important;}
-.tms-grid .tabulator-col.workspace-zone-purple {background:#f0e3ff!important;color:#6b21a8!important;}
-.tms-grid .tabulator-col.workspace-zone-emerald {background:#d8f6e7!important;color:#065f46!important;}
-.tms-grid .tabulator-col.workspace-zone-rose {background:#ffe1e6!important;color:#9f1239!important;}
-.tms-grid .tabulator-cell.workspace-time-cell strong {color:#0f172a;font-size:15px;}
-.tms-grid .tabulator-cell.workspace-time-cell small {color:#64748b;font-size:11px;}
-.tms-grid .tabulator-cell.deadline-yellow {background:#fef9c3!important;color:#854d0e!important;}
-.tms-grid .tabulator-cell.deadline-red,.tms-grid .tabulator-cell.deadline-overdue {background:#fff1f2!important;color:#be123c!important;}
+.tms-grid .ag-cell[class*="workspace-zone-"] {background:#fff!important;color:#334155!important;border-color:#edf0f5!important;}
+.tms-grid .ag-header-cell[class*="workspace-zone-"] {background:#f5f7fb!important;color:#475569!important;font-weight:700;}
+.tms-grid .ag-row:hover .ag-cell[class*="workspace-zone-"] {background:#f8fafc!important;}
+.tms-grid .ag-cell.workspace-zone-sky {background:#f0f9ff!important;}
+.tms-grid .ag-cell.workspace-zone-blue {background:#f5f7ff!important;}
+.tms-grid .ag-cell.workspace-zone-orange {background:#fff8f0!important;}
+.tms-grid .ag-cell.workspace-zone-purple {background:#faf5ff!important;}
+.tms-grid .ag-cell.workspace-zone-emerald {background:#f0fdf7!important;}
+.tms-grid .ag-cell.workspace-zone-rose {background:#fff5f6!important;}
+.tms-grid .ag-header-cell.workspace-zone-sky {background:#dff1ff!important;color:#075985!important;}
+.tms-grid .ag-header-cell.workspace-zone-blue {background:#e6ecff!important;color:#1e40af!important;}
+.tms-grid .ag-header-cell.workspace-zone-orange {background:#ffead5!important;color:#9a3412!important;}
+.tms-grid .ag-header-cell.workspace-zone-purple {background:#f0e3ff!important;color:#6b21a8!important;}
+.tms-grid .ag-header-cell.workspace-zone-emerald {background:#d8f6e7!important;color:#065f46!important;}
+.tms-grid .ag-header-cell.workspace-zone-rose {background:#ffe1e6!important;color:#9f1239!important;}
+.tms-grid .ag-cell.workspace-time-cell strong {color:#0f172a;font-size:15px;}
+.tms-grid .ag-cell.workspace-time-cell small {color:#64748b;font-size:11px;}
+.tms-grid .ag-cell.deadline-yellow {background:#fef9c3!important;color:#854d0e!important;}
+.tms-grid .ag-cell.deadline-red,.tms-grid .ag-cell.deadline-overdue {background:#fff1f2!important;color:#be123c!important;}
 .workspace-column-options {margin:8px 0;color:#64748b;font-size:12px;}
 .workspace-column-options summary {cursor:pointer;padding:6px 0;}
 .workspace-column-options #dispatch-stage-tabs {padding:8px 0;}
@@ -65,9 +65,9 @@ body {background:#f5f7fb;}
 .workspace-group.is-collapsed {background:#fff!important;color:#64748b!important;opacity:1;}
 .workspace-group.is-expanded {border-color:currentColor!important;}
 .workspace-group:focus-visible,.workspace-view-tabs>button:focus-visible {outline:2px solid #2563eb;outline-offset:3px;}
-.tms-grid .tabulator-header .tabulator-col-group {font-size:12px;letter-spacing:.2px;}
-.tms-grid .tabulator-header .tabulator-col:not(.tabulator-col-group) {font-size:11px;}
-.tms-grid .tabulator-cell.workspace-station-start,.tms-grid .tabulator-col.workspace-station-start {border-left-color:#b6c5d8!important;}
+.tms-grid .ag-header .ag-header-group-cell {font-size:12px;letter-spacing:.2px;}
+.tms-grid .ag-header .ag-header-cell:not(.ag-header-group-cell) {font-size:11px;}
+.tms-grid .ag-cell.workspace-station-start,.tms-grid .ag-header-cell.workspace-station-start {border-left-color:#b6c5d8!important;}
 #dispatch-toolbar {gap:4px;padding:8px 12px;}
 #dispatch-toolbar>section {margin-top:2px;padding-top:4px;}
 #dispatch-booking-summary {display:inline-block;margin:0 0 4px;font-size:11px;}
@@ -96,34 +96,34 @@ main>div:has(>#container-grid-container) {min-height:200px;}
 .workspace-revenue-button:hover {background:#d1fae5;}
 
 /* Compact controls on a brighter work surface; completion remains a native checkbox. */
-.tms-grid .tabulator-cell {vertical-align:middle!important;}
-.tms-grid .tabulator-cell.workspace-zone-sky {background:#f5fcff!important;}
-.tms-grid .tabulator-cell.workspace-zone-blue {background:#f8faff!important;}
-.tms-grid .tabulator-cell.workspace-zone-orange {background:#fffaf4!important;}
-.tms-grid .tabulator-cell.workspace-zone-purple {background:#fdf9ff!important;}
-.tms-grid .tabulator-cell.workspace-zone-emerald {background:#f3fff9!important;}
-.tms-grid .tabulator-cell.workspace-zone-rose {background:#fff8fa!important;}
-.tms-grid .tabulator-col.workspace-zone-sky {background:#c5edff!important;}
-.tms-grid .tabulator-col.workspace-zone-blue {background:#dae5ff!important;}
-.tms-grid .tabulator-col.workspace-zone-orange {background:#ffe0ba!important;}
-.tms-grid .tabulator-col.workspace-zone-purple {background:#e9d5ff!important;}
-.tms-grid .tabulator-col.workspace-zone-emerald {background:#bcf4db!important;}
-.tms-grid .tabulator-col.workspace-zone-rose {background:#ffd5e0!important;}
-.tms-grid .tabulator-cell button {font-family:'Prompt',sans-serif!important;font-size:10px!important;line-height:1.3!important;min-height:22px;padding:3px 6px!important;box-shadow:none!important;border-radius:5px!important;}
+.tms-grid .ag-cell {vertical-align:middle!important;}
+.tms-grid .ag-cell.workspace-zone-sky {background:#f5fcff!important;}
+.tms-grid .ag-cell.workspace-zone-blue {background:#f8faff!important;}
+.tms-grid .ag-cell.workspace-zone-orange {background:#fffaf4!important;}
+.tms-grid .ag-cell.workspace-zone-purple {background:#fdf9ff!important;}
+.tms-grid .ag-cell.workspace-zone-emerald {background:#f3fff9!important;}
+.tms-grid .ag-cell.workspace-zone-rose {background:#fff8fa!important;}
+.tms-grid .ag-header-cell.workspace-zone-sky {background:#c5edff!important;}
+.tms-grid .ag-header-cell.workspace-zone-blue {background:#dae5ff!important;}
+.tms-grid .ag-header-cell.workspace-zone-orange {background:#ffe0ba!important;}
+.tms-grid .ag-header-cell.workspace-zone-purple {background:#e9d5ff!important;}
+.tms-grid .ag-header-cell.workspace-zone-emerald {background:#bcf4db!important;}
+.tms-grid .ag-header-cell.workspace-zone-rose {background:#ffd5e0!important;}
+.tms-grid .ag-cell button {font-family:'Prompt',sans-serif!important;font-size:10px!important;line-height:1.3!important;min-height:22px;padding:3px 6px!important;box-shadow:none!important;border-radius:5px!important;}
 .workspace-container-button,.workspace-revenue-button {margin-top:2px;}
-.tms-grid .tabulator-cell input.htCheckboxRendererInput {width:21px;height:21px;margin:0!important;vertical-align:middle;accent-color:#059669;cursor:pointer;border-radius:5px;}
-.tms-grid .tabulator-cell:has(input.htCheckboxRendererInput) {text-align:center!important;}
-.tms-grid .tabulator-cell:has(input.htCheckboxRendererInput:checked) {background:#e5fbef!important;}
-.tms-grid .tabulator-cell input.htCheckboxRendererInput:focus-visible {outline:2px solid #2563eb;outline-offset:3px;}
-.tms-grid .tabulator-cell.workspace-time-cell strong {font-size:13px;}
-@media print {.tms-grid .tabulator-cell {background:white!important;}}
+.tms-grid .ag-cell input.htCheckboxRendererInput {width:21px;height:21px;margin:0!important;vertical-align:middle;accent-color:#059669;cursor:pointer;border-radius:5px;}
+.tms-grid .ag-cell:has(input.htCheckboxRendererInput) {text-align:center!important;}
+.tms-grid .ag-cell:has(input.htCheckboxRendererInput:checked) {background:#e5fbef!important;}
+.tms-grid .ag-cell input.htCheckboxRendererInput:focus-visible {outline:2px solid #2563eb;outline-offset:3px;}
+.tms-grid .ag-cell.workspace-time-cell strong {font-size:13px;}
+@media print {.tms-grid .ag-cell {background:white!important;}}
 .workspace-second-toggle {margin-left:-3px;border-style:dashed!important;white-space:nowrap;}
 .workspace-second-card {display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;padding:7px 0;white-space:normal;}
 .workspace-second-card label {font-size:10px;color:#475569;}
 .workspace-second-card input {display:block;width:100%;min-width:0;background:white;border:1px solid #bfdbfe;border-radius:5px;padding:4px;font-size:11px;color:#0f172a;}
 .workspace-handoff-button {border:1px solid #93c5fd;color:#1d4ed8;background:white;white-space:normal;}
 .workspace-handoff-button.is-accepted {background:#059669;color:white;border-color:#047857;}
-.tms-grid .tabulator-cell.deadline-overdue {animation:workspace-overdue-pulse 1.2s ease-in-out infinite!important;}
+.tms-grid .ag-cell.deadline-overdue {animation:workspace-overdue-pulse 1.2s ease-in-out infinite!important;}
 .vgm-text-blink {animation:workspace-overdue-pulse 1.2s ease-in-out infinite;}
 @keyframes workspace-overdue-pulse {0%,100%{background-color:#ffe4e6;box-shadow:inset 0 0 0 1px #fb7185;}50%{background-color:#fecdd3;box-shadow:inset 0 0 0 2px #e11d48;}}
-@media(prefers-reduced-motion:reduce){.tms-grid .tabulator-cell.deadline-overdue,.vgm-text-blink{animation:none!important;outline:2px solid #e11d48;outline-offset:-2px;}}
+@media(prefers-reduced-motion:reduce){.tms-grid .ag-cell.deadline-overdue,.vgm-text-blink{animation:none!important;outline:2px solid #e11d48;outline-offset:-2px;}}

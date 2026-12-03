@@ -16,7 +16,7 @@ body.admin-shell{background:#f3f7fc;font-family:Prompt,sans-serif;color:#1e293b}
 .admin-shell #table-title{color:#0f4c81;font-size:19px}
 .admin-shell button{border-radius:7px;font-size:12px}
 .admin-shell input:focus-visible,.admin-shell select:focus-visible{outline:2px solid #93c5fd;outline-offset:1px}
-.admin-shell .tms-grid .tabulator-cell{font-size:12px!important;vertical-align:middle}
-.admin-shell .tms-grid .tabulator-col{font-size:11px!important;background:#f0f5fb;color:#334155}
+.admin-shell .tms-grid .ag-cell{font-size:12px!important;vertical-align:middle}
+.admin-shell .tms-grid .ag-header-cell{font-size:11px!important;background:#f0f5fb;color:#334155}
 @media(max-width:900px){.admin-navigation{width:190px;min-width:190px;padding:16px 8px}.admin-shell main{padding:12px}.admin-shell main>div>div{flex-wrap:wrap;gap:10px}}
 @media(max-width:600px){.admin-navigation{width:150px;min-width:150px}.admin-navigation .sidebar-item{padding:7px;font-size:11px;gap:5px}.admin-navigation .sidebar-item i{display:none}.admin-shell>header{padding:12px;flex-wrap:wrap}.admin-shell header span{font-size:14px}}

@@ -15,17 +15,16 @@
     <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/pikaday@1.8.2/pikaday.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/pikaday@1.8.2/css/pikaday.css" rel="stylesheet">
-    <link rel="stylesheet" href="/vendor/tabulator-6.3.1/tabulator.min.css">
-<link rel="stylesheet" href="/css/tms-grid.css?v=tabulator-631-1">
-    <script src="/vendor/tabulator-6.3.1/tabulator.min.js"></script>
-<script src="/js/grid/tms-grid.js?v=tabulator-631-1"></script>
-<script src="/js/grid/tms-grid-columns.js?v=tabulator-631-2"></script>
-<script src="/js/grid/tms-grid-plugins.js?v=tabulator-631-1"></script>
-<script src="/js/grid/tms-grid-clipboard.js?v=tabulator-631-1"></script>
+    <script src="/vendor/ag-grid-community-36.3.0/ag-grid-community.min.js"></script>
+<script src="/js/grid/tms-grid.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-sizing.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-columns.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-plugins.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-clipboard.js?v=ag-grid-1"></script>
 
     <style>
-        .tms-grid .tabulator-col { font-weight: 600 !important; font-size: 11px !important; background: #f1f5f9; color: #334155; border-color: #cbd5e1 !important; }
-        .tms-grid .tabulator-cell { font-size: 12px !important; vertical-align: middle; }
+        .tms-grid .ag-header-cell { font-weight: 600 !important; font-size: 11px !important; background: #f1f5f9; color: #334155; border-color: #cbd5e1 !important; }
+        .tms-grid .ag-cell { font-size: 12px !important; vertical-align: middle; }
         .ht-edited-row { background-color: #fef9c3 !important; }
         .btn-grid { padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; margin-right: 2px; display: inline-flex; align-items: center; gap: 3px; }
         .btn-manage { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
@@ -37,7 +36,8 @@
         /* สไตล์สำหรับแถวลูก (ตู้ย่อย) */
         .child-row { background-color: #f8fafc !important; color: #475569 !important; border-top: 1px dashed #cbd5e1 !important; }
     </style>
-<link rel="stylesheet" href="/css/multi-filters.css?v=tabulator-631-1">
+<link rel="stylesheet" href="/css/multi-filters.css?v=ag-grid-1">
+<link rel="stylesheet" href="/css/ag-grid-tms.css?v=ag-grid-1">
 </head>
 <body class="bg-bglight text-slate-800 h-screen overflow-hidden flex flex-col relative">
 
@@ -188,11 +188,11 @@
         <span class="text-sm font-semibold">กำลังดึงข้อมูลตู้ลูก...</span>
     </div>
 
-<script src="/js/modules/booking/multi-filters.js?v=tabulator-631-1"></script>
-    <script src="js/modules/booking/list.js?v=tabulator-631-1"></script>
-    <script src="js/modules/booking/list-children.js?v=tabulator-631-1"></script>
-    <script src="/js/auth.js?v=tabulator-631-1"></script>
-    <script src="/js/password.js?v=tabulator-631-1"></script>
-<script src="/js/modules/booking/filter-adapter.js?v=tabulator-631-1"></script>
+<script src="/js/modules/booking/multi-filters.js?v=ag-grid-1"></script>
+    <script src="js/modules/booking/list.js?v=ag-grid-1"></script>
+    <script src="js/modules/booking/list-children.js?v=ag-grid-1"></script>
+    <script src="/js/auth.js?v=ag-grid-1"></script>
+    <script src="/js/password.js?v=ag-grid-1"></script>
+<script src="/js/modules/booking/filter-adapter.js?v=ag-grid-1"></script>
 </body>
 </html>

@@ -130,8 +130,8 @@ function applyZebraStripingCSS() {
         const style = document.createElement('style');
         style.id = 'tms-manage-css';
         style.innerHTML = `
-            .tms-grid .tabulator-cell { vertical-align: middle !important; border-color: #e2e8f0; font-size: 11px !important; padding: 2px 4px !important; }
-            .tms-grid .tabulator-col { background-color: #f8fafc; color: #334155; font-weight: 700 !important; border-color: #cbd5e1; font-size: 11px !important; }
+            .tms-grid .ag-cell { vertical-align: middle !important; border-color: #e2e8f0; font-size: 11px !important; padding: 2px 4px !important; }
+            .tms-grid .ag-header-cell { background-color: #f8fafc; color: #334155; font-weight: 700 !important; border-color: #cbd5e1; font-size: 11px !important; }
             
             .zone-info { background-color: #f8fafc !important; color: #475569; }
             .zone-container { background-color: #f0f9ff !important; } 
@@ -142,7 +142,7 @@ function applyZebraStripingCSS() {
             
             .time-cell { background-color: #ffffff !important; color: #64748b !important; font-weight: 600 !important; font-size: 10px !important; }
             
-            .tms-grid .tabulator-row:hover .tabulator-cell { filter: brightness(0.96); transition: all 0.2s; }
+            .tms-grid .ag-row:hover .ag-cell { filter: brightness(0.96); transition: all 0.2s; }
             .ht-edited-row { border-left: 3px solid #f59e0b !important; }
             .unsaved-id-cell { color: #dc2626 !important; font-weight: 800 !important; background-color: #fde047 !important; }
 

@@ -56,14 +56,14 @@ function applyZebraStripingCSS() {
         const style = document.createElement('style');
         style.id = 'tms-zebra-css';
         style.innerHTML = `
-            .tms-grid .tabulator-cell { vertical-align: middle !important; border-color: #e2e8f0; font-size: 11px !important; padding: 2px 4px !important; }
-            .tms-grid .tabulator-col { background-color: #f1f5f9; color: #475569; font-weight: 700; border-color: #cbd5e1; font-size: 11px; padding: 4px !important; }
-            .tms-grid .tabulator-row:nth-child(even) .tabulator-cell { background-color: #f8fafc; }
-            .tms-grid .tabulator-row:nth-child(odd) .tabulator-cell { background-color: #ffffff; }
-            .tms-grid .tabulator-row .tabulator-cell.ht-edited-row { background-color: #fef9c3 !important; }
-            .tms-grid .tabulator-row:hover .tabulator-cell { background-color: #f1f5f9 !important; }
+            .tms-grid .ag-cell { vertical-align: middle !important; border-color: #e2e8f0; font-size: 11px !important; padding: 2px 4px !important; }
+            .tms-grid .ag-header-cell { background-color: #f1f5f9; color: #475569; font-weight: 700; border-color: #cbd5e1; font-size: 11px; padding: 4px !important; }
+            .tms-grid .ag-row:nth-child(even) .ag-cell { background-color: #f8fafc; }
+            .tms-grid .ag-row:nth-child(odd) .ag-cell { background-color: #ffffff; }
+            .tms-grid .ag-row .ag-cell.ht-edited-row { background-color: #fef9c3 !important; }
+            .tms-grid .ag-row:hover .ag-cell { background-color: #f1f5f9 !important; }
             
-            .tms-grid .tabulator-row .tabulator-cell.child-row { background-color: #f0f9ff !important; color: #3b82f6 !important; border-top: 1px dashed #bfdbfe !important; font-weight: 600; }
+            .tms-grid .ag-row .ag-cell.child-row { background-color: #f0f9ff !important; color: #3b82f6 !important; border-top: 1px dashed #bfdbfe !important; font-weight: 600; }
             
             .time-tag { display: inline-block; padding: 1px 4px; border-radius: 3px; font-size: 9px; font-weight: 700; margin-right: 2px; margin-bottom: 1px; line-height: 1.1; }
             .tag-cy { background-color: #e0f2fe; color: #0284c7; }

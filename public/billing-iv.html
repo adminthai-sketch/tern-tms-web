@@ -8,19 +8,19 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Prompt', 'sans-serif'] } } } }</script>
-    <link rel="stylesheet" href="/vendor/tabulator-6.3.1/tabulator.min.css">
-<link rel="stylesheet" href="/css/tms-grid.css?v=tabulator-631-1">
-    <script src="/vendor/tabulator-6.3.1/tabulator.min.js"></script>
-<script src="/js/grid/tms-grid.js?v=tabulator-631-1"></script>
-<script src="/js/grid/tms-grid-columns.js?v=tabulator-631-2"></script>
-<script src="/js/grid/tms-grid-plugins.js?v=tabulator-631-1"></script>
-<script src="/js/grid/tms-grid-clipboard.js?v=tabulator-631-1"></script>
+    <script src="/vendor/ag-grid-community-36.3.0/ag-grid-community.min.js"></script>
+<script src="/js/grid/tms-grid.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-sizing.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-columns.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-plugins.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-clipboard.js?v=ag-grid-1"></script>
     <style>
         body { font-family: 'Prompt', sans-serif; background-color: #f1f5f9; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
         .tab-btn-active { background-color: #8b5cf6; color: white; font-weight: bold; border-color: #7c3aed; }
         .tab-btn-inactive { background-color: #f1f5f9; color: #64748b; font-weight: 600; transition: all 0.2s; }
         .tab-btn-inactive:hover { background-color: #e2e8f0; color: #334155; }
     </style>
+<link rel="stylesheet" href="/css/ag-grid-tms.css?v=ag-grid-1">
 </head>
 <body class="flex flex-col h-screen">
 
@@ -104,12 +104,12 @@
         </div>
     </div>
 
-    <script src="/js/modules/billing/iv.js?v=tabulator-631-1"></script>
+    <script src="/js/modules/billing/iv.js?v=ag-grid-1"></script>
 
     <!-- 1. ใส่สคริปต์ควบคุมสิทธิ์และเมนูตัวกลาง (Auth & Sidebar) -->
-    <script src="/js/auth.js?v=tabulator-631-1"></script>
+    <script src="/js/auth.js?v=ag-grid-1"></script>
     
     <!-- 2. ใส่สคริปต์เปลี่ยนรหัสผ่าน (เพิ่มกุญแจมุมขวาบน) -->
-    <script src="/js/password.js?v=tabulator-631-1"></script>
+    <script src="/js/password.js?v=ag-grid-1"></script>
 </body>
 </html>

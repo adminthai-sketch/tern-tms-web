@@ -16,11 +16,11 @@
     };
     Grid.prototype.getPlugin=function(name){
         const grid=this;
-        const columns=ids=>ids.map(i=>grid.table.getColumn('c'+grid.order[i])).filter(Boolean);
+        const fields=ids=>ids.map(i=>'c'+grid.order[i]);
         if(name==='hiddenColumns')return {
             getHiddenColumns:()=>grid.order.map((c,i)=>grid.hidden.has(c)?i:-1).filter(i=>i>=0),
-            hideColumns:ids=>{ids.forEach(i=>grid.hidden.add(grid.order[i]));if(grid.built)columns(ids).forEach(c=>c.hide());},
-            showColumns:ids=>{ids.forEach(i=>grid.hidden.delete(grid.order[i]));if(grid.built)columns(ids).forEach(c=>c.show());},
+            hideColumns:ids=>{ids.forEach(i=>grid.hidden.add(grid.order[i]));if(grid.built)grid.api.setColumnsVisible(fields(ids),false);},
+            showColumns:ids=>{ids.forEach(i=>grid.hidden.delete(grid.order[i]));if(grid.built)grid.api.setColumnsVisible(fields(ids),true);},
         };
         if(name==='hiddenRows')return {
             getHiddenRows:()=>grid.source.map((_,i)=>grid.hiddenRows.has(i)?i:-1).filter(i=>i>=0),
@@ -33,13 +33,13 @@
             moveColumns:(sequence,target=0)=>{
                 if(sequence.length===grid.columns.length&&new Set(sequence).size===sequence.length)grid.order=sequence.slice();
                 else {const moving=sequence.map(i=>grid.order[i]);grid.order=grid.order.filter(i=>!moving.includes(i));grid.order.splice(target,0,...moving);}
-                if(grid.built)grid.table.setColumns(Grid.columnsFor(grid));else grid._columnsPending=true;
+                if(grid.built)grid.api.setGridOption('columnDefs',Grid.columnsFor(grid));else grid._columnsPending=true;
             },
         };
         if(name==='columnSorting')return {
             getSortConfig:()=>grid.sorts.slice(),
-            sort:config=>{const sorts=Array.isArray(config)?config:[config];grid.sorts=sorts;grid.table.setSort(sorts.map(s=>({column:'c'+grid.order[s.column],dir:s.sortOrder||'asc'})));},
-            clearSort:()=>grid.table.clearSort(),
+            sort:config=>{const sorts=Array.isArray(config)?config:[config];grid.sorts=sorts;grid.api.applyColumnState({state:sorts.map(s=>({colId:'c'+grid.order[s.column],sort:s.sortOrder||'asc'})),defaultState:{sort:null}});},
+            clearSort:()=>grid.api.applyColumnState({defaultState:{sort:null}}),
         };
         if(name==='filters')return {
             clearConditions:()=>{grid.conditions=[];},
@@ -68,10 +68,24 @@
         const apply=document.createElement('button');apply.type='button';apply.textContent='ใช้ตัวกรอง';apply.className='tms-filter-apply';apply.onclick=()=>{
             grid.conditions=grid.conditions.filter(c=>c.col!==col);
             if(selected.size!==unique.length)grid.conditions.push({col,name:'in',values:[...selected]});
-            grid._filter();menu.closest('.tabulator-menu')?.remove();
+            grid._filter();grid._closeMenu?.();
         };
         menu.append(search,all,clear,list,apply);
         return [{label:menu,action:event=>event.stopPropagation()},{label:'ล้างตัวกรองคอลัมน์นี้',action:()=>{grid.conditions=grid.conditions.filter(c=>c.col!==col);grid._filter();}}];
+    };
+
+    Grid.openPopup=(grid,content,anchor,event)=>{
+        grid._closeMenu?.();const popup=document.createElement('div');popup.className='tms-grid-menu';popup.append(content);document.body.append(popup);
+        const bounds=anchor?.getBoundingClientRect();popup.style.left=Math.min((event?.clientX??bounds?.left??20),window.innerWidth-280)+'px';popup.style.top=Math.min((event?.clientY??bounds?.bottom??80),window.innerHeight-380)+'px';
+        const outside=e=>{if(!popup.contains(e.target)&&e.target!==anchor)grid._closeMenu?.();};
+        grid._closeMenu=()=>{popup.remove();document.removeEventListener('mousedown',outside);grid._closeMenu=null;};
+        queueMicrotask(()=>document.addEventListener('mousedown',outside));
+    };
+    Grid.openFilter=(grid,col,anchor)=>Grid.openPopup(grid,Grid.filterMenu(grid,col)[0].label,anchor);
+    Grid.openContextMenu=(grid,event)=>{
+        const items=Grid.contextMenuFor(grid);if(!items)return;const content=document.createElement('div');
+        for(const item of items){const button=document.createElement('button');button.type='button';button.textContent=item.label;button.onclick=()=>{item.action(event);grid._closeMenu?.();};content.append(button);}
+        Grid.openPopup(grid,content,null,event);
     };
     Grid.contextMenuFor=grid=>{
         if(!grid.options.contextMenu)return false;

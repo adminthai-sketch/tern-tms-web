@@ -1,9 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
-const {createGrid}=require('./helpers/tabulator-dom.cjs');
+const {createGrid}=require('./helpers/ag-grid-dom.cjs');
 const settings=(extra={})=>({data:[{order_id:'B',amount:20,note:'เดิม B'},{order_id:'A',amount:10,note:'เดิม A'}],columns:[{data:'order_id',readOnly:true},{data:'amount',type:'numeric'},{data:'note'}],colHeaders:['Order ID','ยอด','หมายเหตุ'],columnSorting:true,...extra});
-test('real Tabulator renders without a license key and retains Thai text and numeric zero',async()=>{
+test('real AG Grid Community renders without a license key and retains Thai text and numeric zero',async()=>{
     const env=await createGrid(settings());try{
-        assert.ok(env.grid.table instanceof env.window.Tabulator);assert.equal(env.window.Handsontable,undefined);
+        assert.ok(env.grid.api.getDisplayedRowCount);assert.equal(env.window.Handsontable,undefined);
         assert.equal(env.grid.countRows(),2);env.grid.setDataAtRowProp(1,'amount',0);await env.grid.ready;
         assert.equal(env.grid.getSourceData()[1].amount,0);assert.ok(env.root.textContent.includes('เดิม A'));
     }finally{await env.close();}
@@ -13,7 +13,7 @@ test('editing a natively sorted cell changes the matching Order, not its origina
     try{
         env.grid.getPlugin('columnSorting').sort({column:0,sortOrder:'asc'});
         assert.equal(env.grid.getDataAtCell(0,0),'A');
-        env.grid.table.getRow(1).getCell('c1').setValue(0);await env.grid.ready;
+        env.grid.api.getRowNode('1').setDataValue('c1',0);await new Promise(resolve=>setTimeout(resolve,10));
         assert.equal(env.grid.source[1].amount,0);assert.equal(env.grid.source[0].amount,20);assert.equal(changes[0].patch[0][1],'amount');
     }finally{await env.close();}
 });
@@ -43,7 +43,7 @@ test('hidden columns are excluded from pasted data and preserved in source',asyn
     const env=await createGrid(settings());try{
         env.grid.getPlugin('hiddenColumns').hideColumns([1]);env.grid.selectCell(0,0);env.grid.pasteText('ignored\tnew note');await env.grid.ready;
         assert.equal(env.grid.source[0].amount,20);assert.equal(env.grid.source[0].note,'new note');
-        env.grid.getPlugin('hiddenColumns').showColumns([1]);assert.equal(env.grid.table.getColumn('c1').isVisible(),true);
+        env.grid.getPlugin('hiddenColumns').showColumns([1]);assert.equal(env.grid.api.getColumn('c1').isVisible(),true);
     }finally{await env.close();}
 });
 test('array-backed bulk input grows spare rows and runs callbacks against the pasted source rows',async()=>{
@@ -70,19 +70,19 @@ test('native checkbox retains the remaining fields of the Order',async()=>{
 test('spreadsheet quotes, tabs and multiline notes parse without splitting a cell',async()=>{
     const env=await createGrid(settings());try{assert.deepEqual(JSON.parse(JSON.stringify(env.window.TmsGrid.parseClipboard('1\t"line 1\nline 2"\r\n2\t"a""b"'))),[['1','line 1\nline 2'],['2','a"b']]);}finally{await env.close();}
 });
-test('legacy custom renderers and station colors are applied to real Tabulator cells',async()=>{
+test('legacy custom renderers and station colors are applied to real AG Grid Community cells',async()=>{
     const env=await createGrid({data:[{x:'ไทย'}],columns:[{data:'x',className:'workspace-zone-blue',renderer:(grid,td,r,c,p,v)=>{td.textContent=v;td.classList.add('deadline-overdue');}}],afterRenderer:td=>td.classList.add('workspace-row-even')});
-    try{const cell=env.root.querySelector('.tabulator-cell[tabulator-field="c0"]');assert.ok(cell.classList.contains('deadline-overdue'));assert.ok(cell.classList.contains('workspace-zone-blue'));assert.equal(cell.textContent,'ไทย');}finally{await env.close();}
+    try{const cell=env.root.querySelector('.ag-cell[col-id="c0"]');assert.ok(cell.classList.contains('deadline-overdue'));assert.ok(cell.classList.contains('workspace-zone-blue'));assert.equal(cell.textContent,'ไทย');}finally{await env.close();}
 });
 test('all eight grid pages load the locally pinned MIT library instead of Handsontable',()=>{
     for(const name of ['admin','billing','billing-detail','billing-iv','billing-iv-detail','booking-bulk','booking-list','booking-manage']){
-        const html=fs.readFileSync('public/'+name+'.html','utf8');assert.ok(html.includes('/vendor/tabulator-6.3.1/tabulator.min.js'),name);assert.ok(!/src="[^"]*handsontable/i.test(html),name);assert.ok(html.includes('/js/grid/tms-grid-clipboard.js'),name);
+        const html=fs.readFileSync('public/'+name+'.html','utf8');assert.ok(html.includes('/vendor/ag-grid-community-36.3.0/ag-grid-community.min.js'),name);assert.ok(!/src="[^"]*handsontable/i.test(html),name);assert.ok(html.includes('/js/grid/tms-grid-clipboard.js'),name);
     }
-    assert.match(fs.readFileSync('public/vendor/tabulator-6.3.1/LICENSE','utf8'),/MIT/);
+    assert.match(fs.readFileSync('public/vendor/ag-grid-community-36.3.0/LICENSE.txt','utf8'),/MIT/);
 });
 test('active editor commits before Save collects the source, including a zero amount',async()=>{
     const env=await createGrid(settings());try{
-        const cell=env.grid.table.getRow(0).getCell('c1');cell.edit();
+        env.grid.api.startEditingCell({rowIndex:0,colKey:'c1'});
         const input=env.root.querySelector('.tms-cell-editor');assert.ok(input);input.value='0';
         assert.equal(env.grid.getActiveEditor().isOpened(),true);
         await new Promise(resolve=>env.grid.getActiveEditor().finishEditing(false,false,resolve));
@@ -93,7 +93,7 @@ test('saved column order changes both the displayed headers and the data mapping
     const env=await createGrid(settings());try{
         env.grid.getPlugin('manualColumnMove').moveColumns([2,0,1],0);
         assert.equal(env.grid.getColHeader(0),'หมายเหตุ');assert.equal(env.grid.colToProp(0),'note');
-        const fields=env.grid.table.getColumns().map(c=>c.getField());assert.deepEqual(Array.from(fields),['c2','c0','c1']);
+        const fields=env.grid.api.getAllGridColumns().map(c=>c.getColId());assert.deepEqual(Array.from(fields),['c2','c0','c1']);
         env.grid.setDataAtCell(0,0,'changed');assert.equal(env.grid.source[0].note,'changed');assert.equal(env.grid.source[0].order_id,'B');
     }finally{await env.close();}
 });
@@ -103,13 +103,20 @@ test('loading a different Booking resets undo so it cannot change the new Bookin
         env.grid.undo();assert.equal(env.grid.source[0].amount,123);
     }finally{await env.close();}
 });
-test('formatting preserves the widths owned by Tabulator and avoids nested background classes',async()=>{
+test('formatting preserves the widths owned by AG Grid Community and avoids nested background classes',async()=>{
     const env=await createGrid({data:[{x:'text'}],columns:[{data:'x',className:'workspace-zone-blue bg-blue-50',renderer:(grid,td)=>{td.textContent='content';td.style.color='blue';}}],colWidths:[160]});
     try{
-        const cell=env.grid.table.getRow(0).getCell('c0'),element=cell.getElement();
-        assert.equal(element.style.width,'160px');
+        const element=env.root.querySelector('.ag-cell[col-id="c0"]');
+        assert.equal(element.style.width,env.grid.api.getColumn('c0').getActualWidth()+'px');
         env.grid.render();await Promise.resolve();
-        assert.equal(element.style.width,'160px');assert.ok(element.classList.contains('workspace-zone-blue'));
+        assert.equal(element.style.width,env.grid.api.getColumn('c0').getActualWidth()+'px');assert.ok(element.classList.contains('workspace-zone-blue'));
         assert.equal(element.firstElementChild.className,'tms-cell-content');
+    }finally{await env.close();}
+});
+test('default widths fit Thai names and headers but cap long notes',async()=>{
+    const env=await createGrid({data:[{leg1_driver:'นายสมชาย ทดสอบการขนส่ง',note:'ข้อความยาว '.repeat(100)}],columns:[{data:'leg1_driver'},{data:'note'}],colHeaders:['พนักงานขับรถ','หมายเหตุ']});
+    try{
+        assert.ok(env.grid.getColWidth(0)>=180);assert.ok(env.grid.getColWidth(0)<=250);
+        assert.ok(env.grid.getColWidth(1)<=300);assert.ok(env.grid.getColWidth(1)>=180);
     }finally{await env.close();}
 });

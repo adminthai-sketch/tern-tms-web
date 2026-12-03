@@ -15,16 +15,15 @@
     <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/pikaday@1.8.2/pikaday.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/pikaday@1.8.2/css/pikaday.css" rel="stylesheet">
-    <link rel="stylesheet" href="/vendor/tabulator-6.3.1/tabulator.min.css">
-<link rel="stylesheet" href="/css/tms-grid.css?v=tabulator-631-1">
-    <script src="/vendor/tabulator-6.3.1/tabulator.min.js"></script>
-<script src="/js/grid/tms-grid.js?v=tabulator-631-1"></script>
-<script src="/js/grid/tms-grid-columns.js?v=tabulator-631-2"></script>
-<script src="/js/grid/tms-grid-plugins.js?v=tabulator-631-1"></script>
-<script src="/js/grid/tms-grid-clipboard.js?v=tabulator-631-1"></script>
+    <script src="/vendor/ag-grid-community-36.3.0/ag-grid-community.min.js"></script>
+<script src="/js/grid/tms-grid.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-sizing.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-columns.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-plugins.js?v=ag-grid-1"></script>
+<script src="/js/grid/tms-grid-clipboard.js?v=ag-grid-1"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
-    <link rel="stylesheet" href="/css/multi-filters.css?v=tabulator-631-1">
-    <link rel="stylesheet" href="css/dispatch-stations.css?v=tabulator-631-1">
+    <link rel="stylesheet" href="/css/multi-filters.css?v=ag-grid-1">
+    <link rel="stylesheet" href="css/dispatch-stations.css?v=ag-grid-1">
 
     <style>
         /* ปุ่มพับ/กางหมวดหมู่ด้านบน */
@@ -44,24 +43,24 @@
         .workspace-zone-rose { background: #fff1f2 !important; color: #be123c !important; }       /* ต้นทุน/ค่าใช้จ่าย */
 
         /* 🎨 หัวตาราง (Header) สีเข้มขึ้นตามโซน อ่านง่ายสะดุดตา */
-        .tms-grid .tabulator-col.workspace-zone-slate { background: #e2e8f0 !important; color: #1e293b !important; }
-        .tms-grid .tabulator-col.workspace-zone-sky { background: #bae6fd !important; color: #0c4a6e !important; }
-        .tms-grid .tabulator-col.workspace-zone-indigo { background: #c7d2fe !important; color: #312e81 !important; }
-        .tms-grid .tabulator-col.workspace-zone-blue { background: #bfdbfe !important; color: #1e3a8a !important; }
-        .tms-grid .tabulator-col.workspace-zone-orange { background: #fed7aa !important; color: #7c2d12 !important; }
-        .tms-grid .tabulator-col.workspace-zone-amber { background: #fde68a !important; color: #78350f !important; }
-        .tms-grid .tabulator-col.workspace-zone-purple { background: #e9d5ff !important; color: #581c87 !important; }
-        .tms-grid .tabulator-col.workspace-zone-emerald { background: #a7f3d0 !important; color: #064e3b !important; }
-        .tms-grid .tabulator-col.workspace-zone-rose { background: #fecdd3 !important; color: #881337 !important; }
+        .tms-grid .ag-header-cell.workspace-zone-slate { background: #e2e8f0 !important; color: #1e293b !important; }
+        .tms-grid .ag-header-cell.workspace-zone-sky { background: #bae6fd !important; color: #0c4a6e !important; }
+        .tms-grid .ag-header-cell.workspace-zone-indigo { background: #c7d2fe !important; color: #312e81 !important; }
+        .tms-grid .ag-header-cell.workspace-zone-blue { background: #bfdbfe !important; color: #1e3a8a !important; }
+        .tms-grid .ag-header-cell.workspace-zone-orange { background: #fed7aa !important; color: #7c2d12 !important; }
+        .tms-grid .ag-header-cell.workspace-zone-amber { background: #fde68a !important; color: #78350f !important; }
+        .tms-grid .ag-header-cell.workspace-zone-purple { background: #e9d5ff !important; color: #581c87 !important; }
+        .tms-grid .ag-header-cell.workspace-zone-emerald { background: #a7f3d0 !important; color: #064e3b !important; }
+        .tms-grid .ag-header-cell.workspace-zone-rose { background: #fecdd3 !important; color: #881337 !important; }
 
         /* เส้นคั่นแบ่งโซนหนาพิเศษ เวลาเลื่อนซ้าย-ขวาจะรู้ทันทีว่าขึ้นหมวดใหม่ */
-        .tms-grid .tabulator-cell.workspace-station-start,
-        .tms-grid .tabulator-col.workspace-station-start { border-left: 2.5px solid #94a3b8 !important; }
+        .tms-grid .ag-cell.workspace-station-start,
+        .tms-grid .ag-header-cell.workspace-station-start { border-left: 2.5px solid #94a3b8 !important; }
 
         /* จัดระเบียบเซลล์และไฮไลต์แถวเวลาเอาเมาส์ชี้ */
-        .tms-grid .tabulator-cell[class*="workspace-zone"] { vertical-align: middle !important; padding: 5px 8px !important; border-right: 1px solid #e2e8f0 !important; border-bottom: 1px solid #e2e8f0 !important; font-size: 11.5px !important; }
-        .tms-grid .tabulator-col { font-weight: 700 !important; font-size: 11px !important; border-color: #cbd5e1 !important; vertical-align: middle !important; }
-        .tms-grid .tabulator-row:hover .tabulator-cell { filter: brightness(0.95); transition: background-color 0.12s ease; border-top: 1px solid #64748b !important; border-bottom: 1px solid #64748b !important; }
+        .tms-grid .ag-cell[class*="workspace-zone"] { vertical-align: middle !important; padding: 5px 8px !important; border-right: 1px solid #e2e8f0 !important; border-bottom: 1px solid #e2e8f0 !important; font-size: 11.5px !important; }
+        .tms-grid .ag-header-cell { font-weight: 700 !important; font-size: 11px !important; border-color: #cbd5e1 !important; vertical-align: middle !important; }
+        .tms-grid .ag-row:hover .ag-cell { filter: brightness(0.95); transition: background-color 0.12s ease; border-top: 1px solid #64748b !important; border-bottom: 1px solid #64748b !important; }
 
         /* ปุ่มย่อยในตาราง */
         .workspace-copy-button, .workspace-handoff-button, .workspace-container-button, .workspace-revenue-button {
@@ -72,13 +71,13 @@
         .workspace-handoff-button.is-accepted { background: #dcfce7; color: #166534; border-color: #86efac; }
 
         /* 🚨 สไตล์แจ้งเตือนเวลา (VGM / Cutoff) */
-        .tms-grid .tabulator-cell.deadline-yellow { background: #fef08a !important; color: #713f12 !important; font-weight: 700; }
-        .tms-grid .tabulator-cell.deadline-red { background: #fee2e2 !important; color: #991b1b !important; font-weight: 700; }
-        .tms-grid .tabulator-cell.deadline-overdue { background: #991b1b !important; color: white !important; font-weight: 800; animation: deadline-pulse 0.9s infinite; }
+        .tms-grid .ag-cell.deadline-yellow { background: #fef08a !important; color: #713f12 !important; font-weight: 700; }
+        .tms-grid .ag-cell.deadline-red { background: #fee2e2 !important; color: #991b1b !important; font-weight: 700; }
+        .tms-grid .ag-cell.deadline-overdue { background: #991b1b !important; color: white !important; font-weight: 800; animation: deadline-pulse 0.9s infinite; }
         @keyframes deadline-pulse { 50% { box-shadow: inset 0 0 0 3px #ef4444; color: #fca5a5; } }
     </style>
-<link rel="stylesheet" href="css/dispatch-colors.css?v=tabulator-631-1">
-<link rel="stylesheet" href="/css/dispatch-surface.css?v=20261202">
+<link rel="stylesheet" href="css/dispatch-colors.css?v=ag-grid-1">
+<link rel="stylesheet" href="/css/ag-grid-tms.css?v=ag-grid-1">
 </head>
 <body class="bg-bglight text-slate-800 h-screen overflow-hidden flex flex-col relative">
 
@@ -407,27 +406,27 @@
     </div>
 </div>
 
-<script src="/js/modules/booking/operation-status.js?v=tabulator-631-1"></script>
-<script src="/js/modules/booking/multi-filters.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/manage.js?v=tabulator-631-1"></script>
-<script src="js/session-login.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/manage-grid-legacy.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/fleet-options.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/manage-modal.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-stations.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-containers.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-fleet-quick.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-handoffs.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-stops.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-colors.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-grid.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-persistence.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-finance.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-export.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-time.js?v=tabulator-631-1"></script>
-<script src="js/modules/booking/workspace-toolbar.js?v=tabulator-631-1"></script>
-<script src="/js/auth.js?v=tabulator-631-1"></script>
-<script src="/js/password.js?v=tabulator-631-1"></script>
-<script src="/js/modules/booking/filter-adapter.js?v=tabulator-631-1"></script>
+<script src="/js/modules/booking/operation-status.js?v=ag-grid-1"></script>
+<script src="/js/modules/booking/multi-filters.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/manage.js?v=ag-grid-1"></script>
+<script src="js/session-login.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/manage-grid-legacy.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/fleet-options.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/manage-modal.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-stations.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-containers.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-fleet-quick.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-handoffs.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-stops.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-colors.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-grid.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-persistence.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-finance.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-export.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-time.js?v=ag-grid-1"></script>
+<script src="js/modules/booking/workspace-toolbar.js?v=ag-grid-1"></script>
+<script src="/js/auth.js?v=ag-grid-1"></script>
+<script src="/js/password.js?v=ag-grid-1"></script>
+<script src="/js/modules/booking/filter-adapter.js?v=ag-grid-1"></script>
 </body>
 </html>

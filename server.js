@@ -71,6 +71,8 @@ app.use('/api/*', (req, res) => {
 });
 
 // 3. เสิร์ฟไฟล์ Static ทั้งหมดจากโฟลเดอร์ public (CSS, JS, HTML)
+// Keep both home URLs ahead of static middleware and its file-date validators.
+app.use(require('./routes/home'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // 4. HTML Page Routing สำหรับเรียกหน้าเว็บต่างๆ ใน public
@@ -82,11 +84,6 @@ app.get('/:page.html', (req, res) => {
             res.status(404).sendFile(path.join(__dirname, 'public', 'index.html'));
         }
     });
-});
-
-// Route หน้าแรก
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 // Fallback รวมสำหรับเส้นทางอื่นๆ

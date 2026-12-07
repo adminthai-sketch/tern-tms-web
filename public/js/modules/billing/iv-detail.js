@@ -91,7 +91,7 @@ window.toggleIvDetailColumns = function() {
     if (!hotIvDetailInstance) return;
     const hiddenCols = [];
     
-    // อ้างอิงตามลำดับคอลัมน์ใน TmsGrid ด้านล่าง
+    // อ้างอิงตามลำดับคอลัมน์ใน Handsontable ด้านล่าง
     const colMap = {
         'chk-jobname': 3,
         'chk-cartype': 4,
@@ -205,7 +205,7 @@ function initIvDetailGrid(data) {
     if (!container) return;
     if (hotIvDetailInstance) hotIvDetailInstance.destroy();
 
-    hotIvDetailInstance = new TmsGrid(container, {
+    hotIvDetailInstance = new Handsontable(container, {
         data: data,
         wordWrap: false, autoRowSize: false, rowHeights: 30, fixedColumnsLeft: 2,
         hiddenColumns: { columns: [], indicators: false }, // 🌟 เปิดฟีเจอร์ซ่อนคอลัมน์
@@ -238,7 +238,7 @@ function initIvDetailGrid(data) {
             { data: 'billing_remark', type: 'text', className: 'htLeft htMiddle' }
         ],
         colWidths: [100, 110, 85, 120, 70, 70, 100, 90, 50, 100, 100, 90, 85, 75, 75, 75, 75, 80, 150],
-        rowHeaders: true, width: '100%', height: '100%', stretchH: 'all', manualColumnResize: true,
+        rowHeaders: true, width: '100%', height: '100%', stretchH: 'all', manualColumnResize: true, licenseKey: 'non-commercial-and-evaluation',
         afterChange: function(changes, src) {
             if (src !== 'loadData' && changes) {
                 calculateIvDetailSummary();

@@ -1,9 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
-const {acceptCompletedLegs}=require('../lib/handoffs');
-const {readSession}=require('../lib/session');
-const {saveShipmentLegPatch}=require('../lib/shipment-leg-writes');
 
 const cleanVal = (val) => (!val || val === '' || val === 'NaN') ? null : String(val).trim();
 const cleanNum = (val) => {
@@ -80,8 +77,7 @@ const shipmentStepFields = shipmentSteps.flatMap(([prefix, extra], index) =>
         const alias = 'step' + (index + 1);
         // Let dispatch keep loading while the vehicle type migration is pending.
         const value = field === 'vehicle_type' ? "to_jsonb(" + alias + ")->>'vehicle_type'" : alias + '.' + field;
-        const selected=field==='vehicle_type'?value:`CASE WHEN ${alias}.order_id IS NULL THEN s.${column} ELSE ${value} END`;
-        return selected + ' AS ' + column;
+        return value + ' AS ' + column;
     })
 ).join(', ');
 const shipmentStepJoins = shipmentSteps.map((_, index) => {
@@ -101,7 +97,6 @@ async function saveShipmentContainers(client, orderId, row) {
             if (!provided[index] || row[field] == null || String(row[field]).trim() === '') return null;
             return index < 2 ? cleanVal(row[field]) : priceValue(row[field]);
         });
-        if(values.slice(2).some(value=>value!=null&&value<0))throw requestError('น้ำหนักตู้ต้องไม่ติดลบ');
         await client.query(`
             INSERT INTO shipment_containers (order_id, container_position, container_no, seal_no, tare, max_gross)
             VALUES ($1, $2, $3, $4, $5, $6)
@@ -330,8 +325,6 @@ router.get('/shipments', async (req, res) => {
         const result = await pool.query(`
             SELECT 
                 s.*,
-                (SELECT count(*)::integer FROM shipment_stops st WHERE st.order_id=s.order_id) AS stop_count,
-                (SELECT COALESCE(jsonb_agg(to_jsonb(st) ORDER BY segment DESC,position,stop_id),'[]'::jsonb) FROM shipment_stops st WHERE st.order_id=s.order_id) AS confirmed_stops,
                 b.id AS booking_id, b.mode, b.run_date, b.customer_id, c.short_name AS customer_name,
                 b.origin, b.destination, COALESCE(s.order_container_size, b.container_size) AS container_size, b.job_type, b.agent, b.job_name, b.job_owner, b.factory,
                 b.cy_date, b.vgm_cutoff, b.cutoff_time, b.demurrage, b.load_date, b.unload_date, b.return_date, b.open_gate,
@@ -363,11 +356,10 @@ router.get('/shipments', async (req, res) => {
     }
 });
 
-async function saveDispatchPatch(client, row, actor=null) {
+async function saveDispatchPatch(client, row) {
     const result = await client.query(`
-        SELECT s.*, to_jsonb(s) AS _legacy_values, ${shipmentStepFields}, b.mode, b.job_type FROM shipment_operations s
+        SELECT s.*, b.mode, b.job_type FROM shipment_operations s
         JOIN bookings b ON b.booking_no = s.booking_no
-        ${shipmentStepJoins}
         WHERE s.order_id = $1 FOR UPDATE OF s
     `, [row.order_id]);
     if (!result.rows.length) throw requestError('ไม่พบ Order ที่ต้องการบันทึก', 404);
@@ -398,17 +390,9 @@ async function saveDispatchPatch(client, row, actor=null) {
     patch.overall_status = actual ? 'รอวางบิล' :
         DISPATCH_COMPLETION_FIELDS.some(field => order[field]) ? 'กำลังเดินทาง' :
         ['leg1', 'leg2', 'leg3'].some(leg => order[leg + '_plate'] || order[leg + '_driver']) ? 'จัดรถแล้ว' : 'รอจัดรถ';
-    const persisted={...patch};
-    // Keep a legacy trigger from replacing untouched child values with stale parent values.
-    const before=result.rows[0];
-    if(before._legacy_values)for(const [prefix,extra]of shipmentSteps)for(const suffix of ['plate','driver','completed',extra]){
-        const field=prefix+'_'+suffix;
-        if(!hasField(patch,field)&&before[field]!==before._legacy_values[field])persisted[field]=before[field];
-    }
-    const entries = Object.entries(persisted);
+    const entries = Object.entries(patch);
     await client.query('UPDATE shipment_operations SET ' + entries.map(([field], i) => field + ' = $' + (i + 1)).join(', ') +
         ', updated_at = CURRENT_TIMESTAMP WHERE order_id = $' + (entries.length + 1), [...entries.map(([, value]) => value), row.order_id]);
-    await saveShipmentLegPatch(client,row.order_id,patch,order);
     for (const position of [1, 2]) {
         const popField = 'pop_' + position + '_no';
         if (!hasField(row, popField)) continue;
@@ -418,7 +402,6 @@ async function saveDispatchPatch(client, row, actor=null) {
         `, [row.order_id, position, cleanVal(row[popField])]);
     }
     await saveShipmentContainers(client, row.order_id, row);
-    await acceptCompletedLegs(client,result.rows[0],{...order,order_id:row.order_id},patch,actor);
     return patch.overall_status;
 }
 
@@ -435,8 +418,7 @@ router.post('/shipments', async (req, res) => {
         if (req.body.dispatch_patch === true) {
             if (!Array.isArray(data) || data.length > 500 || new Set(data.map(row => row.order_id)).size !== data.length) throw requestError('รายการเที่ยวไม่ถูกต้อง');
             let status;
-            const actor=readSession({headers:req.headers||{}})?.id||null;
-            for (const row of [...data].sort((a,b) => String(a.order_id).localeCompare(String(b.order_id)))) status = await saveDispatchPatch(client, row,actor);
+            for (const row of [...data].sort((a,b) => String(a.order_id).localeCompare(String(b.order_id)))) status = await saveDispatchPatch(client, row);
             await client.query('COMMIT');
             return res.json({ success: true, overall_status: status });
         }
@@ -622,13 +604,19 @@ router.post('/rates/single', async (req, res) => {
 // 9. ขนาดตู้
 router.get('/container-sizes', async (req, res) => {
     try {
-        const result = await pool.query(`SELECT size_name FROM master_container_sizes m
-            WHERE COALESCE((to_jsonb(m)->>'is_active')::boolean,true) ORDER BY size_name ASC`);
+        const result = await pool.query('SELECT size_name FROM master_container_sizes ORDER BY size_name ASC');
         res.json({ success: true, data: result.rows });
     } catch(err) { res.status(500).json({ success: false }); }
 });
 
-// Master writes are handled by routes/container-sizes.js with admin authentication.
+// 10. เพิ่มขนาดตู้
+router.post('/container-sizes', async (req, res) => {
+    try {
+        const { size_name } = req.body;
+        await pool.query('INSERT INTO master_container_sizes (size_name) VALUES ($1) ON CONFLICT DO NOTHING', [size_name.trim().toUpperCase()]);
+        res.json({ success: true });
+    } catch(err) { res.status(500).json({ success: false }); }
+});
 
 // อัปเดตข้อมูลลูกค้าเดิม (กรณีข้อมูลเลขภาษีหรือที่อยู่ยังไม่ครบ)
 router.put('/customers/:id', async (req, res) => {

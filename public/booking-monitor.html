@@ -9,19 +9,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Prompt', 'sans-serif'] },
-                    colors: { primary: '#0f4c81', bglight: '#f8fafc' }
-                }
-            }
-        }
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Prompt', 'sans-serif'] }, colors: { primary: '#0f4c81', bglight: '#f8fafc' } } } }
     </script>
     <style>
         .sub-table-row { box-shadow: inset 0 3px 6px -3px rgba(0,0,0,0.1); }
-        .transition-all { transition: all 0.25s ease; }
-        .glass-card { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); }
+        .transition-all { transition: all 0.3s ease; }
+        .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 h-screen flex flex-col">
@@ -29,13 +22,8 @@
     <!-- HEADER -->
     <header class="bg-white border-b border-slate-200 h-14 flex items-center justify-between px-6 shrink-0 z-20 shadow-sm">
         <div class="flex items-center gap-3">
-            <div class="w-8 h-8 bg-blue-600 text-white rounded-lg flex items-center justify-center text-sm shadow-sm">
-                <i class="fa-solid fa-desktop"></i>
-            </div>
-            <span class="font-bold text-lg text-slate-800 tracking-wide">
-                TERN TMS
-                <span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold ml-1">MONITOR & TRACKING</span>
-            </span>
+            <div class="w-8 h-8 bg-blue-600 text-white rounded-lg flex items-center justify-center text-sm shadow-sm"><i class="fa-solid fa-desktop"></i></div>
+            <span class="font-bold text-lg text-slate-800 tracking-wide">TERN TMS <span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold ml-1">MONITOR & TRACKING</span></span>
         </div>
         <div class="flex items-center gap-4">
             <a href="/index.html" class="text-slate-500 hover:text-primary font-medium text-xs flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-lg transition-colors border border-slate-200">
@@ -45,40 +33,38 @@
                 <div id="user-fullname" class="text-xs font-bold text-slate-700">Loading...</div>
                 <div id="user-role-badge" class="inline-block px-2 py-[1px] mt-0.5 text-[9px] font-bold rounded-full bg-blue-100 text-blue-700">USER</div>
             </div>
-            <button onclick="logout()" class="text-slate-400 hover:text-red-500 transition-colors p-1" title="ออกจากระบบ">
-                <i class="fa-solid fa-power-off text-lg"></i>
-            </button>
+            <button onclick="logout()" class="text-slate-400 hover:text-red-500 transition-colors p-1" title="ออกจากระบบ"><i class="fa-solid fa-power-off text-lg"></i></button>
         </div>
     </header>
 
-    <main class="flex-1 p-3.5 overflow-hidden flex flex-col relative gap-2.5">
+    <main class="flex-1 p-4 overflow-hidden flex flex-col relative gap-3">
         
-        <!-- 📊 KPI CARDS (พับเก็บได้) -->
-        <div id="kpi-cards-grid" class="grid grid-cols-2 md:grid-cols-5 gap-3 shrink-0 transition-all">
-            <div data-kpi="today" onclick="setKpiFilter('today')" class="glass-card p-3 rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:border-blue-400 hover:shadow-md transition-all">
-                <div class="text-[11px] font-bold text-slate-500 mb-1"><i class="fa-solid fa-calendar-day text-blue-500"></i> งานวิ่งวันนี้ (เที่ยว)</div>
+        <!-- 📊 KPI CARDS -->
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 shrink-0">
+            <div onclick="setKpiFilter('today')" class="glass-card p-3 rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:border-blue-400 hover:shadow-md transition-all">
+                <div class="text-[11px] font-bold text-slate-500 mb-1"><i class="fa-solid fa-calendar-day text-blue-500"></i> งานวิ่งวันนี้ (ตู้)</div>
                 <div class="text-2xl font-bold text-slate-800" id="kpi-today">0</div>
             </div>
-            <div data-kpi="waiting" onclick="setKpiFilter('waiting')" class="glass-card p-3 rounded-xl border border-amber-200 bg-amber-50/30 shadow-sm cursor-pointer hover:border-amber-400 hover:shadow-md transition-all">
-                <div class="text-[11px] font-bold text-amber-700 mb-1"><i class="fa-solid fa-clock text-amber-500"></i> รอจัดรถ (เที่ยว)</div>
+            <div onclick="setKpiFilter('waiting')" class="glass-card p-3 rounded-xl border border-amber-200 bg-amber-50/30 shadow-sm cursor-pointer hover:border-amber-400 hover:shadow-md transition-all">
+                <div class="text-[11px] font-bold text-amber-700 mb-1"><i class="fa-solid fa-clock text-amber-500"></i> รอจัดรถ (ตู้)</div>
                 <div class="text-2xl font-bold text-amber-600" id="kpi-waiting">0</div>
             </div>
-            <div data-kpi="progress" onclick="setKpiFilter('progress')" class="glass-card p-3 rounded-xl border border-blue-200 bg-blue-50/30 shadow-sm cursor-pointer hover:border-blue-400 hover:shadow-md transition-all">
-                <div class="text-[11px] font-bold text-blue-700 mb-1"><i class="fa-solid fa-truck-fast text-blue-500"></i> กำลังดำเนินการ (เที่ยว)</div>
+            <div onclick="setKpiFilter('progress')" class="glass-card p-3 rounded-xl border border-blue-200 bg-blue-50/30 shadow-sm cursor-pointer hover:border-blue-400 hover:shadow-md transition-all">
+                <div class="text-[11px] font-bold text-blue-700 mb-1"><i class="fa-solid fa-truck-fast text-blue-500"></i> กำลังดำเนินการ (ตู้)</div>
                 <div class="text-2xl font-bold text-blue-600" id="kpi-progress">0</div>
             </div>
-            <div data-kpi="urgent" onclick="setKpiFilter('urgent')" class="glass-card p-3 rounded-xl border border-red-200 bg-red-50/30 shadow-sm cursor-pointer hover:border-red-400 hover:shadow-md transition-all">
-                <div class="text-[11px] font-bold text-red-700 mb-1"><i class="fa-solid fa-triangle-exclamation text-red-500"></i> ค้าง/เลยกำหนด (เที่ยว)</div>
+            <div onclick="setKpiFilter('urgent')" class="glass-card p-3 rounded-xl border border-red-200 bg-red-50/30 shadow-sm cursor-pointer hover:border-red-400 hover:shadow-md transition-all">
+                <div class="text-[11px] font-bold text-red-700 mb-1"><i class="fa-solid fa-triangle-exclamation text-red-500"></i> ค้าง/เลยกำหนด (ตู้)</div>
                 <div class="text-2xl font-bold text-red-600" id="kpi-urgent">0</div>
             </div>
-            <div data-kpi="completed" onclick="setKpiFilter('completed')" class="glass-card p-3 rounded-xl border border-emerald-200 bg-emerald-50/30 shadow-sm cursor-pointer hover:border-emerald-400 hover:shadow-md transition-all">
-                <div class="text-[11px] font-bold text-emerald-700 mb-1"><i class="fa-solid fa-circle-check text-emerald-500"></i> เสร็จสิ้นแล้ว (เที่ยว)</div>
+            <div onclick="setKpiFilter('completed')" class="glass-card p-3 rounded-xl border border-emerald-200 bg-emerald-50/30 shadow-sm cursor-pointer hover:border-emerald-400 hover:shadow-md transition-all">
+                <div class="text-[11px] font-bold text-emerald-700 mb-1"><i class="fa-solid fa-circle-check text-emerald-500"></i> เสร็จสิ้นแล้ว (ตู้)</div>
                 <div class="text-2xl font-bold text-emerald-600" id="kpi-completed">0</div>
             </div>
         </div>
 
         <!-- 🔍 FILTER BAR -->
-        <div class="bg-white p-2.5 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-2 items-center shrink-0">
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-2.5 items-center shrink-0">
             <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-bold shrink-0">
                 <button type="button" id="btn-scope-active" onclick="setViewScope('active')" class="px-2.5 py-1 rounded-md bg-blue-600 text-white shadow-sm transition-all flex items-center gap-1">
                     <i class="fa-solid fa-fire text-amber-300"></i> วันนี้ + งานค้าง
@@ -106,22 +92,18 @@
             
             <div class="relative flex-1 min-w-[180px]">
                 <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2 text-slate-400 text-xs"></i>
-                <input type="search" readonly onfocus="this.readOnly = false" onblur="this.readOnly = true" autocomplete="off" id="filter-search" oninput="renderTable()" placeholder="ค้นหา Booking, Order, เลขตู้, ลาน/โรงงาน, ชื่องาน..." class="pl-7 pr-2 py-1.5 border border-slate-300 rounded-lg text-xs outline-none bg-white w-full shadow-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400">
+                <input type="search" readonly onfocus="this.readOnly = false" onblur="this.readOnly = true" autocomplete="off" id="filter-search" oninput="renderTable()" placeholder="ค้นหา Booking, Order, เลขตู้, ชื่องาน..." class="pl-7 pr-2 py-1.5 border border-slate-300 rounded-lg text-xs outline-none bg-white w-full shadow-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400">
             </div>
             
-            <button onclick="clearFilters()" class="text-slate-400 hover:text-red-500 px-1.5 transition-colors text-sm" title="ล้างตัวกรองทั้งหมด">
-                <i class="fa-solid fa-eraser"></i>
-            </button>
-
-            <!-- ปุ่มพับ/กางหัวสรุปตัวเลข -->
-            <button type="button" id="btn-toggle-kpi" onclick="toggleKpiSection()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-1.5 px-3 rounded-lg border border-slate-300 transition-colors text-xs flex items-center gap-1.5 shrink-0" title="พับ/กาง แผงสรุปตัวเลขด้านบนเพื่อเพิ่มพื้นที่ตาราง">
-                <i class="fa-solid fa-chevron-up" id="icon-toggle-kpi"></i>
-                <span id="text-toggle-kpi">พับหัวสรุป</span>
-            </button>
-
+            <button onclick="clearFilters()" class="text-slate-400 hover:text-red-500 px-2 transition-colors text-sm" title="ล้างตัวกรองทั้งหมด"><i class="fa-solid fa-eraser"></i></button>
             <button onclick="loadMonitorData()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-3.5 rounded-lg shadow-sm transition-colors text-xs flex items-center gap-1.5 shrink-0">
                 <i class="fa-solid fa-rotate"></i> รีเฟรช
             </button>
+        </div>
+
+        <!-- 🌟 แสดงสถานะการกรองปัจจุบัน -->
+        <div id="filter-status-text" class="text-[11px] font-bold text-blue-600 bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg hidden shrink-0 w-fit">
+            <i class="fa-solid fa-filter"></i> กำลังกรองข้อมูล...
         </div>
 
         <!-- 📋 DATA TABLE -->
@@ -130,109 +112,415 @@
                 <i class="fa-solid fa-circle-notch fa-spin text-4xl text-blue-600 mb-3"></i>
                 <p class="font-bold text-slate-600 text-sm">กำลังประมวลผลข้อมูล...</p>
             </div>
-
-            <!-- แถบสรุปยอดรวม + สถานะตัวกรอง + KPI ย่อเมื่อพับหัวสรุป -->
-            <div class="bg-slate-50 border-b border-slate-200 px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span class="font-bold text-slate-600"><i class="fa-solid fa-list-check text-blue-600 mr-1"></i>รายการที่แสดง:</span>
-                    <span class="bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full border border-blue-200">
-                        <span id="sum-bookings">0</span> Booking
-                    </span>
-                    <span class="bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded-full border border-indigo-200">
-                        <span id="sum-containers">0</span> ตู้ (<span id="sum-trips">0</span> เที่ยววิ่ง)
-                    </span>
-                    <span id="filter-status-text" class="text-[10px] font-bold text-blue-700 bg-white border border-blue-200 px-2 py-0.5 rounded-full hidden"></span>
-                </div>
-
-                <!-- แถบตัวเลขย่อ (แสดงอัตโนมัติเมื่อพับ KPI Cards ด้านบน) -->
-                <div id="kpi-mini-bar" class="hidden flex-wrap items-center gap-1.5 text-[10px]">
-                    <button type="button" data-kpi-mini="today" onclick="setKpiFilter('today')" class="px-2 py-0.5 rounded border border-slate-300 bg-white font-bold text-slate-700 hover:border-blue-400">
-                        วันนี้: <span id="kpi-mini-today">0</span>
-                    </button>
-                    <button type="button" data-kpi-mini="waiting" onclick="setKpiFilter('waiting')" class="px-2 py-0.5 rounded border border-amber-300 bg-amber-50 font-bold text-amber-700 hover:border-amber-500">
-                        รอจัดรถ: <span id="kpi-mini-waiting">0</span>
-                    </button>
-                    <button type="button" data-kpi-mini="progress" onclick="setKpiFilter('progress')" class="px-2 py-0.5 rounded border border-blue-300 bg-blue-50 font-bold text-blue-700 hover:border-blue-500">
-                        กำลังวิ่ง: <span id="kpi-mini-progress">0</span>
-                    </button>
-                    <button type="button" data-kpi-mini="urgent" onclick="setKpiFilter('urgent')" class="px-2 py-0.5 rounded border border-red-300 bg-red-50 font-bold text-red-700 hover:border-red-500">
-                        ค้าง/ด่วน: <span id="kpi-mini-urgent">0</span>
-                    </button>
-                    <button type="button" data-kpi-mini="completed" onclick="setKpiFilter('completed')" class="px-2 py-0.5 rounded border border-emerald-300 bg-emerald-50 font-bold text-emerald-700 hover:border-emerald-500">
-                        เสร็จ: <span id="kpi-mini-completed">0</span>
-                    </button>
-                </div>
-
-                <div class="flex items-center gap-2 ml-auto">
-                    <button type="button" onclick="toggleAllBookings()" id="btn-expand-all" class="text-[11px] font-bold text-slate-600 hover:text-blue-600 bg-white px-2.5 py-0.5 rounded-lg border border-slate-300 shadow-sm transition-colors">
-                        <i class="fa-solid fa-angles-down mr-1"></i>กางดูตู้ทั้งหมด
-                    </button>
-                </div>
-            </div>
-
             <div class="overflow-y-auto flex-1 p-0">
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-slate-800 text-white sticky top-0 z-10 shadow-sm">
                         <tr>
-                            <th class="py-2 px-2.5 text-[11px] font-bold uppercase w-11 text-center">ดูตู้</th>
-                            <th class="py-2 px-3 text-[11px] font-bold uppercase w-32">
-                                <div>Booking / Mode</div>
-                                <div class="mt-0.5">
-                                    <span id="th-bookings" class="bg-slate-700 text-blue-300 px-1.5 py-0.5 rounded text-[10px] font-bold inline-block">0 Booking</span>
-                                </div>
-                            </th>
-                            <th class="py-2 px-3 text-[11px] font-bold uppercase w-24">วันที่วิ่งงาน</th>
-                            <th class="py-2 px-3 text-[11px] font-bold uppercase w-44">ลูกค้า / ชื่องาน</th>
-                            <th class="py-2 px-3 text-[11px] font-bold text-center w-32 bg-slate-900/60">
-                                <div>จำนวนรวม</div>
-                                <div class="mt-0.5 flex flex-col items-center gap-0.5">
-                                    <span id="th-bk-cnt" class="bg-amber-500/20 text-amber-300 border border-amber-400/30 px-1.5 py-0.2 rounded text-[10px] font-bold whitespace-nowrap">0 บุค / 0 ตู้</span>
-                                    <span id="th-trips" class="text-[9px] text-slate-300 font-normal whitespace-nowrap">(0 เที่ยววิ่ง)</span>
-                                </div>
-                            </th>
-                            <th class="py-2 px-3 text-[11px] font-bold">
-                                <div>เส้นทาง (รับตู้ ➡️ บรรจุ ➡️ คืนตู้)</div>
-                                <div class="text-[9px] font-normal text-slate-300 mt-0.5">
-                                    ยอดแต่ละสถานีนับเมื่อกดเสร็จ · เที่ยวเดียวอาจเสร็จหลายสถานี
-                                </div>
-                            </th>
-                            <th class="py-2 px-2.5 text-[11px] font-bold text-center bg-blue-800 w-28">
-                                <div>PICK UP</div>
-                                <div class="text-[9px] font-normal text-blue-200">(รับตู้เสร็จ)</div>
-                                <span id="th-pickup" class="bg-blue-950/60 text-blue-200 px-1.5 py-0.2 rounded text-[10px] inline-block mt-0.5">0 เที่ยว</span>
-                            </th>
-                            <th class="py-2 px-2.5 text-[11px] font-bold text-center bg-amber-700 w-28">
-                                <div>🚚 DELIVERY</div>
-                                <div class="text-[9px] font-normal text-amber-100">(งานโรงงานเสร็จ)</div>
-                                <span id="th-delivery" class="bg-amber-950/60 text-amber-200 px-1.5 py-0.2 rounded text-[10px] inline-block mt-0.5">0 เที่ยว</span>
-                            </th>
-                            <th class="py-2 px-2.5 text-[11px] font-bold text-center bg-purple-800 w-28">
-                                <div>RETURN</div>
-                                <div class="text-[9px] font-normal text-purple-200">(ส่ง/คืนตู้เสร็จ)</div>
-                                <span id="th-return" class="bg-purple-950/60 text-purple-200 px-1.5 py-0.2 rounded text-[10px] inline-block mt-0.5">0 เที่ยว</span>
-                            </th>
-                            <th class="py-2 px-2.5 text-[11px] font-bold text-center bg-emerald-800 w-24">
-                                <div>ปิดงานแล้ว</div>
-                                <div class="text-[9px] font-normal text-emerald-200">(ครบขา)</div>
-                                <span id="th-completed" class="bg-emerald-950/60 text-emerald-200 px-1.5 py-0.2 rounded text-[10px] inline-block mt-0.5">0 เที่ยว</span>
-                            </th>
-                            <th class="py-2 px-3 text-[11px] font-bold uppercase w-48">⏰ กำหนดการถัดไป</th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-12 text-center">ดูตู้</th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-28">Booking / Mode</th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-24">วันที่วิ่งงาน</th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-48">ลูกค้า / ชื่องาน</th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold uppercase">เส้นทาง (ต้นทาง ➡️ ปลายทาง)</th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-44 text-center">สถานีงาน / เที่ยววิ่ง</th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-56">⏰ กำหนดการถัดไป (Next Deadline)</th>
                         </tr>
                     </thead>
                     <tbody id="monitor-tbody" class="divide-y divide-slate-200">
-                        <tr><td colspan="11" class="text-center py-10 text-slate-400 text-sm font-medium">กำลังโหลดข้อมูล...</td></tr>
+                        <tr><td colspan="7" class="text-center py-10 text-slate-400 text-sm font-medium">กำลังโหลดข้อมูล...</td></tr>
                     </tbody>
                 </table>
             </div>
         </div>
     </main>
 
-    <script src="/js/modules/booking/operation-status.js?v=20261130"></script>
-    <script src="/js/modules/booking/monitor-progress.js?v=20261202"></script>
-    <script src="/js/modules/booking/monitor-crew.js?v=20261123d"></script>
-    <script src="/js/modules/booking/monitor.js?v=20261202"></script>
+    <script>
+        let rawShipments = [];
+        let groupedBookings = [];
+        let activeKpi = null;
+        let currentScope = 'active'; 
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const date = new Date();
+            const yy = date.getFullYear();
+            const mm = String(date.getMonth() + 1).padStart(2, '0');
+            document.getElementById('filter-month').value = `${yy}-${mm}`;
+            loadMonitorData();
+        });
+
+        function setViewScope(scope) {
+            currentScope = scope;
+            const btnActive = document.getElementById('btn-scope-active');
+            const btnAll = document.getElementById('btn-scope-all');
+            
+            if (scope === 'active') {
+                btnActive.className = "px-2.5 py-1 rounded-md bg-blue-600 text-white shadow-sm transition-all flex items-center gap-1";
+                btnAll.className = "px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all";
+            } else {
+                btnAll.className = "px-2.5 py-1 rounded-md bg-blue-600 text-white shadow-sm transition-all";
+                btnActive.className = "px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1";
+            }
+            // เรียกโหลดข้อมูลใหม่เพื่อสลับการแสดงผล
+            loadMonitorData(); 
+        }
+
+        // ฟังก์ชันประเมินสถานะของตู้ (อิงตามการติ๊กขาต่างๆ ในหน้าจัดรถ)
+        function getOrderStage(o) {
+            const l1Done = (o.leg1_completed === true || o.leg1_completed === 'true');
+            const l2Done = (o.leg2_completed === true || o.leg2_completed === 'true');
+            const l3Done = (o.leg3_completed === true || o.leg3_completed === 'true');
+            const hasPlate = !!(o.leg1_plate || o.leg2_plate || o.leg3_plate);
+
+            // เงื่อนไขจบงาน: ติ๊กขา 3 แล้ว หรือ ติ๊กขา 2 แล้วแต่เป็นงานที่ไม่มีขา 3
+            const isCompleted = l3Done || (l2Done && !o.leg3_plate && o.mode !== 'IMPORT' && o.mode !== 'EXPORT' && o.mode !== 'TRANSFER'); 
+            
+            if (isCompleted || o.overall_status === 'ปิดงาน' || o.overall_status === 'คืนตู้แล้ว') {
+                return { key: 'completed', label: 'ปิดงาน', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+            }
+            if (!hasPlate && (!o.overall_status || o.overall_status === 'รอจัดรถ')) {
+                return { key: 'waiting', label: 'รอจัดรถ', badge: 'bg-slate-100 text-slate-600 border-slate-300' };
+            }
+            if (!l1Done) {
+                return { key: 'pickup', label: 'PICK UP (รับตู้)', badge: 'bg-blue-100 text-blue-700 border-blue-300 font-bold' };
+            } else if (!l2Done) {
+                return { key: 'delivery', label: 'DELIVERY (เข้าบรรจุ)', badge: 'bg-amber-100 text-amber-700 border-amber-300 font-bold' };
+            } else if (!l3Done) {
+                return { key: 'return', label: 'RETURN (คืนตู้)', badge: 'bg-purple-100 text-purple-700 border-purple-300 font-bold' };
+            }
+
+            return { key: 'completed', label: 'ปิดงาน', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+        }
+
+        async function loadMonitorData() {
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            const monthVal = document.getElementById('filter-month').value;
+            
+            if (!monthVal) {
+                document.getElementById('loading-overlay').classList.add('hidden');
+                return;
+            }
+            
+            const [year, month] = monthVal.split('-');
+            // 🌟 แก้ไข: ส่งปีและเดือนไปเสมอ เพื่อป้องกัน Error "กรุณาระบุปีและเดือน" จาก API
+            const apiUrl = `/api/shipments?year=${year}&month=${month}`;
+
+            try {
+                const res = await fetch(apiUrl);
+                const result = await res.json();
+                if (result.success) {
+                    rawShipments = result.data || [];
+                    processAndGroupData();
+                } else {
+                    alert('โหลดข้อมูลล้มเหลว: ' + result.message);
+                }
+            } catch (e) {
+                console.error(e);
+            } finally {
+                document.getElementById('loading-overlay').classList.add('hidden');
+            }
+        }
+
+        function processAndGroupData() {
+            const map = {};
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+            let kpi = { today: 0, waiting: 0, progress: 0, urgent: 0, completed: 0 };
+
+            rawShipments.forEach(s => {
+                const stage = getOrderStage(s);
+                const runDateStr = s.run_date ? String(s.run_date).split('T')[0] : '';
+                const isTodayJob = (runDateStr === todayStr);
+
+                // 🌟 หาก Scope เป็น Active ให้ตัดตู้ที่ "ปิดงานแล้ว" ออก (ยกเว้นงานของวันนี้)
+                if (currentScope === 'active' && stage.key === 'completed' && !isTodayJob) {
+                    return; 
+                }
+
+                if (!map[s.booking_no]) {
+                    map[s.booking_no] = {
+                        booking_no: s.booking_no, mode: s.mode, run_date: s.run_date,
+                        customer_name: s.customer_name, job_name: s.job_name,
+                        origin: s.origin, destination: s.destination,
+                        container_count: 0,
+                        orders: [],
+                        stageCount: { pickup: 0, delivery: 0, return: 0, waiting: 0, completed: 0 },
+                        nextDeadline: null
+                    };
+                }
+                
+                map[s.booking_no].orders.push(s);
+                map[s.booking_no].container_count++;
+                map[s.booking_no].stageCount[stage.key]++;
+
+                // การนับ KPI นับเป็น "จำนวนตู้" ทุกอัน
+                if (isTodayJob) kpi.today++;
+                if (stage.key === 'waiting') kpi.waiting++;
+                else if (stage.key === 'completed') kpi.completed++;
+                else kpi.progress++; 
+
+                // เช็คเวลาด่วนรายตู้ (VGM Cutoff ใกล้เข้ามาใน 24 ชม.)
+                const isUrgent = s.vgm_cutoff && (new Date(s.vgm_cutoff) - new Date() <= 24 * 60 * 60 * 1000);
+                if (isUrgent && stage.key !== 'completed') kpi.urgent++;
+            });
+
+            groupedBookings = Object.values(map);
+
+            groupedBookings.forEach(bk => {
+                bk.nextDeadline = calculateNextDeadline(bk);
+            });
+
+            document.getElementById('kpi-today').innerText = kpi.today;
+            document.getElementById('kpi-waiting').innerText = kpi.waiting;
+            document.getElementById('kpi-progress').innerText = kpi.progress;
+            document.getElementById('kpi-urgent').innerText = kpi.urgent;
+            document.getElementById('kpi-completed').innerText = kpi.completed;
+
+            groupedBookings.sort((a, b) => {
+                if (a.nextDeadline.isOverdue !== b.nextDeadline.isOverdue) return a.nextDeadline.isOverdue ? -1 : 1;
+                if (a.nextDeadline.isNear !== b.nextDeadline.isNear) return a.nextDeadline.isNear ? -1 : 1;
+                const dateA = new Date(a.run_date || 0);
+                const dateB = new Date(b.run_date || 0);
+                return dateA - dateB; 
+            });
+
+            renderTable();
+        }
+
+        function calculateNextDeadline(bk) {
+            const now = new Date();
+            const deadlines = [];
+            const add = (name, val) => {
+                if(val && String(val).trim() !== '' && String(val).trim() !== 'null') {
+                    deadlines.push({ name, time: new Date(val) });
+                }
+            };
+
+            const ord = bk.orders[0];
+            if (bk.mode === 'EXPORT') {
+                add('Load', ord.load_date);
+                add('VGM Cutoff', ord.vgm_cutoff);
+                add('Cutoff', ord.cutoff_time);
+            } else if (bk.mode === 'IMPORT') {
+                add('Unload', ord.unload_date);
+                add('Demurrage', ord.demurrage);
+                add('Return', ord.return_date);
+            } else {
+                add('Load', ord.load_date);
+                add('Unload', ord.unload_date);
+            }
+
+            if (deadlines.length === 0) return { text: '<span class="text-slate-400">- ไม่มีระบุ -</span>', isOverdue: false, isNear: false };
+
+            deadlines.sort((a, b) => a.time - b.time);
+            let next = deadlines.find(d => d.time > now);
+            
+            if (!next) {
+                const last = deadlines[deadlines.length - 1];
+                const timeStr = last.time.toLocaleString('th-TH', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+                return { text: `<i class="fa-solid fa-triangle-exclamation text-red-500 mr-1"></i><span class="text-red-600 font-bold">เลยกำหนด: ${last.name}</span><br><span class="text-[10px] text-red-500">${timeStr}</span>`, isOverdue: true, isNear: false };
+            }
+
+            const diffHours = (next.time - now) / (1000 * 60 * 60);
+            const isNear = diffHours <= 24;
+            const timeStr = next.time.toLocaleString('th-TH', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+            
+            if (isNear) {
+                return { text: `<i class="fa-regular fa-clock text-amber-500 mr-1"></i><span class="text-amber-700 font-bold">ใกล้ถึง: ${next.name}</span><br><span class="text-[10px] text-amber-600">${timeStr}</span>`, isOverdue: false, isNear: true };
+            } else {
+                return { text: `<i class="fa-regular fa-clock text-slate-400 mr-1"></i><span class="text-slate-700">${next.name}</span><br><span class="text-[10px] text-slate-500">${timeStr}</span>`, isOverdue: false, isNear: false };
+            }
+        }
+
+        function setKpiFilter(type) {
+            activeKpi = activeKpi === type ? null : type;
+            document.querySelectorAll('.glass-card').forEach(el => el.classList.remove('ring-2', 'ring-offset-2', 'ring-blue-500'));
+            if(activeKpi) event.currentTarget.classList.add('ring-2', 'ring-offset-2', 'ring-blue-500');
+            renderTable();
+        }
+
+        function clearFilters() {
+            document.getElementById('filter-run-date').value = '';
+            document.getElementById('filter-mode').value = '';
+            document.getElementById('filter-customer').value = '';
+            document.getElementById('filter-search').value = '';
+            activeKpi = null;
+            document.querySelectorAll('.glass-card').forEach(el => el.classList.remove('ring-2', 'ring-offset-2', 'ring-blue-500'));
+            
+            if (currentScope !== 'active') setViewScope('active');
+            else renderTable();
+        }
+
+        function updateFilterStatus() {
+            const statusDiv = document.getElementById('filter-status-text');
+            let txts = [];
+            if (currentScope === 'active') txts.push('ดูเฉพาะงานวันนี้และงานค้าง');
+            if (activeKpi) {
+                const labels = { today: 'งานวิ่งวันนี้', waiting: 'รอจัดรถ', progress: 'กำลังดำเนินการ', urgent: 'ค้าง/เลยกำหนด', completed: 'เสร็จสิ้นแล้ว' };
+                txts.push(`ไพ่: ${labels[activeKpi]}`);
+            }
+            if (document.getElementById('filter-run-date').value) txts.push('กรองวันที่วิ่ง');
+            
+            if (txts.length > 0) {
+                statusDiv.innerHTML = `<i class="fa-solid fa-filter"></i> กำลังกรอง: ${txts.join(' | ')}`;
+                statusDiv.classList.remove('hidden');
+            } else {
+                statusDiv.classList.add('hidden');
+            }
+        }
+
+        function renderTable() {
+            updateFilterStatus();
+            const fDate = document.getElementById('filter-run-date').value;
+            const fMode = document.getElementById('filter-mode').value;
+            const fCust = document.getElementById('filter-customer').value.toLowerCase();
+            const fSearch = document.getElementById('filter-search').value.toLowerCase();
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+            let html = '';
+            const tbody = document.getElementById('monitor-tbody');
+            let countShow = 0;
+
+            const firstDayOfMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+
+            groupedBookings.forEach(bk => {
+                const runDateStr = bk.run_date ? String(bk.run_date).split('T')[0] : '';
+                const isCompletedAll = (bk.stageCount.completed === bk.container_count);
+
+                if (fDate && runDateStr !== fDate) return;
+                if (fMode && bk.mode !== fMode) return;
+                if (fCust && (!bk.customer_name || !bk.customer_name.toLowerCase().includes(fCust))) return;
+                
+                if (activeKpi === 'today' && runDateStr !== todayStr) return;
+                if (activeKpi === 'waiting' && bk.stageCount.waiting === 0) return;
+                if (activeKpi === 'progress' && (bk.stageCount.pickup + bk.stageCount.delivery + bk.stageCount.return) === 0) return;
+                if (activeKpi === 'urgent' && !bk.nextDeadline.isOverdue && !bk.nextDeadline.isNear) return;
+                if (activeKpi === 'completed' && !isCompletedAll) return;
+
+                if (fSearch) {
+                    const matchBk = bk.booking_no.toLowerCase().includes(fSearch);
+                    const matchJob = (bk.job_name || '').toLowerCase().includes(fSearch);
+                    const matchOrder = bk.orders.some(o => 
+                        (o.order_id || '').toLowerCase().includes(fSearch) || 
+                        (o.container_1_no || '').toLowerCase().includes(fSearch) ||
+                        (o.leg1_plate || '').toLowerCase().includes(fSearch)
+                    );
+                    if (!matchBk && !matchJob && !matchOrder) return;
+                }
+
+                countShow++;
+
+                const dateDisplay = runDateStr ? runDateStr.split('-').reverse().join('/') : '-';
+                const isTodayJob = (runDateStr === todayStr);
+                const isOldPending = (!isCompletedAll && runDateStr < firstDayOfMonth && runDateStr !== '');
+                
+                const modeColor = bk.mode === 'EXPORT' ? 'bg-amber-100 text-amber-800' : (bk.mode === 'IMPORT' ? 'bg-blue-100 text-blue-800' : 'bg-orange-100 text-orange-800');
+                
+                let stageBadges = `<div class="flex flex-col gap-1 text-[10px]">`;
+                if (bk.stageCount.pickup > 0) stageBadges += `<span class="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-semibold"><i class="fa-solid fa-truck-pickup text-[9px] mr-1"></i>PICK UP: <b>${bk.stageCount.pickup}</b> ตู้</span>`;
+                if (bk.stageCount.delivery > 0) stageBadges += `<span class="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded border border-amber-200 font-semibold"><i class="fa-solid fa-truck-ramp-box text-[9px] mr-1"></i>DELIVERY: <b>${bk.stageCount.delivery}</b> ตู้</span>`;
+                if (bk.stageCount.return > 0) stageBadges += `<span class="bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded border border-purple-200 font-semibold"><i class="fa-solid fa-anchor text-[9px] mr-1"></i>RETURN: <b>${bk.stageCount.return}</b> ตู้</span>`;
+                if (bk.stageCount.waiting > 0) stageBadges += `<span class="bg-slate-50 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200"><i class="fa-solid fa-clock text-[9px] mr-1"></i>รอจัดรถ: <b>${bk.stageCount.waiting}</b> ตู้</span>`;
+                if (isCompletedAll) {
+                    stageBadges = `<span class="bg-emerald-50 text-emerald-700 px-2 py-1 rounded border border-emerald-200 font-bold text-[11px] inline-block"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i>ปิดงานครบ (${bk.container_count} ตู้)</span>`;
+                } else if (bk.stageCount.completed > 0) {
+                    stageBadges += `<span class="bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200"><i class="fa-solid fa-check text-[9px] mr-1"></i>ปิดงานแล้ว: <b>${bk.stageCount.completed}</b> ตู้</span>`;
+                }
+                stageBadges += `</div>`;
+
+                html += `
+                    <tr class="hover:bg-slate-50 transition-colors border-b border-slate-200 ${isTodayJob ? 'bg-blue-50/20' : 'bg-white'}">
+                        <td class="py-2 px-3 text-center">
+                            <button onclick="toggleChild('child-${bk.booking_no}', this)" class="bg-slate-100 hover:bg-slate-200 text-slate-600 w-7 h-7 rounded-full transition-colors focus:outline-none shadow-sm"><i class="fa-solid fa-chevron-down"></i></button>
+                        </td>
+                        <td class="py-2 px-3">
+                            <div class="font-bold text-slate-800 text-xs">${bk.booking_no}</div>
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${modeColor} mt-1 inline-block">${bk.mode}</span>
+                        </td>
+                        <td class="py-2 px-3 text-[11px] font-semibold text-slate-600">
+                            ${dateDisplay}
+                            ${isTodayJob ? '<br><span class="text-[9px] font-bold bg-blue-100 text-blue-700 px-1.5 py-0.2 rounded inline-block mt-1">วันนี้</span>' : ''}
+                            ${isOldPending ? '<br><span class="text-[9px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.2 rounded border border-rose-200 inline-block mt-1"><i class="fa-solid fa-triangle-exclamation"></i> ค้างข้ามเดือน</span>' : ''}
+                        </td>
+                        <td class="py-2 px-3">
+                            <div class="font-bold text-slate-800 text-[11px] truncate w-44" title="${bk.customer_name || '-'}">${bk.customer_name || '-'}</div>
+                            <div class="text-[10px] text-slate-500 truncate w-44">${bk.job_name || '-'}</div>
+                        </td>
+                        <td class="py-2 px-3 text-[10px]">
+                            <div class="flex items-center gap-1.5">
+                                <span class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200 truncate max-w-[90px] inline-block" title="${bk.origin}">${bk.origin || '?'}</span>
+                                <i class="fa-solid fa-arrow-right text-slate-300 text-[9px]"></i>
+                                <span class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200 truncate max-w-[90px] inline-block" title="${bk.destination}">${bk.destination || '?'}</span>
+                            </div>
+                        </td>
+                        <td class="py-2 px-3 text-center">${stageBadges}</td>
+                        <td class="py-2 px-3 leading-tight">${bk.nextDeadline.text}</td>
+                    </tr>
+                `;
+
+                // Sub-Table
+                html += `<tr id="child-${bk.booking_no}" class="hidden sub-table-row bg-slate-50/80"><td colspan="7" class="p-4 border-b border-slate-200">`;
+                html += `<div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+                            <table class="w-full text-left">
+                                <thead class="bg-slate-200/50">
+                                    <tr>
+                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">Order ID</th>
+                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">ตู้ / ซีล</th>
+                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">ทะเบียนรถ</th>
+                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">พนักงานขับรถ</th>
+                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">สถานีปัจจุบัน (Current Stage)</th>
+                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b text-center">จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">`;
+                
+                bk.orders.forEach(o => {
+                    const stage = getOrderStage(o);
+                    
+                    html += `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-2 px-3 font-mono text-[10px] text-slate-500">${o.order_id}</td>
+                            <td class="py-2 px-3 text-[11px] font-bold text-slate-700">${o.container_1_no ? `<a class="text-blue-700 underline" href="/booking-list.html?select=${encodeURIComponent(bk.booking_no)}&amp;month=${encodeURIComponent(String(bk.run_date || "").slice(0, 7))}">${o.container_1_no}</a>` : '<span class="text-slate-300">-</span>'} <br><span class="text-[9px] text-slate-400 font-normal">ซีล: ${o.seal_no || '-'}</span></td>
+                            <td class="py-2 px-3 text-[11px] font-bold text-blue-800">${o.leg1_plate || '<span class="text-slate-300">-</span>'}</td>
+                            <td class="py-2 px-3 text-[11px] text-slate-600">${o.leg1_driver || '<span class="text-slate-300">-</span>'}</td>
+                            <td class="py-2 px-3"><span class="px-2.5 py-1 rounded border text-[10px] ${stage.badge}">${stage.label}</span></td>
+                            <td class="py-2 px-3 text-center">
+                                <a href="/booking-manage.html?select=${encodeURIComponent(bk.booking_no)}&amp;month=${encodeURIComponent(String(bk.run_date || "").slice(0, 7))}" class="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white px-2 py-1 rounded text-[10px] font-bold transition-colors border border-blue-200 inline-block shadow-sm">
+                                    <i class="fa-solid fa-truck-arrow-right"></i> จัดรถ
+                                </a>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += `       </tbody>
+                            </table>
+                        </div></td></tr>`;
+            });
+
+            if(countShow === 0) {
+                html = `<tr><td colspan="7" class="text-center py-10 text-slate-500 font-medium"><i class="fa-solid fa-box-open text-3xl mb-3 block text-slate-300"></i>ไม่มีงานวิ่งของวันนี้ หรือไม่มีงานค้างในระบบ</td></tr>`;
+            }
+
+            tbody.innerHTML = html;
+        }
+
+        function toggleChild(id, btn) {
+            const el = document.getElementById(id);
+            const icon = btn.querySelector('i');
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                icon.classList.replace('fa-chevron-down', 'fa-chevron-up');
+                btn.classList.add('bg-blue-100', 'text-blue-600');
+            } else {
+                el.classList.add('hidden');
+                icon.classList.replace('fa-chevron-up', 'fa-chevron-down');
+                btn.classList.remove('bg-blue-100', 'text-blue-600');
+            }
+        }
+    </script>
     
-    <script src="/js/auth.js?v=20261123d"></script>
-    <script src="/js/password.js?v=20261123d"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/password.js"></script>
 </body>
 </html>

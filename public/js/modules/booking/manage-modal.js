@@ -1,43 +1,31 @@
-let currentDispatchOrder = null;
-let dispatchModalBaseline = {};
+let currentDispatchOrder = null; // 🌟 เก็บ Object ของ Order แทนการจำ Index แถว
 
-const dispatchContainerFields = [['container', 'เบอร์ตู้']];
+const dispatchContainerFields = [
+    ['container', 'เบอร์ตู้'], ['seal', 'SEAL'], ['tare', 'TARE'],
+    ['max_gross', 'MAX GROSS'], ['pop', 'POP']
+];
 const dispatchContainerKey = (field, position) => field + '_' + position +
     (['container', 'seal', 'pop'].includes(field) ? '_no' : '');
 
 function addDispatchContainer(position) {
     const card = document.createElement('fieldset');
     card.dataset.position = position;
-    card.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2 border border-blue-200 bg-white rounded-lg p-2.5';
+    card.className = 'grid grid-cols-2 sm:grid-cols-5 gap-2 border rounded-lg p-3';
     const legend = document.createElement('legend');
-    legend.className = 'text-[11px] font-bold text-blue-800 px-1.5';
     legend.textContent = 'ตู้ ' + position;
     card.append(legend);
-
-    if (position === 2) {
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'text-[10px] font-bold text-rose-600 hover:underline justify-self-end col-span-full';
-        remove.textContent = '✖ นำตู้ 2 ออก';
-        remove.onclick = () => {
-            if (!confirm('ล้างข้อมูลตู้ 2 ของเที่ยวนี้เมื่อบันทึก?')) return;
-            for (const element of card.querySelectorAll('input')) element.value = '';
-            card.hidden = true;
-            document.getElementById('dispatch-add-container').hidden = false;
-            document.getElementById('dispatch-add-container').textContent = '＋ เพิ่มตู้ 2';
-        };
-        card.append(remove);
-    }
-
     for (const [field, caption] of dispatchContainerFields) {
         const label = document.createElement('label');
-        label.className = 'text-[11px] font-semibold text-slate-600';
+        label.className = 'text-xs font-semibold';
         label.textContent = caption;
         const input = document.createElement('input');
         const key = dispatchContainerKey(field, position);
         input.name = key;
         input.value = currentDispatchOrder[key] ?? '';
-        input.className = 'block w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold text-slate-800 mt-0.5';
+        input.className = 'block w-full border rounded px-2 py-1';
+        if (field === 'tare' || field === 'max_gross') {
+            input.type = 'number'; input.step = 'any'; input.min = '0';
+        }
         label.append(input);
         card.append(label);
     }
@@ -45,36 +33,12 @@ function addDispatchContainer(position) {
 }
 
 window.addDispatchSecondContainer = function() {
-    const existing = document.querySelector('#dispatch-containers [data-position="2"]');
-    if (existing && !existing.hidden) {
-        existing.hidden = true;
-        document.getElementById('dispatch-add-container').textContent = '▸ ดูตู้ 2';
-        return;
-    }
-    if (existing) existing.hidden = false;
-    else addDispatchContainer(2);
-    document.getElementById('dispatch-add-container').hidden = false;
-    document.getElementById('dispatch-add-container').textContent = '▾ พับตู้ 2';
-    const second = document.querySelector('#dispatch-containers [data-position="2"]');
-    second.scrollIntoView({block:'nearest'});
-    second.querySelector('input')?.focus({preventScroll:true});
+    if (document.querySelector('#dispatch-containers [data-position="2"]')) return;
+    addDispatchContainer(2);
+    document.getElementById('dispatch-add-container').hidden = true;
 };
 
-window.handleModalTruckChange = function(legNum) {
-    const plate = document.getElementById(`modal-leg${legNum}-plate`)?.value;
-    if (plate && fleetAssignments[plate]) {
-        fillFleetOptions(document.getElementById(`modal-leg${legNum}-driver`), globalDriverList, fleetAssignments[plate], '-- เลือกคนขับ --');
-    }
-};
-
-window.handleModalDriverChange = function(legNum) {
-    const driver = document.getElementById(`modal-leg${legNum}-driver`)?.value;
-    if (driver && driverAssignments[driver]) {
-        fillFleetOptions(document.getElementById(`modal-leg${legNum}-plate`), globalTruckList, driverAssignments[driver], '-- เลือกรถ --');
-    }
-};
-
-window.openDispatchModal = async function(rowVisualIndex) {
+window.openDispatchModal = function(rowVisualIndex) {
     if (!hotGridInstance) return;
     if (editedRowIndices.size) {
         alert('กรุณาบันทึกข้อมูลในตารางก่อนเปิดหน้าจัดรถ');
@@ -85,16 +49,13 @@ window.openDispatchModal = async function(rowVisualIndex) {
     const rData = hotGridInstance.getSourceDataAtRow(physicalRow);
     if (!rData) return;
 
-    currentDispatchOrder = rData;
+    currentDispatchOrder = rData; // จำ Order ปัจจุบันไว้
     document.getElementById('dispatch-copy-source').textContent = '';
     document.getElementById('dispatch-containers').replaceChildren();
     document.getElementById('dispatch-add-container').hidden = false;
-    document.getElementById('dispatch-add-container').textContent = '＋ เพิ่มตู้ 2';
     addDispatchContainer(1);
-    if (workspaceHasSecondContainer(rData)) {
-        addDispatchContainer(2);
-        document.querySelector('#dispatch-containers [data-position="2"]').hidden = true;
-        document.getElementById('dispatch-add-container').textContent = '▸ ดูตู้ 2';
+    if (dispatchContainerFields.some(([field]) => rData[dispatchContainerKey(field, 2)] != null && rData[dispatchContainerKey(field, 2)] !== '')) {
+        addDispatchSecondContainer();
     }
 
     const orderId = rData.order_id || 'Order';
@@ -102,20 +63,32 @@ window.openDispatchModal = async function(rowVisualIndex) {
     const customer = rData.customer_name || 'ไม่ระบุลูกค้า';
     document.getElementById('modal-row-display').innerText = `${orderId} (${bookingNo} - ${customer})`;
 
+    // โหลดรายชื่อรถและคนขับ
     ['leg1', 'leg2', 'leg3'].forEach(leg => {
-        fillFleetOptions(document.getElementById(`modal-${leg}-plate`), globalTruckList, rData[leg+'_plate'], '-- เลือกรถ --');
-        fillFleetOptions(document.getElementById(`modal-${leg}-driver`), globalDriverList, rData[leg+'_driver'], '-- เลือกคนขับ --');
+        const plateSel = document.getElementById(`modal-${leg}-plate`);
+        const driverSel = document.getElementById(`modal-${leg}-driver`);
+        
+        plateSel.innerHTML = '<option value="">-- เลือกรถ --</option>';
+        globalTruckList.forEach(t => { plateSel.innerHTML += `<option value="${t}">${t}</option>`; });
+        
+        driverSel.innerHTML = '<option value="">-- เลือกคนขับ --</option>';
+        globalDriverList.forEach(d => { driverSel.innerHTML += `<option value="${d}">${d}</option>`; });
     });
 
     const parentRow = rawShipmentList.find(r => r.booking_no === bookingNo && r.order_id && !String(r.order_id).includes('ORD-ADD'));
+    
+    // 🌟 โหลดเวลาจาก Order ตัวเองก่อน ถ้าไม่มีค่อยไปดึงจากหัว Booking (Plan Time) 🌟
     const planCy = rData.leg1_appointment || rData.cy_date;
     const planVgm = rData.order_vgm_cutoff || rData.vgm_cutoff;
-    const planLoad = rData.leg2_appointment || (rData.mode === 'IMPORT' ? rData.unload_date : rData.load_date);
+    const planLoad = rData.leg2_appointment || rData.load_date;
+    const planReturn = rData.leg3_appointment || rData.return_date;
     const planCutoff = rData.order_return_cutoff || rData.cutoff_time;
 
-    document.getElementById('ref-vgm-time').innerText = formatDateTimeForModal(parentRow?.vgm_cutoff || rData.vgm_cutoff) || '-';
-    document.getElementById('ref-cutoff-time').innerText = formatDateTimeForModal(parentRow?.cutoff_time || rData.cutoff_time) || '-';
+    // แสดงแจ้งเตือนเวลาอ้างอิงบนหัว Modal
+    document.getElementById('ref-vgm-time').innerText = formatDateTimeForModal(parentRow?.vgm_cutoff) || '-';
+    document.getElementById('ref-cutoff-time').innerText = formatDateTimeForModal(parentRow?.cutoff_time) || '-';
 
+    // ถมข้อมูลลงฟอร์ม
     document.getElementById('modal-leg1-plate').value = rData.leg1_plate || '';
     document.getElementById('modal-leg1-driver').value = rData.leg1_driver || '';
     document.getElementById('modal-leg1-time').value = convertToDatetimeLocal(planCy); 
@@ -125,29 +98,30 @@ window.openDispatchModal = async function(rowVisualIndex) {
     document.getElementById('modal-leg2-plate').value = rData.leg2_plate || '';
     document.getElementById('modal-leg2-driver').value = rData.leg2_driver || '';
     document.getElementById('modal-leg2-time').value = convertToDatetimeLocal(planLoad); 
-    document.getElementById('modal-leg2-actual').value = convertToDatetimeLocal(rData.actual_load_date);
+    document.getElementById('modal-leg2-actual').value = convertToDatetimeLocal(rData.actual_load_date); // เวลาจริง
 
     document.getElementById('modal-leg3-plate').value = rData.leg3_plate || '';
     document.getElementById('modal-leg3-driver').value = rData.leg3_driver || '';
-    document.getElementById('modal-leg3-actual').value = convertToDatetimeLocal(rData.actual_return_date);
+    document.getElementById('modal-leg3-time').value = convertToDatetimeLocal(planReturn); 
+    document.getElementById('modal-leg3-actual').value = convertToDatetimeLocal(rData.actual_return_date); // เวลาจริง
     document.getElementById('modal-leg3-cutoff').value = convertToDatetimeLocal(planCutoff); 
 
+    // ดึงโหมดงานเพื่อจัดการ UI
     currentJobMode = rData.mode ? String(rData.mode).trim().toUpperCase() : 'EXPORT';
     const jobType = rData.job_type ? String(rData.job_type).trim().toUpperCase() : '';
+    
+    // ตั้งค่าเริ่มต้น UI
+    document.getElementById('endpoint-leg1').classList.add('hidden');
+    document.getElementById('endpoint-leg2').classList.add('hidden');
+    document.getElementById('endpoint-leg3').classList.add('hidden');
+    document.getElementById('overlay-leg3').classList.add('hidden');
     document.getElementById('is-drop-only').checked = (rData.is_drop_only === true || rData.is_drop_only === 'true');
 
     renderDispatchEndpoint(currentJobMode, jobType);
-
-    // โหลดการ์ดลานแวะทั้งฝั่ง PICK UP และ DELIVERY
-    if (typeof loadStopsIntoDispatchModal === 'function') {
-        await loadStopsIntoDispatchModal(rData);
-    }
-
     const modal = document.getElementById('dispatch-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     checkVGMAlert();
-    dispatchModalBaseline = readDispatchModalFields();
 };
 
 function renderDispatchEndpoint(mode, jobType) {
@@ -156,21 +130,23 @@ function renderDispatchEndpoint(mode, jobType) {
     }
     const badge = document.getElementById('endpoint-badge');
     
+    // ลอจิกอ่านใจจุดปิดจ๊อบ
     if (document.getElementById('is-drop-only').checked) {
         badge.innerHTML = `<i class="fa-solid fa-anchor"></i> <span>ฝากลาน (Drop Only)</span>`;
-        badge.className = "bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-lg text-xs shadow-md flex items-center gap-2 border border-amber-300";
+        badge.className = "bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-lg text-sm shadow-md flex items-center gap-2 border border-amber-300";
         document.getElementById('endpoint-leg1').classList.remove('hidden');
         document.getElementById('overlay-leg3').classList.remove('hidden'); 
     } else if (mode === 'TRANSFER' || jobType === 'DOMESTIC') {
         badge.innerHTML = `<i class="fa-solid fa-industry"></i> <span>ส่งมอบ (DELIVERY)</span>`;
-        badge.className = "bg-orange-100 text-orange-800 font-bold px-3 py-1 rounded-lg text-xs shadow-md flex items-center gap-2 border border-orange-300";
+        badge.className = "bg-orange-100 text-orange-800 font-bold px-3 py-1 rounded-lg text-sm shadow-md flex items-center gap-2 border border-orange-300";
         document.getElementById('endpoint-leg2').classList.remove('hidden');
         document.getElementById('overlay-leg3').classList.remove('hidden'); 
     } else {
         badge.innerHTML = `<i class="fa-solid fa-ship"></i> <span>คืนตู้ (RETURN)</span>`;
-        badge.className = "bg-purple-100 text-purple-800 font-bold px-3 py-1 rounded-lg text-xs shadow-md flex items-center gap-2 border border-purple-300";
+        badge.className = "bg-purple-100 text-purple-800 font-bold px-3 py-1 rounded-lg text-sm shadow-md flex items-center gap-2 border border-purple-300";
         document.getElementById('endpoint-leg3').classList.remove('hidden');
     }
+
 }
 
 window.toggleDropOnlyMode = function() {
@@ -182,6 +158,7 @@ window.stampCurrentTime = function(inputId) {
     document.getElementById(inputId).value = parts.replace(' ', 'T');
 };
 
+// 🌟 ระบบแจ้งเตือนเวลา VGM 🌟
 function checkVGMAlert() {
     const vgmInput = document.getElementById('modal-leg1-vgm');
     const message = document.getElementById('vgm-alert-msg');
@@ -193,30 +170,46 @@ function checkVGMAlert() {
     const now = new Date();
     const diffHours = (vgmTime - now) / (1000 * 60 * 60);
     if (diffHours <= 3) {
-        message.textContent = (diffHours <= 0 ? 'เลย VGM ' : 'เหลือ ') + workspaceDuration(Math.ceil(Math.abs(diffHours) * 60));
+        message.textContent = diffHours <= 0 ? 'เลย VGM Cutoff' : diffHours <= 2 ? 'เหลือไม่เกิน 2 ชม.' : 'เหลือไม่เกิน 3 ชม.';
         message.classList.remove('hidden');
     }
-    if (diffHours < 0) vgmInput.classList.add('bg-rose-100', 'text-rose-700', 'ring-2', 'ring-rose-500', 'vgm-text-blink');
-    else if (diffHours <= 2) vgmInput.classList.add('bg-red-100', 'text-red-700', 'vgm-text-blink', 'ring-2', 'ring-red-500');
-    else if (diffHours <= 3) vgmInput.classList.add('bg-yellow-100', 'text-yellow-700', 'ring-2', 'ring-yellow-500');
+    
+    if (diffHours < 0) {
+        vgmInput.classList.add('bg-rose-100', 'text-rose-700', 'ring-2', 'ring-rose-500');
+        // เพิ่มข้อความ "เลยเวลา VGM แล้ว" (คุณสามารถเพิ่ม label ข้างๆ input ได้)
+    } else if (diffHours <= 2) {
+        vgmInput.classList.add('bg-red-100', 'text-red-700', 'vgm-text-blink', 'ring-2', 'ring-red-500');
+    } else if (diffHours <= 3) {
+        vgmInput.classList.add('bg-yellow-100', 'text-yellow-700', 'ring-2', 'ring-yellow-500');
+    } else {
+        vgmInput.classList.remove('bg-rose-100', 'text-rose-700', 'bg-red-100', 'text-red-700', 'vgm-text-blink', 'bg-yellow-100', 'text-yellow-700', 'ring-2', 'ring-red-500', 'ring-yellow-500');
+    }
 }
 
-window.copyTruck = async function(fromLegStr, toLegNum) {
-    try {
-        const order = currentDispatchOrder;
-        const formOrder = { ...order };
-        for (const leg of [1,2,3]) for (const field of ['plate','driver']) formOrder[`leg${leg}_${field}`] = document.getElementById(`modal-leg${leg}-${field}`).value;
-        const source = await workspacePreviousCrew(formOrder, toLegNum);
-        if (currentDispatchOrder !== order) return;
-        if (!source.plate && !source.driver) return alert('ขาก่อนหน้าหรือลานแวะยังไม่มีรถและคนขับ');
-        fillFleetOptions(document.getElementById(`modal-leg${toLegNum}-plate`), globalTruckList, source.plate, '-- เลือกรถ --');
-        fillFleetOptions(document.getElementById(`modal-leg${toLegNum}-driver`), globalDriverList, source.driver, '-- เลือกคนขับ --');
-        document.getElementById('dispatch-copy-source').textContent = '✓ ดึงรถจาก ' + source.label + ' แล้ว · กรุณากดบันทึก';
-    } catch (error) { alert(error.message); }
+// 🌟 ก๊อปปี้รถ (ระบุให้ชัดเจนว่าดึงจากขารับตู้ หรือ ฝากลาน) 🌟
+window.copyTruck = function(fromLegStr, toLegNum) {
+    // fromLegStr สามารถรับเป็น 'leg1' (รับตู้) หรือ 'drop1' (ฝากลาน) ได้
+    // แต่เพื่อความง่ายในเวอร์ชันนี้ สมมติว่าดึงจาก leg ตรงๆ ไปก่อน เดี๋ยวค่อยไปปรับหน้า HTML ใส่ปุ่มดึง Drop
+    const drop = 'drop' + (toLegNum - 1);
+    const useDrop = currentDispatchOrder?.[drop + '_completed'] === true &&
+        (currentDispatchOrder[drop + '_plate'] || currentDispatchOrder[drop + '_driver']);
+    const plate = useDrop ? currentDispatchOrder[drop + '_plate'] : document.getElementById(`modal-${fromLegStr}-plate`).value;
+    const driver = useDrop ? currentDispatchOrder[drop + '_driver'] : document.getElementById(`modal-${fromLegStr}-driver`).value;
+    
+    document.getElementById(`modal-leg${toLegNum}-plate`).value = plate || '';
+    document.getElementById(`modal-leg${toLegNum}-driver`).value = driver || '';
+    document.getElementById('dispatch-copy-source').textContent = useDrop ? 'ใช้ข้อมูลจากขาฝากตู้' : 'ใช้ข้อมูลจากขาก่อน';
 };
 
-function readDispatchModalFields() {
-    return {
+window.saveDispatchModal = async function(btnElement) {
+    if (!currentDispatchOrder) return;
+    
+    const orgText = btnElement.innerHTML;
+    btnElement.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> บันทึก...';
+    btnElement.disabled = true;
+
+    // 1. ดึงข้อมูลจากฟอร์ม
+    const updateData = {
         order_id: currentDispatchOrder.order_id,
         booking_no: currentDispatchOrder.booking_no,
         is_drop_only: document.getElementById('is-drop-only').checked,
@@ -234,21 +227,10 @@ function readDispatchModalFields() {
 
         leg3_plate: document.getElementById('modal-leg3-plate').value,
         leg3_driver: document.getElementById('modal-leg3-driver').value,
+        leg3_appointment: formatDatetimeForDB(document.getElementById('modal-leg3-time').value),
         actual_return_date: formatDatetimeForDB(document.getElementById('modal-leg3-actual').value),
         order_return_cutoff: formatDatetimeForDB(document.getElementById('modal-leg3-cutoff').value),
     };
-}
-
-window.saveDispatchModal = async function(btnElement) {
-    if (!currentDispatchOrder) return;
-    const orgText = btnElement.innerHTML;
-    btnElement.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...';
-    btnElement.disabled = true;
-
-    const updateData = readDispatchModalFields();
-    for (const key of Object.keys(updateData)) {
-        if (!['order_id','booking_no'].includes(key) && updateData[key] === dispatchModalBaseline[key]) delete updateData[key];
-    }
 
     for (const input of document.querySelectorAll('#dispatch-containers input')) {
         if (!input.reportValidity()) {
@@ -259,40 +241,56 @@ window.saveDispatchModal = async function(btnElement) {
         if (input.value !== String(currentDispatchOrder[input.name] ?? '')) updateData[input.name] = input.value;
     }
 
-    let stopsSaved = false;
+    // 3. ยิง API บันทึกรายออร์เดอร์ (สมมติว่า backend รองรับการอัปเดตจาก Array)
     try {
-        // 1. บันทึกลานแวะทั้งหมดของ Order นี้ (ทั้ง PICK UP และ DELIVERY)
-        if (typeof collectModalStopsPayload === 'function' && typeof saveOrderStopsToAPI === 'function') {
-            const modalStops = collectModalStopsPayload();
-            await saveOrderStopsToAPI(currentDispatchOrder.order_id, modalStops);
-            workspaceStopsDirty.delete(currentDispatchOrder.order_id);
-            stopsSaved = true;
+        const res = await fetch('/api/shipments', {
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dispatch_patch: true, data: [updateData] })
+        });
+        
+        const result = await res.json();
+        
+        if (res.ok && result.success) {
+            // ปิด Modal
+            document.getElementById('dispatch-modal').classList.add('hidden');
+            alert(`✅ บันทึกและจัดรถสำเร็จ! (สถานะ: ${result.overall_status})`);
+            
+            // รีโหลดข้อมูลทั้งหมดใหม่ เพื่อให้ตารางอัปเดต (วิธีที่ชัวร์ที่สุดว่า DB กับ หน้าจอตรงกัน)
+            loadContainerGridData();
+        } else {
+            alert('❌ ข้อผิดพลาดจากระบบ: ' + result.message);
         }
-
-        // 2. บันทึกข้อมูลจัดรถหลักและข้อมูลตู้ (ถ้ามีการแก้ไข)
-        let statusMsg = '';
-        if (Object.keys(updateData).length > 2) {
-            const res = await fetch('/api/shipments', {
-                method: 'POST', 
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ dispatch_patch: true, data: [updateData] })
-            });
-            const result = await res.json();
-            if (!res.ok || !result.success) throw new Error(result.message || 'บันทึกข้อมูลเที่ยววิ่งไม่สำเร็จ');
-            statusMsg = result.overall_status ? ` (สถานะ: ${result.overall_status})` : '';
-        }
-
-        document.getElementById('dispatch-modal').classList.add('hidden');
-        alert(`✅ บันทึกข้อมูลจัดรถและลานแวะเรียบร้อยแล้ว!${statusMsg}`);
-        await loadContainerGridData();
     } catch (err) {
-        alert('❌ ' + (err.message || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้') + (stopsSaved ? '\nลานแวะบันทึกแล้ว แต่ขั้นตอนถัดไปยังไม่สำเร็จ กรุณาตรวจและลองอีกครั้ง' : ''));
+        alert('❌ ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้');
     } finally {
         btnElement.innerHTML = orgText;
         btnElement.disabled = false;
     }
 };
 
+window.saveGridChanges = async function() {
+    if (!hotGridInstance || !editedRowIndices.size) return;
+    const button = document.getElementById('btn-save-grid');
+    button.disabled = true;
+    try {
+        const data = [...editedRowIndices].map(index => {
+            const { seal_no, tare, max_gross, _savedPlates, ...row } = hotGridInstance.getSourceDataAtRow(hotGridInstance.toPhysicalRow(index));
+            return row;
+        });
+        const response = await fetch('/api/shipments', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'บันทึกตารางไม่สำเร็จ');
+        editedRowIndices.clear();
+        await loadContainerGridData();
+        alert('บันทึกตารางสำเร็จ');
+    } catch (error) { alert(error.message); }
+    finally { button.disabled = false; }
+};
+
+// --- ฟังก์ชันช่วยเหลือ (แปลงฟอร์แมตวันที่) ---
 function convertToDatetimeLocal(dtStr) {
     if (!dtStr || String(dtStr).trim() === 'NaN' || String(dtStr).trim() === 'null') return '';
     let clean = String(dtStr).trim().replace(' ', 'T');
@@ -305,5 +303,5 @@ function formatDatetimeForDB(dtStr) {
 }
 function formatDateTimeForModal(dtStr) {
     if (!dtStr || String(dtStr).trim() === 'NaN' || String(dtStr).trim() === 'null') return '';
-    return workspaceFormatDateTime(dtStr);
+    return String(dtStr).replace('T', ' ').substring(0, 16);
 }

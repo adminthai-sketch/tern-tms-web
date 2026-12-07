@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const crypto = require('crypto');
-const {setSessionCookie} = require('../lib/session');
 
 const cleanNum = (val) => {
     if (val === '' || val === undefined || val === null) return 0;
@@ -33,7 +32,6 @@ router.post('/login', async (req, res) => {
         
         const user = result.rows[0];
         if (user.status && user.status !== 'ACTIVE') return res.status(403).json({ success: false, message: 'บัญชีผู้ใช้งานนี้ถูกระงับ' });
-        setSessionCookie(req,res,user,hashedPassword);
 
         res.json({
             success: true,
@@ -66,9 +64,8 @@ router.post('/users', async (req, res) => {
         }
         usernames.add(username);
     }
-    let client;
+    const client = await pool.connect();
     try {
-        client = await pool.connect();
         await client.query('BEGIN');
         const idsToDelete = getValidIds(deletedIds);
         if (idsToDelete.length > 0) {
@@ -93,12 +90,12 @@ router.post('/users', async (req, res) => {
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึก/ลบ ข้อมูลผู้ใช้งานเรียบร้อยแล้ว' });
     } catch (err) {
-        if (client) await client.query('ROLLBACK');
+        await client.query('ROLLBACK');
         if (err.code === '23505' && err.constraint === 'users_username_key') {
             return res.status(409).json({ success: false, message: 'ชื่อผู้ใช้งานนี้มีอยู่แล้ว กรุณาแก้ไขจากแถวเดิม หรือใช้ชื่ออื่น' });
         }
         res.status(500).json({ success: false, message: err.message });
-    } finally { if (client) client.release(); }
+    } finally { client.release(); }
 });
 
 router.get('/roles', async (req, res) => {
@@ -115,9 +112,8 @@ router.get('/roles', async (req, res) => {
 router.post('/roles', async (req, res) => {
     const { data, deletedIds } = req.body;
     if (!data || !Array.isArray(data)) return res.status(400).json({ success: false, message: 'ไม่มีข้อมูลส่งมา' });
-    let client;
+    const client = await pool.connect();
     try {
-        client = await pool.connect();
         await client.query('BEGIN');
         const idsToDelete = getValidIds(deletedIds);
         if (idsToDelete.length > 0) {
@@ -137,9 +133,9 @@ router.post('/roles', async (req, res) => {
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึก/ลบ ข้อมูลกลุ่มสิทธิ์เรียบร้อยแล้ว' });
     } catch (err) {
-        if (client) await client.query('ROLLBACK');
+        await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { if (client) client.release(); }
+    } finally { client.release(); }
 });
 
 // ==========================================
@@ -149,15 +145,14 @@ router.get('/trucks', async (req, res) => {
     try {
         const result = await pool.query(`SELECT id, plate_number, vehicle_type, status, brand, model FROM trucks ORDER BY id ASC`);
         res.json({ success: true, data: result.rows.map(r => [r.id, r.plate_number, r.vehicle_type, r.status, r.brand, r.model]) });
-    } catch (err) { res.status(503).json({ success: false, message: 'โหลดข้อมูลหลังบ้านไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วลองใหม่' }); }
+    } catch (err) { res.json({ success: true, data: [] }); }
 });
 
 router.post('/trucks', async (req, res) => {
     const { data, deletedIds } = req.body;
     if (!data || !Array.isArray(data)) return res.status(400).json({ success: false });
-    let client;
+    const client = await pool.connect();
     try {
-        client = await pool.connect();
         await client.query('BEGIN');
         const idsToDelete = getValidIds(deletedIds);
         if (idsToDelete.length > 0) {
@@ -172,31 +167,30 @@ router.post('/trucks', async (req, res) => {
                 await client.query(`UPDATE trucks SET plate_number=$1, vehicle_type=$2, status=$3, brand=$4, model=$5, updated_at=CURRENT_TIMESTAMP WHERE id=$6`, 
                 [plate_number, vehicle_type, status || 'ACTIVE', brand || '', model || '', id]);
             } else {
-                await client.query(`INSERT INTO trucks (plate_number, vehicle_type, status, brand, model) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (plate_number) DO UPDATE SET vehicle_type=EXCLUDED.vehicle_type, status=EXCLUDED.status, brand=EXCLUDED.brand, model=EXCLUDED.model`,
+                await client.query(`INSERT INTO trucks (plate_number, vehicle_type, status, brand, model) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (plate_number) DO UPDATE SET vehicle_type=EXCLUDED.vehicle_type, status=EXCLUDED.status`, 
                 [plate_number, vehicle_type, status || 'ACTIVE', brand || '', model || '']);
             }
         }
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึก/ลบ ข้อมูลรถเรียบร้อย' });
     } catch (err) {
-        if (client) await client.query('ROLLBACK');
+        await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { if (client) client.release(); }
+    } finally { client.release(); }
 });
 
 router.get('/driver_info', async (req, res) => {
     try {
         const result = await pool.query('SELECT id, driver_name, nickname, phone_number, status FROM drivers ORDER BY id ASC');
         res.json({ success: true, data: result.rows.map(r => [r.id, r.driver_name, r.nickname, r.phone_number, r.status]) });
-    } catch (err) { res.status(503).json({ success: false, message: 'โหลดข้อมูลหลังบ้านไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วลองใหม่' }); }
+    } catch (err) { res.json({ success: true, data: [] }); }
 });
 
 router.post('/driver_info', async (req, res) => {
     const { data, deletedIds } = req.body;
     if (!data || !Array.isArray(data)) return res.status(400).json({ success: false });
-    let client;
+    const client = await pool.connect();
     try {
-        client = await pool.connect();
         await client.query('BEGIN');
         const idsToDelete = getValidIds(deletedIds);
         if (idsToDelete.length > 0) {
@@ -210,16 +204,16 @@ router.post('/driver_info', async (req, res) => {
                 await client.query(`UPDATE drivers SET driver_name=$1, nickname=$2, phone_number=$3, status=$4, updated_at=CURRENT_TIMESTAMP WHERE id=$5`, 
                 [driver_name, nickname, phone_number, status || 'ACTIVE', id]);
             } else {
-                await client.query(`INSERT INTO drivers (driver_name, nickname, phone_number, status) VALUES ($1, $2, $3, $4) ON CONFLICT (driver_name) DO UPDATE SET phone_number=EXCLUDED.phone_number, status=EXCLUDED.status, nickname=EXCLUDED.nickname`,
+                await client.query(`INSERT INTO drivers (driver_name, nickname, phone_number, status) VALUES ($1, $2, $3, $4) ON CONFLICT (driver_name) DO UPDATE SET phone_number=EXCLUDED.phone_number, status=EXCLUDED.status`, 
                 [driver_name, nickname, phone_number, status || 'ACTIVE']);
             }
         }
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึก/ลบ ข้อมูลคนขับเรียบร้อย' });
     } catch (err) {
-        if (client) await client.query('ROLLBACK');
+        await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { if (client) client.release(); }
+    } finally { client.release(); }
 });
 
 router.get('/truck_assignments', async (req, res) => {
@@ -239,53 +233,38 @@ router.get('/truck_assignments', async (req, res) => {
             truckTypes: Object.fromEntries(trucks.rows.map(t => [t.plate_number, t.vehicle_type])),
             driverList: drivers.rows.map(d => d.driver_name)
         });
-    } catch (err) { res.status(503).json({ success: false, message:'โหลดข้อมูลรถและพนักงานขับรถไม่สำเร็จ กรุณาลองใหม่' }); }
+    } catch (err) { res.json({ success: true, data: [], truckList: [], driverList: [] }); }
 });
     
 router.post('/truck_assignments', async (req, res) => {
-    const { data,deletedIds } = req.body;
-    if(!Array.isArray(data))return res.status(400).json({success:false,message:'รายการจับคู่ไม่ถูกต้อง'});
-    let client;
+    const { data } = req.body;
+    const client = await pool.connect();
     try {
-        client = await pool.connect();
         await client.query('BEGIN');
-        await client.query('SELECT pg_advisory_xact_lock(718211)');
-        const pairs=[],seen=new Set();
+        await client.query('DELETE FROM truck_assignments'); 
 
         for (const row of data) {
             const [id, plate_number, dummy, driver_name] = row;
-            if (!plate_number) {if(driver_name)throw Error('กรุณาเลือกทะเบียนรถก่อนเลือกคนขับ');continue;}
-            if(typeof plate_number!=='string'||(driver_name!=null&&typeof driver_name!=='string'))throw Error('ทะเบียนหรือชื่อคนขับไม่ถูกต้อง');
-            if(seen.has(plate_number.trim()))throw Error('ทะเบียนรถซ้ำในรายการจับคู่: '+plate_number);
-            seen.add(plate_number.trim());
+            if (!plate_number) continue;
 
-            const tRes = await client.query('SELECT id FROM trucks WHERE plate_number = $1', [plate_number.trim()]);
-            if (tRes.rows.length !== 1) throw Error('ไม่พบทะเบียนรถที่เลือกในข้อมูลรถ หรือมีข้อมูลซ้ำ');
+            const tRes = await client.query('SELECT id FROM trucks WHERE plate_number = $1 LIMIT 1', [plate_number]);
+            if (tRes.rows.length === 0) continue; 
             const truck_id = tRes.rows[0].id;
 
             let driver_id = null;
             if (driver_name) {
-                const dRes = await client.query('SELECT id FROM drivers WHERE driver_name = $1', [driver_name.trim()]);
-                if (dRes.rows.length !== 1)throw Error('ไม่พบคนขับที่เลือกในข้อมูลพนักงานขับรถ หรือมีชื่อซ้ำ');
-                driver_id = dRes.rows[0].id;
+                const dRes = await client.query('SELECT id FROM drivers WHERE driver_name = $1 LIMIT 1', [driver_name]);
+                if (dRes.rows.length > 0) driver_id = dRes.rows[0].id;
             }
-            if(id&&!Number.isSafeInteger(Number(id)))throw Error('รหัสรายการจับคู่ไม่ถูกต้อง');
-            pairs.push([truck_id,driver_id,id?Number(id):null]);
-        }
-        const removeIds=getValidIds(deletedIds);
-        if(removeIds.length)await client.query('DELETE FROM truck_assignments WHERE id=ANY($1::int[])',[removeIds]);
-        for(const [truckId,driverId,id]of pairs){
-            if(id){
-                const changed=await client.query('UPDATE truck_assignments SET truck_id=$1,driver_id=$2,updated_at=CURRENT_TIMESTAMP WHERE id=$3 RETURNING id',[truckId,driverId,id]);
-                if(!changed.rows.length)throw Error('รายการจับคู่ถูกแก้ไขหรือลบแล้ว กรุณาโหลดใหม่');
-            }else await client.query(`INSERT INTO truck_assignments (truck_id, driver_id) VALUES ($1, $2) ON CONFLICT (truck_id) DO UPDATE SET driver_id = EXCLUDED.driver_id, updated_at = CURRENT_TIMESTAMP`,[truckId,driverId]);
+
+            await client.query(`INSERT INTO truck_assignments (truck_id, driver_id) VALUES ($1, $2) ON CONFLICT (truck_id) DO UPDATE SET driver_id = EXCLUDED.driver_id, updated_at = CURRENT_TIMESTAMP`, [truck_id, driver_id]);
         }
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึกการจับคู่รถ-คนขับ สำเร็จ 100%' });
     } catch (err) {
-        if (client) await client.query('ROLLBACK');
+        await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { if (client) client.release(); }
+    } finally { client.release(); }
 });
 
 // ==========================================
@@ -295,14 +274,13 @@ router.get('/customers', async (req, res) => {
     try {
         const result = await pool.query('SELECT id, customer_no, customer_name, short_name, billing_name, phone_number, address, tax_id, credit_term FROM customers ORDER BY id ASC');
         res.json({ success: true, data: result.rows.map(r => [r.id, r.customer_no, r.customer_name, r.short_name, r.billing_name, r.phone_number, r.address, r.tax_id, r.credit_term]) });
-    } catch (err) { res.status(503).json({ success: false, message: 'โหลดข้อมูลหลังบ้านไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วลองใหม่' }); }
+    } catch (err) { res.json({ success: true, data: [] }); }
 });
 
 router.post('/customers', async (req, res) => {
     const { data, deletedIds } = req.body;
-    let client;
+    const client = await pool.connect();
     try {
-        client = await pool.connect();
         await client.query('BEGIN');
         const idsToDelete = getValidIds(deletedIds);
         if (idsToDelete.length > 0) {
@@ -324,9 +302,9 @@ router.post('/customers', async (req, res) => {
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึก/ลบ ข้อมูลลูกค้าเรียบร้อย' });
     } catch (err) {
-        if (client) await client.query('ROLLBACK');
+        await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { if (client) client.release(); }
+    } finally { client.release(); }
 });
 
 router.get('/rates', async (req, res) => {
@@ -344,9 +322,8 @@ router.get('/rates', async (req, res) => {
 
 router.post('/rates', async (req, res) => {
     const { data } = req.body;
-    let client;
+    const client = await pool.connect();
     try {
-        client = await pool.connect();
         await client.query('BEGIN');
         await client.query('DELETE FROM rates'); 
         for (const r of data) {
@@ -369,9 +346,9 @@ router.post('/rates', async (req, res) => {
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึกเรทราคาและผูกรหัสลูกค้าสำเร็จ!' });
     } catch (err) {
-        if (client) await client.query('ROLLBACK');
+        await client.query('ROLLBACK');
         res.status(500).json({ success: false, message: err.message });
-    } finally { if (client) client.release(); }
+    } finally { client.release(); }
 });
 
 module.exports = router;

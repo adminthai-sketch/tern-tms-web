@@ -18,9 +18,6 @@ function routesFor(file, pool) {
         require(name) {
             if (name === 'express') return { Router: () => router };
             if (name === '../config/db') return pool;
-            if (name === '../lib/handoffs') return require('../lib/handoffs');
-            if (name === '../lib/session') return {readSession:()=>null};
-            if (name === '../lib/shipment-leg-writes') return require('../lib/shipment-leg-writes');
             throw new Error('Unexpected dependency: ' + name);
         }
     };
@@ -178,7 +175,7 @@ test('dispatch and Monitor GET is read-only even when counts do not match', asyn
     }
     assert.deepEqual(db.state(), before);
     assert.ok(db.queries.every(sql => sql.startsWith('SELECT s.*')));
-    const monitor = read('public/js/modules/booking/monitor.js');
+    const monitor = read('public/booking-monitor.html');
     assert.match(monitor, /const apiUrl = `\/api\/shipments\?/);
     assert.match(monitor, /fetch\(apiUrl/);
 });
@@ -590,8 +587,7 @@ test('phase 1 form defaults, legacy loading and payload preserve hidden DEMU and
     vm.createContext(context); vm.runInContext(read('public/js/booking-phase1.js'), context);
     await listeners[0]();
     assert.equal(elements.pMode.value, 'EXPORT'); assert.equal(elements.pJobType.value, 'CONTAINER');
-    assert.equal(elements.containerRows.children[0].querySelector('.container-size').value, '');
-    assert.equal(elements.containerRows.children[0].querySelector('.container-qty').value, '');
+    assert.equal(elements.containerRows.children[0].querySelector('.container-size').value, '40HC');
     const legacy = { id: 9, booking_no: 'OLD', mode: 'IMPORT', container_count: 2, container_size: '20', customer_id: 7, trip_fee: 0, demurrage: '2026-11-18 10:00' };
     context.fetch = async () => ({ ok: true, json: async () => ({ success: true, data: [legacy] }) });
     await context.loadBookingForEdit('OLD');

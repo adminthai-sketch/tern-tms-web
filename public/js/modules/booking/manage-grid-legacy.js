@@ -1,10 +1,10 @@
-function initContainerTmsGrid(data) {
+function initContainerHandsontable(data) {
     const container = document.getElementById('container-grid-container');
     if (!container) return;
     if (hotGridInstance) { hotGridInstance.destroy(); }
 
     const routeRenderer = function(instance, td, row, col, prop, value) {
-        TmsGrid.renderers.HtmlRenderer.apply(this, arguments);
+        Handsontable.renderers.HtmlRenderer.apply(this, arguments);
         const isDrop = (value === true || value === 'true');
         const btnClass = isDrop ? 'bg-purple-200 text-purple-800 border-purple-400' : 'bg-white text-slate-500 border-slate-300 hover:bg-purple-50 hover:text-purple-600';
         const icon = isDrop ? '<i class="fa-solid fa-anchor"></i> แวะลานพัก' : '<i class="fa-solid fa-route"></i> ตรงไปที่หมาย';
@@ -12,7 +12,7 @@ function initContainerTmsGrid(data) {
     };
 
     const statusRenderer = function(instance, td, row, col, prop, value) {
-        TmsGrid.renderers.HtmlRenderer.apply(this, arguments);
+        Handsontable.renderers.HtmlRenderer.apply(this, arguments);
         const isCompleted = (value === true || value === 'true');
         const btnClass = isCompleted 
             ? 'bg-emerald-500 text-white shadow-inner border-emerald-600' 
@@ -22,7 +22,7 @@ function initContainerTmsGrid(data) {
     };
 
     const orderIdRenderer = function(instance, td, row, col, prop, value) {
-        TmsGrid.renderers.HtmlRenderer.apply(this, arguments);
+        Handsontable.renderers.HtmlRenderer.apply(this, arguments);
         td.innerHTML = `
             <div class="flex flex-col items-center justify-center w-full h-full p-0.5 gap-0.5">
                 <span class="truncate pr-1 text-[10px] font-bold">${value || ''}</span>
@@ -34,7 +34,7 @@ function initContainerTmsGrid(data) {
     };
 
     const feeRenderer = function(instance, td, row, col, prop, value, cellProperties) {
-        TmsGrid.renderers.NumericRenderer.apply(this, arguments);
+        Handsontable.renderers.NumericRenderer.apply(this, arguments);
         const mode = instance.getDataAtRowProp(row, 'mode');
         td.style.fontWeight = '700'; td.style.verticalAlign = 'middle';
         
@@ -52,7 +52,7 @@ function initContainerTmsGrid(data) {
     };
 
     const vgmWarningRenderer = function(instance, td, row, col, prop, value, cellProperties) {
-        TmsGrid.renderers.HtmlRenderer.apply(this, arguments);
+        Handsontable.renderers.HtmlRenderer.apply(this, arguments);
         td.style.fontWeight = '700';
         td.style.textAlign = 'center';
         td.style.verticalAlign = 'middle';
@@ -82,7 +82,7 @@ function initContainerTmsGrid(data) {
         }
     };
 
-    hotGridInstance = new TmsGrid(container, {
+    hotGridInstance = new Handsontable(container, {
         data: data.length > 0 ? data : [{}],
         wordWrap: false,
         autoRowSize: false,
@@ -212,6 +212,7 @@ function initContainerTmsGrid(data) {
                 "copy": { name: 'คัดลอก (Copy)' }
             }
         },
+        licenseKey: 'non-commercial-and-evaluation',
 
         afterChange: function(changes, source) {
             if (source === 'loadData' || source === 'auto' || !changes) return;

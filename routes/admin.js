@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const crypto = require('crypto');
+const {setSessionCookie} = require('../lib/session');
 
 const cleanNum = (val) => {
     if (val === '' || val === undefined || val === null) return 0;
@@ -32,6 +33,7 @@ router.post('/login', async (req, res) => {
         
         const user = result.rows[0];
         if (user.status && user.status !== 'ACTIVE') return res.status(403).json({ success: false, message: 'บัญชีผู้ใช้งานนี้ถูกระงับ' });
+        setSessionCookie(req,res,user,hashedPassword);
 
         res.json({
             success: true,
@@ -233,31 +235,45 @@ router.get('/truck_assignments', async (req, res) => {
             truckTypes: Object.fromEntries(trucks.rows.map(t => [t.plate_number, t.vehicle_type])),
             driverList: drivers.rows.map(d => d.driver_name)
         });
-    } catch (err) { res.json({ success: true, data: [], truckList: [], driverList: [] }); }
+    } catch (err) { res.status(503).json({ success: false, message:'โหลดข้อมูลรถและพนักงานขับรถไม่สำเร็จ กรุณาลองใหม่' }); }
 });
     
 router.post('/truck_assignments', async (req, res) => {
-    const { data } = req.body;
+    const { data,deletedIds } = req.body;
+    if(!Array.isArray(data))return res.status(400).json({success:false,message:'รายการจับคู่ไม่ถูกต้อง'});
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
-        await client.query('DELETE FROM truck_assignments'); 
+        await client.query('SELECT pg_advisory_xact_lock(718211)');
+        const pairs=[],seen=new Set();
 
         for (const row of data) {
             const [id, plate_number, dummy, driver_name] = row;
-            if (!plate_number) continue;
+            if (!plate_number) {if(driver_name)throw Error('กรุณาเลือกทะเบียนรถก่อนเลือกคนขับ');continue;}
+            if(typeof plate_number!=='string'||(driver_name!=null&&typeof driver_name!=='string'))throw Error('ทะเบียนหรือชื่อคนขับไม่ถูกต้อง');
+            if(seen.has(plate_number.trim()))throw Error('ทะเบียนรถซ้ำในรายการจับคู่: '+plate_number);
+            seen.add(plate_number.trim());
 
-            const tRes = await client.query('SELECT id FROM trucks WHERE plate_number = $1 LIMIT 1', [plate_number]);
-            if (tRes.rows.length === 0) continue; 
+            const tRes = await client.query('SELECT id FROM trucks WHERE plate_number = $1', [plate_number.trim()]);
+            if (tRes.rows.length !== 1) throw Error('ไม่พบทะเบียนรถที่เลือกในข้อมูลรถ หรือมีข้อมูลซ้ำ');
             const truck_id = tRes.rows[0].id;
 
             let driver_id = null;
             if (driver_name) {
-                const dRes = await client.query('SELECT id FROM drivers WHERE driver_name = $1 LIMIT 1', [driver_name]);
-                if (dRes.rows.length > 0) driver_id = dRes.rows[0].id;
+                const dRes = await client.query('SELECT id FROM drivers WHERE driver_name = $1', [driver_name.trim()]);
+                if (dRes.rows.length !== 1)throw Error('ไม่พบคนขับที่เลือกในข้อมูลพนักงานขับรถ หรือมีชื่อซ้ำ');
+                driver_id = dRes.rows[0].id;
             }
-
-            await client.query(`INSERT INTO truck_assignments (truck_id, driver_id) VALUES ($1, $2) ON CONFLICT (truck_id) DO UPDATE SET driver_id = EXCLUDED.driver_id, updated_at = CURRENT_TIMESTAMP`, [truck_id, driver_id]);
+            if(id&&!Number.isSafeInteger(Number(id)))throw Error('รหัสรายการจับคู่ไม่ถูกต้อง');
+            pairs.push([truck_id,driver_id,id?Number(id):null]);
+        }
+        const removeIds=getValidIds(deletedIds);
+        if(removeIds.length)await client.query('DELETE FROM truck_assignments WHERE id=ANY($1::int[])',[removeIds]);
+        for(const [truckId,driverId,id]of pairs){
+            if(id){
+                const changed=await client.query('UPDATE truck_assignments SET truck_id=$1,driver_id=$2,updated_at=CURRENT_TIMESTAMP WHERE id=$3 RETURNING id',[truckId,driverId,id]);
+                if(!changed.rows.length)throw Error('รายการจับคู่ถูกแก้ไขหรือลบแล้ว กรุณาโหลดใหม่');
+            }else await client.query(`INSERT INTO truck_assignments (truck_id, driver_id) VALUES ($1, $2) ON CONFLICT (truck_id) DO UPDATE SET driver_id = EXCLUDED.driver_id, updated_at = CURRENT_TIMESTAMP`,[truckId,driverId]);
         }
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึกการจับคู่รถ-คนขับ สำเร็จ 100%' });

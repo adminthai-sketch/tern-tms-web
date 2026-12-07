@@ -95,9 +95,7 @@ async function loadBookingGridData() {
             editedRowIndices.clear();
             updateSaveStatusBadge(); 
             updateDropdownOptions(); 
-            initBookingHandsontable(filteredList); 
-            updateQuickFilterCounts();
-            updateSummaryFooter(filteredList);
+            applyFilters();
         } else {
             rawBookingList = []; filteredList = []; initBookingHandsontable([]); updateSummaryFooter([]);
         }
@@ -190,9 +188,9 @@ window.applyFilters = function() {
         const iJ = item.job_name ? String(item.job_name).trim() : '';
         const iB = item.booking_no ? String(item.booking_no).trim() : '';
         
-        const matchD = !d || iD === d; 
-        const matchC = !c || iC === c || iJ === c; 
-        const matchB = !b || iB === b;
+        const matchD = TmsFilters.matches(d, iD);
+        const matchC = TmsFilters.matches(c, iC);
+        const matchB = TmsFilters.matches(b, iB);
         const matchGlobal = !searchTxt || JSON.stringify(item).toLowerCase().includes(searchTxt);
         
         let matchQF = true; 
@@ -309,7 +307,7 @@ function initBookingHandsontable(data) {
                     if (rData._isChild) {
                         td.innerHTML = `
                             <div class="flex items-center justify-center p-0.5 h-full">
-                                <button onclick="window.location.href='/booking-manage.html?select=${encodeURIComponent(rData[3])}'" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold px-2 py-1 rounded shadow-sm text-[10px] flex items-center">
+                                <button onclick="window.location.href='/booking-manage.html?select=${encodeURIComponent(rData[3])}&month=${encodeURIComponent(String(rData[6] || '').slice(0,7))}'" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold px-2 py-1 rounded shadow-sm text-[10px] flex items-center">
                                     <i class="fa-solid fa-truck-fast mr-1"></i> เลือกรถ
                                 </button>
                             </div>`;
@@ -317,7 +315,7 @@ function initBookingHandsontable(data) {
                         td.innerHTML = `
                             <div class="flex flex-row items-center justify-center gap-1 w-full p-0.5">
                                 <button onclick="window.goToFormEdit('${rData[3]}')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-300 font-bold px-1.5 py-1 rounded text-[10px] shadow-sm flex items-center justify-center whitespace-nowrap"><i class="fa-solid fa-pen mr-1"></i> แก้</button>
-                                <button onclick="window.location.href='/booking-manage.html?select=${encodeURIComponent(rData[3])}'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-1.5 py-1 rounded text-[10px] shadow-sm flex items-center justify-center whitespace-nowrap"><i class="fa-solid fa-truck-fast mr-1"></i> รถ</button>
+                                <button onclick="window.location.href='/booking-manage.html?select=${encodeURIComponent(rData[3])}&month=${encodeURIComponent(String(rData[6] || '').slice(0,7))}'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-1.5 py-1 rounded text-[10px] shadow-sm flex items-center justify-center whitespace-nowrap"><i class="fa-solid fa-truck-fast mr-1"></i> รถ</button>
                             </div>`;
                     }
                     td.style.verticalAlign = 'middle';
@@ -417,66 +415,7 @@ function initBookingHandsontable(data) {
     buildColumnToggleList();
 }
 
-window.toggleRowExpansion = async function(bookingNo, visualRow) {
-    if (!hotGridInstance) return;
-
-    if (!expandedBookings[bookingNo]) {
-        showLoadingToast(true);
-        try {
-            const monthVal = document.getElementById('filter-month').value;
-            const [year, month] = monthVal.split('-');
-            
-            const res = await fetch(`/api/shipments?year=${year}&month=${month}`);
-            const result = await res.json();
-            
-            if (result.success && result.data && result.data.length > 0) {
-                // รองรับข้อมูลที่ส่งมาจาก API ทั้งแบบ Object และ Array
-                const childOrders = result.data.filter(r => (r.booking_no || r[7]) === bookingNo);
-                
-                if (childOrders.length === 0) {
-                    alert('ยังไม่มีการสร้างตู้ลูกสำหรับบุคกิ้งนี้');
-                    showLoadingToast(false); return;
-                }
-
-                const physicalRow = hotGridInstance.toPhysicalRow(visualRow);
-                
-                const childRowsData = childOrders.map((child) => {
-                    const parentData = [...hotGridInstance.getSourceDataAtRow(physicalRow)];
-                    parentData[0] = false; 
-                    parentData[1] = ''; 
-                    parentData[2] = ''; 
-                    parentData[3] = bookingNo; 
-                    parentData[4] = ''; 
-                    
-                    [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].forEach(idx => parentData[idx] = '');
-                    
-                    const cSize = child.container_size || child[12] || 'ไม่ระบุขนาด';
-                    const cStatus = child.overall_status || child[29] || 'รอจัดรถ';
-                    const cNo = child.container_1_no || child[8] || '';
-                    
-                    // แสดงรายละเอียดตู้ลูกในช่องชื่องาน (Index 9)
-                    parentData[9] = `ขนาด: ${cSize}` + (cNo ? ` | เบอร์ตู้: ${cNo}` : '') + ` (${cStatus})`;
-                    
-                    parentData._isChild = true;
-                    parentData._orderId = child.order_id || child[1]; 
-                    return parentData;
-                });
-
-                hotGridInstance.alter('insert_row_below', visualRow, childRowsData.length);
-                hotGridInstance.populateFromArray(visualRow + 1, 0, childRowsData);
-                expandedBookings[bookingNo] = childRowsData.length; 
-            }
-        } catch (e) {
-            console.error(e); alert('ดึงข้อมูลตู้ย่อยล้มเหลว');
-        } finally {
-            showLoadingToast(false);
-        }
-    } else {
-        const countToRemove = expandedBookings[bookingNo];
-        hotGridInstance.alter('remove_row', visualRow + 1, countToRemove);
-        delete expandedBookings[bookingNo];
-    }
-};
+// Child Order expansion is handled in list-children.js.
 
 function showLoadingToast(show) {
     const toast = document.getElementById('child-loading-toast');

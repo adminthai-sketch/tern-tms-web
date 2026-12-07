@@ -112,31 +112,17 @@ function setupGridControlButtons() {
 
 async function loadFleetData() {
     try {
-        const response = await fetch('/api/truck_assignments');
-        const result = await response.json();
-        if (result.success) {
-            globalTruckList = result.truckList || [];
-            globalDriverList = result.driverList || [];
-            truckTypeMap = result.truckTypes || {};
-            if (result.data) {
-                result.data.forEach(item => {
-                    const plate = item[1] || item.plate;
-                    const vType = item[2] || item.vehicle_type || item.type;
-                    const driver = item[3] || item.driver;
-
-                    if (plate && plate !== 'ทะเบียนรถ') {
-                        if (driver && driver !== 'ชื่อ.พนง.') {
-                            fleetAssignments[plate] = driver; 
-                            driverAssignments[driver] = plate; 
-                        }
-                        if (vType && vType !== 'ประเภทรถ') {
-                            truckTypeMap[plate] = vType;
-                        }
-                    }
-                });
-            }
+        const response=await fetch('/api/dispatch/fleet');const result=await response.json();
+        if(!response.ok||!result.success)throw Error(result.message||'โหลดข้อมูลรถและคนขับไม่สำเร็จ');
+        globalTruckList=result.truckList||[];globalDriverList=result.driverList||[];
+        truckTypeMap=result.truckTypes||{};fleetAssignments={};driverAssignments={};
+        const candidates={};
+        for(const pair of result.data||[]) {
+            fleetAssignments[pair[1]]=pair[3];
+            (candidates[pair[3]]??=[]).push(pair[1]);
         }
-    } catch(e) {}
+        for(const [driver,plates] of Object.entries(candidates))if(plates.length===1)driverAssignments[driver]=plates[0];
+    } catch(e) { alert(e.message); }
 }
 
 function applyZebraStripingCSS() {
@@ -195,6 +181,7 @@ window.changeDispatchMonth = function(input) {
 };
 
 async function loadContainerGridData() {
+    const savedPosition=typeof workspaceCaptureScroll==='function'?workspaceCaptureScroll():null;
     const monthVal = document.getElementById('filter-month').value;
     loadedDispatchMonth = monthVal;
     if (!monthVal) return;
@@ -213,11 +200,6 @@ async function loadContainerGridData() {
                 item._disp_load_date = formatShortDate(item.leg2_appointment || (item.mode === 'IMPORT' ? item.unload_date : item.load_date));
                 item._disp_return_date = formatShortDate(item.leg3_appointment || item.return_date);
                 
-                if (item.leg1_plate && !item.leg1_driver) item.leg1_driver = fleetAssignments[item.leg1_plate] || '';
-                if (item.drop1_plate && !item.drop1_driver) item.drop1_driver = fleetAssignments[item.drop1_plate] || '';
-                if (item.leg2_plate && !item.leg2_driver) item.leg2_driver = fleetAssignments[item.leg2_plate] || '';
-                if (item.drop2_plate && !item.drop2_driver) item.drop2_driver = fleetAssignments[item.drop2_plate] || '';
-                if (item.leg3_plate && !item.leg3_driver) item.leg3_driver = fleetAssignments[item.leg3_plate] || '';
                 
                 item._savedPlates = Object.fromEntries(DISPATCH_STEPS.map(step =>
                     [step, String(item[step + '_plate'] || '').trim()]
@@ -228,16 +210,20 @@ async function loadContainerGridData() {
             });
 
             editedRowIndices.clear();
+            if(typeof workspaceLoadHandoffs==='function')await workspaceLoadHandoffs(rawShipmentList);
             updateDropdownOptions(); 
 
             const urlParams = new URLSearchParams(window.location.search);
             const selectBooking = urlParams.get('select');
-            if (selectBooking) {
+            if (selectBooking && !document.getElementById('filter-booking-no').value) {
                 document.getElementById('filter-booking-no').value = selectBooking;
-                window.history.replaceState({}, document.title, window.location.pathname);
+                document.getElementById('filter-customer').value = '';
+                document.getElementById('filter-run-date').value = '';
+                containerQuickFilter = ''; 
+                // Keep Booking and month in the URL when refreshing.
             }
             
-            if (selectBooking) {
+            if (selectBooking && document.getElementById('filter-booking-no').value === selectBooking) {
                 const match = rawShipmentList.find(r => r.booking_no === selectBooking);
                 if (match) {
                     const cInput = document.getElementById('filter-customer');
@@ -251,7 +237,7 @@ async function loadContainerGridData() {
         } else {
             rawShipmentList = []; applyFilters();
         }
-    } catch (err) { applyFilters(); } finally { document.getElementById('loading-overlay').classList.add('hidden'); }
+    } catch (err) { applyFilters(); } finally { document.getElementById('loading-overlay').classList.add('hidden'); if(savedPosition)workspaceRestoreScroll(savedPosition); }
 }
 
 function updateDropdownOptions() {
@@ -294,14 +280,8 @@ let dispatchBooking = '';
 let containerQuickFilter = '';
 
 function getDispatchStage(row) {
-    if (['รอวางบิล', 'ปิดงาน', 'คืนตู้แล้ว'].includes(row.overall_status)) return 'done';
-    if (row.is_drop_only && row.actual_drop_date) return 'done';
-    if (!row.is_drop_only && row.actual_return_date) return 'done';
-    if (!row.leg1_completed && !row.actual_load_date && !row.leg2_completed && !row.leg3_completed) return 'pickup';
-    const domestic = String(row.job_type || '').toUpperCase() === 'DOMESTIC';
-    if (!domestic && !String(row.container_1_no || '').trim()) return 'container';
-    if (row.is_drop_only || (!row.leg2_completed && !row.actual_load_date)) return 'factory';
-    return row.mode === 'TRANSFER' || domestic ? 'done' : 'return';
+    const stage=tmsOperationStage(row).key;
+    return {completed:'done',waiting:'pickup',container:'container',pickup:'pickup',delivery:'factory',return:'return'}[stage];
 }
 
 function renderDispatchStages(booking, rows) {
@@ -363,9 +343,9 @@ window.applyFilters = function() {
         const iD = item.run_date ? String(item.run_date).split('T')[0] : '';
         const iC = item.customer_name ? String(item.customer_name).trim() : ''; 
         const iB = item.booking_no ? String(item.booking_no).trim() : ''; 
-        const matchD = !d || iD === d; 
-        const matchC = !c || iC === c; 
-        const matchB = !b || iB === b;
+        const matchD = TmsFilters.matches(d, iD);
+        const matchC = TmsFilters.matches(c, iC);
+        const matchB = TmsFilters.matches(b, iB);
         const matchGlobal = !searchTxt || JSON.stringify(item).toLowerCase().includes(searchTxt);
         return matchD && matchC && matchB && matchGlobal;
     });
@@ -578,6 +558,7 @@ window.saveGridSettings = async function() {
 window.addNewContainerRow = function() {
     if (editedRowIndices.size) return alert('กรุณาบันทึกตารางก่อนเพิ่มเที่ยว');
     const filterBooking = document.getElementById('filter-booking-no').value;
+    if (TmsFilters.values(filterBooking).length > 1) { alert('เลือก Booking เดียวก่อนเพิ่มเที่ยว'); return; }
     if (!filterBooking) { alert("⚠️ กรุณากรองเลือกเลข Booking ที่ต้องการเพิ่มตู้ในช่องค้นหาด้านบนก่อนครับ!"); return; }
 
     const templateRow = rawShipmentList.find(r => r.booking_no === filterBooking && (!r.order_id || !r.order_id.includes('ORD-ADD')));

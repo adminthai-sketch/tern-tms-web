@@ -42,23 +42,23 @@
         <!-- 📊 KPI CARDS -->
         <div class="grid grid-cols-2 md:grid-cols-5 gap-3 shrink-0">
             <div onclick="setKpiFilter('today')" class="glass-card p-3 rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:border-blue-400 hover:shadow-md transition-all">
-                <div class="text-[11px] font-bold text-slate-500 mb-1"><i class="fa-solid fa-calendar-day text-blue-500"></i> งานวิ่งวันนี้ (ตู้)</div>
+                <div class="text-[11px] font-bold text-slate-500 mb-1"><i class="fa-solid fa-calendar-day text-blue-500"></i> งานวิ่งวันนี้ (เที่ยว)</div>
                 <div class="text-2xl font-bold text-slate-800" id="kpi-today">0</div>
             </div>
             <div onclick="setKpiFilter('waiting')" class="glass-card p-3 rounded-xl border border-amber-200 bg-amber-50/30 shadow-sm cursor-pointer hover:border-amber-400 hover:shadow-md transition-all">
-                <div class="text-[11px] font-bold text-amber-700 mb-1"><i class="fa-solid fa-clock text-amber-500"></i> รอจัดรถ (ตู้)</div>
+                <div class="text-[11px] font-bold text-amber-700 mb-1"><i class="fa-solid fa-clock text-amber-500"></i> รอจัดรถ (เที่ยว)</div>
                 <div class="text-2xl font-bold text-amber-600" id="kpi-waiting">0</div>
             </div>
             <div onclick="setKpiFilter('progress')" class="glass-card p-3 rounded-xl border border-blue-200 bg-blue-50/30 shadow-sm cursor-pointer hover:border-blue-400 hover:shadow-md transition-all">
-                <div class="text-[11px] font-bold text-blue-700 mb-1"><i class="fa-solid fa-truck-fast text-blue-500"></i> กำลังดำเนินการ (ตู้)</div>
+                <div class="text-[11px] font-bold text-blue-700 mb-1"><i class="fa-solid fa-truck-fast text-blue-500"></i> กำลังดำเนินการ (เที่ยว)</div>
                 <div class="text-2xl font-bold text-blue-600" id="kpi-progress">0</div>
             </div>
             <div onclick="setKpiFilter('urgent')" class="glass-card p-3 rounded-xl border border-red-200 bg-red-50/30 shadow-sm cursor-pointer hover:border-red-400 hover:shadow-md transition-all">
-                <div class="text-[11px] font-bold text-red-700 mb-1"><i class="fa-solid fa-triangle-exclamation text-red-500"></i> ค้าง/เลยกำหนด (ตู้)</div>
+                <div class="text-[11px] font-bold text-red-700 mb-1"><i class="fa-solid fa-triangle-exclamation text-red-500"></i> ค้าง/เลยกำหนด (เที่ยว)</div>
                 <div class="text-2xl font-bold text-red-600" id="kpi-urgent">0</div>
             </div>
             <div onclick="setKpiFilter('completed')" class="glass-card p-3 rounded-xl border border-emerald-200 bg-emerald-50/30 shadow-sm cursor-pointer hover:border-emerald-400 hover:shadow-md transition-all">
-                <div class="text-[11px] font-bold text-emerald-700 mb-1"><i class="fa-solid fa-circle-check text-emerald-500"></i> เสร็จสิ้นแล้ว (ตู้)</div>
+                <div class="text-[11px] font-bold text-emerald-700 mb-1"><i class="fa-solid fa-circle-check text-emerald-500"></i> เสร็จสิ้นแล้ว (เที่ยว)</div>
                 <div class="text-2xl font-bold text-emerald-600" id="kpi-completed">0</div>
             </div>
         </div>
@@ -120,19 +120,25 @@
                             <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-28">Booking / Mode</th>
                             <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-24">วันที่วิ่งงาน</th>
                             <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-48">ลูกค้า / ชื่องาน</th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold text-center">จำนวนรวม</th>
                             <th class="py-2.5 px-3 text-[11px] font-bold uppercase">เส้นทาง (ต้นทาง ➡️ ปลายทาง)</th>
-                            <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-44 text-center">สถานีงาน / เที่ยววิ่ง</th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-blue-800">PICK UP<br><small>(เที่ยว)</small></th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-amber-700">DELIVERY<br><small>(เที่ยว)</small></th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-purple-800">RETURN<br><small>(เที่ยว)</small></th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-emerald-800">ปิดงานแล้ว<br><small>(เที่ยว)</small></th>
                             <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-56">⏰ กำหนดการถัดไป (Next Deadline)</th>
                         </tr>
                     </thead>
                     <tbody id="monitor-tbody" class="divide-y divide-slate-200">
-                        <tr><td colspan="7" class="text-center py-10 text-slate-400 text-sm font-medium">กำลังโหลดข้อมูล...</td></tr>
+                        <tr><td colspan="11" class="text-center py-10 text-slate-400 text-sm font-medium">กำลังโหลดข้อมูล...</td></tr>
                     </tbody>
                 </table>
             </div>
         </div>
     </main>
 
+    <script src="/js/modules/booking/operation-status.js?v=20261130"></script>
+    <script src="/js/modules/booking/monitor-crew.js?v=20261123d"></script>
     <script>
         let rawShipments = [];
         let groupedBookings = [];
@@ -164,31 +170,7 @@
         }
 
         // ฟังก์ชันประเมินสถานะของตู้ (อิงตามการติ๊กขาต่างๆ ในหน้าจัดรถ)
-        function getOrderStage(o) {
-            const l1Done = (o.leg1_completed === true || o.leg1_completed === 'true');
-            const l2Done = (o.leg2_completed === true || o.leg2_completed === 'true');
-            const l3Done = (o.leg3_completed === true || o.leg3_completed === 'true');
-            const hasPlate = !!(o.leg1_plate || o.leg2_plate || o.leg3_plate);
-
-            // เงื่อนไขจบงาน: ติ๊กขา 3 แล้ว หรือ ติ๊กขา 2 แล้วแต่เป็นงานที่ไม่มีขา 3
-            const isCompleted = l3Done || (l2Done && !o.leg3_plate && o.mode !== 'IMPORT' && o.mode !== 'EXPORT' && o.mode !== 'TRANSFER'); 
-            
-            if (isCompleted || o.overall_status === 'ปิดงาน' || o.overall_status === 'คืนตู้แล้ว') {
-                return { key: 'completed', label: 'ปิดงาน', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
-            }
-            if (!hasPlate && (!o.overall_status || o.overall_status === 'รอจัดรถ')) {
-                return { key: 'waiting', label: 'รอจัดรถ', badge: 'bg-slate-100 text-slate-600 border-slate-300' };
-            }
-            if (!l1Done) {
-                return { key: 'pickup', label: 'PICK UP (รับตู้)', badge: 'bg-blue-100 text-blue-700 border-blue-300 font-bold' };
-            } else if (!l2Done) {
-                return { key: 'delivery', label: 'DELIVERY (เข้าบรรจุ)', badge: 'bg-amber-100 text-amber-700 border-amber-300 font-bold' };
-            } else if (!l3Done) {
-                return { key: 'return', label: 'RETURN (คืนตู้)', badge: 'bg-purple-100 text-purple-700 border-purple-300 font-bold' };
-            }
-
-            return { key: 'completed', label: 'ปิดงาน', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
-        }
+        function getOrderStage(o) { return tmsOperationStage(o); }
 
         async function loadMonitorData() {
             document.getElementById('loading-overlay').classList.remove('hidden');
@@ -208,6 +190,12 @@
                 const result = await res.json();
                 if (result.success) {
                     rawShipments = result.data || [];
+                    const handoffResponse=await fetch('/api/dispatch/handoffs?'+new URLSearchParams({year,month}));
+                    const handoffs=await handoffResponse.json();
+                    if(handoffResponse.ok&&handoffs.success){
+                        const map=new Map(handoffs.data.map(item=>[item.order_id,item]));
+                        for(const order of rawShipments)order._confirmedCrew=map.get(order.order_id)||null;
+                    }else alert('โหลดข้อมูลรับช่วงไม่สำเร็จ กำลังแสดงเฉพาะข้อมูลเดิมที่ทำงานแล้ว');
                     processAndGroupData();
                 } else {
                     alert('โหลดข้อมูลล้มเหลว: ' + result.message);
@@ -226,6 +214,8 @@
 
             let kpi = { today: 0, waiting: 0, progress: 0, urgent: 0, completed: 0 };
 
+            const allByBooking=new Map();
+            for(const row of rawShipments){if(!allByBooking.has(row.booking_no))allByBooking.set(row.booking_no,[]);allByBooking.get(row.booking_no).push(row);}
             rawShipments.forEach(s => {
                 const stage = getOrderStage(s);
                 const runDateStr = s.run_date ? String(s.run_date).split('T')[0] : '';
@@ -243,7 +233,7 @@
                         origin: s.origin, destination: s.destination,
                         container_count: 0,
                         orders: [],
-                        stageCount: { pickup: 0, delivery: 0, return: 0, waiting: 0, completed: 0 },
+                        stageCount: { pickup: 0, delivery: 0, return: 0, waiting: 0, container:0, completed: 0 },
                         nextDeadline: null
                     };
                 }
@@ -252,7 +242,7 @@
                 map[s.booking_no].container_count++;
                 map[s.booking_no].stageCount[stage.key]++;
 
-                // การนับ KPI นับเป็น "จำนวนตู้" ทุกอัน
+                // การนับ KPI นับเป็นจำนวนเที่ยว
                 if (isTodayJob) kpi.today++;
                 if (stage.key === 'waiting') kpi.waiting++;
                 else if (stage.key === 'completed') kpi.completed++;
@@ -266,6 +256,8 @@
             groupedBookings = Object.values(map);
 
             groupedBookings.forEach(bk => {
+                const summary=tmsBookingSummary(allByBooking.get(bk.booking_no)||[]);
+                bk.container_count=summary.total;bk.physical_container_count=summary.containers;bk.stageCount=summary.counts;
                 bk.nextDeadline = calculateNextDeadline(bk);
             });
 
@@ -393,7 +385,7 @@
                 
                 if (activeKpi === 'today' && runDateStr !== todayStr) return;
                 if (activeKpi === 'waiting' && bk.stageCount.waiting === 0) return;
-                if (activeKpi === 'progress' && (bk.stageCount.pickup + bk.stageCount.delivery + bk.stageCount.return) === 0) return;
+                if (activeKpi === 'progress' && (bk.stageCount.pickup - bk.stageCount.waiting + bk.stageCount.delivery + bk.stageCount.return) === 0) return;
                 if (activeKpi === 'urgent' && !bk.nextDeadline.isOverdue && !bk.nextDeadline.isNear) return;
                 if (activeKpi === 'completed' && !isCompletedAll) return;
 
@@ -416,18 +408,6 @@
                 
                 const modeColor = bk.mode === 'EXPORT' ? 'bg-amber-100 text-amber-800' : (bk.mode === 'IMPORT' ? 'bg-blue-100 text-blue-800' : 'bg-orange-100 text-orange-800');
                 
-                let stageBadges = `<div class="flex flex-col gap-1 text-[10px]">`;
-                if (bk.stageCount.pickup > 0) stageBadges += `<span class="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-semibold"><i class="fa-solid fa-truck-pickup text-[9px] mr-1"></i>PICK UP: <b>${bk.stageCount.pickup}</b> ตู้</span>`;
-                if (bk.stageCount.delivery > 0) stageBadges += `<span class="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded border border-amber-200 font-semibold"><i class="fa-solid fa-truck-ramp-box text-[9px] mr-1"></i>DELIVERY: <b>${bk.stageCount.delivery}</b> ตู้</span>`;
-                if (bk.stageCount.return > 0) stageBadges += `<span class="bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded border border-purple-200 font-semibold"><i class="fa-solid fa-anchor text-[9px] mr-1"></i>RETURN: <b>${bk.stageCount.return}</b> ตู้</span>`;
-                if (bk.stageCount.waiting > 0) stageBadges += `<span class="bg-slate-50 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200"><i class="fa-solid fa-clock text-[9px] mr-1"></i>รอจัดรถ: <b>${bk.stageCount.waiting}</b> ตู้</span>`;
-                if (isCompletedAll) {
-                    stageBadges = `<span class="bg-emerald-50 text-emerald-700 px-2 py-1 rounded border border-emerald-200 font-bold text-[11px] inline-block"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i>ปิดงานครบ (${bk.container_count} ตู้)</span>`;
-                } else if (bk.stageCount.completed > 0) {
-                    stageBadges += `<span class="bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200"><i class="fa-solid fa-check text-[9px] mr-1"></i>ปิดงานแล้ว: <b>${bk.stageCount.completed}</b> ตู้</span>`;
-                }
-                stageBadges += `</div>`;
-
                 html += `
                     <tr class="hover:bg-slate-50 transition-colors border-b border-slate-200 ${isTodayJob ? 'bg-blue-50/20' : 'bg-white'}">
                         <td class="py-2 px-3 text-center">
@@ -446,6 +426,7 @@
                             <div class="font-bold text-slate-800 text-[11px] truncate w-44" title="${bk.customer_name || '-'}">${bk.customer_name || '-'}</div>
                             <div class="text-[10px] text-slate-500 truncate w-44">${bk.job_name || '-'}</div>
                         </td>
+                        <td class="py-2 px-3 text-center text-xs"><b>${bk.container_count} เที่ยว</b><br><small>${bk.physical_container_count} ตู้</small><br><small class="text-slate-400">แสดง ${bk.orders.length} เที่ยว</small></td>
                         <td class="py-2 px-3 text-[10px]">
                             <div class="flex items-center gap-1.5">
                                 <span class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200 truncate max-w-[90px] inline-block" title="${bk.origin}">${bk.origin || '?'}</span>
@@ -453,21 +434,24 @@
                                 <span class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200 truncate max-w-[90px] inline-block" title="${bk.destination}">${bk.destination || '?'}</span>
                             </div>
                         </td>
-                        <td class="py-2 px-3 text-center">${stageBadges}</td>
+                        <td class="py-2 px-3 text-center bg-blue-50 text-blue-800 font-bold">${bk.stageCount.pickup}<br><small class="font-normal text-[9px]">รอจัดรถ ${bk.stageCount.waiting} · รอลงตู้ ${bk.stageCount.container}</small></td>
+                        <td class="py-2 px-3 text-center bg-amber-50 text-amber-800 font-bold">${bk.stageCount.delivery}</td>
+                        <td class="py-2 px-3 text-center bg-purple-50 text-purple-800 font-bold">${bk.stageCount.return}</td>
+                        <td class="py-2 px-3 text-center bg-emerald-50 text-emerald-800 font-bold">${bk.stageCount.completed}</td>
                         <td class="py-2 px-3 leading-tight">${bk.nextDeadline.text}</td>
                     </tr>
                 `;
 
                 // Sub-Table
-                html += `<tr id="child-${bk.booking_no}" class="hidden sub-table-row bg-slate-50/80"><td colspan="7" class="p-4 border-b border-slate-200">`;
+                html += `<tr id="child-${bk.booking_no}" class="hidden sub-table-row bg-slate-50/80"><td colspan="11" class="p-4 border-b border-slate-200">`;
                 html += `<div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
                             <table class="w-full text-left">
                                 <thead class="bg-slate-200/50">
                                     <tr>
                                         <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">Order ID</th>
                                         <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">ตู้ / ซีล</th>
-                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">ทะเบียนรถ</th>
-                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">พนักงานขับรถ</th>
+                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">รถรับช่วงล่าสุด</th>
+                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">คนขับรับช่วงล่าสุด</th>
                                         <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">สถานีปัจจุบัน (Current Stage)</th>
                                         <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b text-center">จัดการ</th>
                                     </tr>
@@ -476,13 +460,14 @@
                 
                 bk.orders.forEach(o => {
                     const stage = getOrderStage(o);
+                    const crew = monitorAssignedCrew(o);
                     
                     html += `
                         <tr class="hover:bg-slate-50">
                             <td class="py-2 px-3 font-mono text-[10px] text-slate-500">${o.order_id}</td>
-                            <td class="py-2 px-3 text-[11px] font-bold text-slate-700">${o.container_1_no ? `<a class="text-blue-700 underline" href="/booking-list.html?select=${encodeURIComponent(bk.booking_no)}&amp;month=${encodeURIComponent(String(bk.run_date || "").slice(0, 7))}">${o.container_1_no}</a>` : '<span class="text-slate-300">-</span>'} <br><span class="text-[9px] text-slate-400 font-normal">ซีล: ${o.seal_no || '-'}</span></td>
-                            <td class="py-2 px-3 text-[11px] font-bold text-blue-800">${o.leg1_plate || '<span class="text-slate-300">-</span>'}</td>
-                            <td class="py-2 px-3 text-[11px] text-slate-600">${o.leg1_driver || '<span class="text-slate-300">-</span>'}</td>
+                            <td class="py-2 px-3 text-[11px] font-bold text-slate-700">${o.container_1_no ? `<a class="text-blue-700 underline" href="/booking-list.html?select=${encodeURIComponent(bk.booking_no)}&amp;month=${encodeURIComponent(String(bk.run_date || "").slice(0, 7))}">${o.container_1_no}</a>` : '<span class="text-slate-300">-</span>'} <br><span class="text-[9px] text-slate-400 font-normal">ซีล: ${o.seal_1_no || '-'}</span></td>
+                            <td class="py-2 px-3 text-[11px] font-bold text-blue-800">${monitorCrewText(crew.plate) || '<span class="text-slate-300">-</span>'}</td>
+                            <td class="py-2 px-3 text-[11px] text-slate-600">${monitorCrewText(crew.driver) || '<span class="text-slate-300">-</span>'}<br><small>${monitorCrewText(crew.label)}</small></td>
                             <td class="py-2 px-3"><span class="px-2.5 py-1 rounded border text-[10px] ${stage.badge}">${stage.label}</span></td>
                             <td class="py-2 px-3 text-center">
                                 <a href="/booking-manage.html?select=${encodeURIComponent(bk.booking_no)}&amp;month=${encodeURIComponent(String(bk.run_date || "").slice(0, 7))}" class="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white px-2 py-1 rounded text-[10px] font-bold transition-colors border border-blue-200 inline-block shadow-sm">
@@ -499,7 +484,7 @@
             });
 
             if(countShow === 0) {
-                html = `<tr><td colspan="7" class="text-center py-10 text-slate-500 font-medium"><i class="fa-solid fa-box-open text-3xl mb-3 block text-slate-300"></i>ไม่มีงานวิ่งของวันนี้ หรือไม่มีงานค้างในระบบ</td></tr>`;
+                html = `<tr><td colspan="11" class="text-center py-10 text-slate-500 font-medium"><i class="fa-solid fa-box-open text-3xl mb-3 block text-slate-300"></i>ไม่มีงานวิ่งของวันนี้ หรือไม่มีงานค้างในระบบ</td></tr>`;
             }
 
             tbody.innerHTML = html;
@@ -520,7 +505,7 @@
         }
     </script>
     
-    <script src="/js/auth.js"></script>
-    <script src="/js/password.js"></script>
+    <script src="/js/auth.js?v=20261123d"></script>
+    <script src="/js/password.js?v=20261123d"></script>
 </body>
 </html>

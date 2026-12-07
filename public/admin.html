@@ -65,6 +65,7 @@
         }
         .btn-action-delete:hover { background-color: #fecaca; color: #b91c1c; }
     </style>
+<link rel="stylesheet" href="/css/admin-shell.css?v=20261123c">
 </head>
 <body class="bg-bglight text-slate-800 h-screen overflow-hidden flex flex-col">
 
@@ -100,6 +101,7 @@
             <a href="#" onclick="switchMasterTab('truck_assignments')" id="menu-truck_assignments" class="sidebar-item flex items-center gap-3 px-6 py-3 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"><i class="fa-solid fa-link w-5 text-center"></i> จับคู่รถ-คนขับ (Assign)</a>
 
             <div class="px-6 mt-6 mb-3 text-xs font-bold text-slate-400 uppercase tracking-wider">General Master</div>
+            <a href="/admin-container-sizes.html" class="sidebar-item flex items-center gap-3 px-6 py-3 text-slate-600 hover:bg-slate-50 hover:text-slate-900"><i class="fa-solid fa-box w-5 text-center"></i> ขนาด / ประเภทตู้</a>
             <a href="#" onclick="switchMasterTab('customers')" id="menu-customers" class="sidebar-item flex items-center gap-3 px-6 py-3 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"><i class="fa-solid fa-building w-5 text-center"></i> ลูกค้า (Customers)</a>
             <a href="#" onclick="switchMasterTab('rates')" id="menu-rates" class="sidebar-item flex items-center gap-3 px-6 py-3 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"><i class="fa-solid fa-hand-holding-dollar w-5 text-center"></i> เรทราคา (Rates)</a>
         </nav>
@@ -168,7 +170,8 @@
     <script>
         // 🌟 โค้ดส่วนนี้จะสั่งเปิดแท็บ "ผู้ใช้งาน" อัตโนมัติเมื่อเข้ามาหน้า Admin
         window.addEventListener('DOMContentLoaded', () => {
-            switchMasterTab('users');
+            const requested = location.hash.slice(1);
+            switchMasterTab(Object.hasOwn(masterConfigs, requested) ? requested : 'users');
         });
 
         // --- 📊 State & Configs ---
@@ -179,6 +182,7 @@
         let globalRolesList = ['Admin', 'User', 'Operation']; 
         let globalTruckList = [];
         let globalDriverList = [];
+        let globalTruckTypes = {};
         let globalCustomersList = []; 
 
         const masterConfigs = {
@@ -208,7 +212,7 @@
                 columns: [
                     { readOnly: true, className: 'bg-slate-50 htCenter' }, 
                     { type: 'text', className: 'font-bold text-primary' }, 
-                    { type: 'dropdown', source: ['6W', '10W', '12W*2', 'เงินสด'], className: 'htCenter' }, 
+                    { type: 'text', className: 'htCenter' },
                     { type: 'dropdown', source: ['ACTIVE', 'INACTIVE', 'MAINTENANCE'], className: 'htCenter font-bold' },
                     { type: 'text' }, { type: 'text' }
                 ]
@@ -278,7 +282,10 @@
         }
 
         async function switchMasterTab(type) {
+            if (!Object.hasOwn(masterConfigs, type)) return;
+            history.replaceState(null, '', '#'+type);
             currentMasterType = type;
+            document.getElementById('btn-save-master').disabled=true;
             const cfg = masterConfigs[type];
             deletedIdsList = []; 
 
@@ -305,8 +312,11 @@
             try {
                 let rawRows = [];
                 const response = await fetch(cfg.endpoint);
+                if(!response.ok)throw Error('โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่');
                 if (response.ok) {
                     const result = await response.json();
+                    if(!result.success)throw Error(result.message||'โหลดข้อมูลไม่สำเร็จ');
+                    if(currentMasterType!==type)return;
                     if (result.success && Array.isArray(result.data)) {
                         rawRows = result.data;
                     }
@@ -314,6 +324,7 @@
                     if (type === 'truck_assignments') {
                         if (result.truckList) globalTruckList = result.truckList;
                         if (result.driverList) globalDriverList = result.driverList;
+                        globalTruckTypes=result.truckTypes||{};
                     }
                 }
 
@@ -361,6 +372,7 @@
                             let needsRender = false;
                             changes.forEach(([row, prop, oldValue, newValue]) => {
                                 if (oldValue !== newValue) {
+                                    if(type==='truck_assignments'&&Number(prop)===1&&source!=='fleet-type')this.setDataAtCell(row,2,globalTruckTypes[newValue]||'','fleet-type');
                                     let rData = this.getSourceDataAtRow(this.toPhysicalRow(row));
                                     if (rData) rData._isUnsaved = true;
                                     needsRender = true;
@@ -371,7 +383,8 @@
                     },
                     afterColumnResize: function() { saveUIState('master_' + currentMasterType, { colWidths: this.getPlugin('manualColumnResize').manualColumnWidths }); }
                 });
-            } catch (err) {}
+                document.getElementById('btn-save-master').disabled=false;
+            } catch (err) {if(currentMasterType===type){if(hotMasterInstance){hotMasterInstance.destroy();hotMasterInstance=null;}alert(err.message);}}
         }
 
         document.getElementById('global-search').addEventListener('input', function(e) {
@@ -462,6 +475,9 @@
 
         async function saveCurrentMaster() {
             if (!hotMasterInstance) return;
+            const editor=hotMasterInstance.getActiveEditor?.();
+            if(editor?.isOpened?.()&&!await new Promise(resolve=>editor.finishEditing(false,false,valid=>resolve(valid!==false))))return alert('กรุณาตรวจช่องที่กำลังแก้ไข');
+            if(currentMasterType==='truck_assignments'&&document.getElementById('global-search').value.trim())return alert('ล้างคำค้นหาก่อนบันทึกการจับคู่ เพื่อรักษารายการที่ซ่อนอยู่');
             const btn = document.getElementById('btn-save-master');
             const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...'; btn.disabled = true;
@@ -517,5 +533,6 @@
     
     <!-- 2. ใส่สคริปต์เปลี่ยนรหัสผ่าน (เพิ่มกุญแจมุมขวาบน) -->
     <script src="/js/password.js"></script>
+<script src="/js/admin-shell.js?v=20261123c"></script>
 </body>
 </html>

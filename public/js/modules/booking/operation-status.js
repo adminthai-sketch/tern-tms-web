@@ -1,28 +1,75 @@
-// One display rule for Dispatch and Monitor. Does not calculate financial amounts.
+// Shared by Dispatch, Monitor and the API. Planned appointments/crews are not actual progress.
+function tmsOperationDone(order, leg) {
+    const yes = value => value === true || value === 'true';
+    const actual = ['actual_drop_date', 'actual_load_date', 'actual_return_date'][leg - 1];
+    return yes(order['leg' + leg + '_completed']) || !!order[actual];
+}
+
+function tmsOperationLastLeg(order) {
+    if (['IMPORT', 'EXPORT'].includes(String(order.mode || '').toUpperCase())) return 3;
+    if (order.is_drop_only === true || order.is_drop_only === 'true') return 1;
+    return order.mode === 'TRANSFER' || String(order.job_type || '').toUpperCase() === 'DOMESTIC' ? 2 : 3;
+}
+
+function tmsOperationContainer(order) {
+    return String(order.container_1_no || '').trim() ? 'ได้เบอร์ตู้แล้ว' : 'ยังไม่ได้เบอร์ตู้';
+}
+
+function tmsOperationYard(order) {
+    const delivered = tmsOperationDone(order, 2), returned = tmsOperationDone(order, 3);
+    if (returned) return null;
+    const segment = delivered ? 'after_delivery' : 'after_pickup';
+    const stops = order.confirmed_stops || order._dynamicStops || [];
+    return stops.filter(stop => stop.segment === segment && (stop.completed === true || stop.completed === 'true') && !stop.released_at)
+        .sort((a, b) => b.position - a.position || String(b.stop_id).localeCompare(String(a.stop_id)))[0] || null;
+}
+
 function tmsOperationStage(order) {
-    const yes=value=>value===true||value==='true';
-    const domestic=String(order.job_type||'').toUpperCase()==='DOMESTIC';
-    const shortJob=order.mode==='TRANSFER'||domestic,dropOnly=yes(order.is_drop_only);
-    let key;
-    if(['รอวางบิล','ปิดงาน','คืนตู้แล้ว'].includes(order.overall_status)||
-        (dropOnly?(yes(order.leg1_completed)||order.actual_drop_date):shortJob?(yes(order.leg2_completed)||order.actual_load_date):(yes(order.leg3_completed)||order.actual_return_date)))key='completed';
-    else if(![1,2,3].some(n=>order['leg'+n+'_plate']||order['leg'+n+'_driver'])&&![1,2,3].some(n=>yes(order['leg'+n+'_completed']))&&!order.actual_drop_date&&!order.actual_load_date)key='waiting';
-    else if(!yes(order.leg1_completed)&&!order.actual_drop_date&&!order.actual_load_date&&!yes(order.leg2_completed))key='pickup';
-    else if(!domestic&&!String(order.container_1_no||'').trim()&&!yes(order.leg2_completed)&&!order.actual_load_date)key='container';
-    else if(!yes(order.leg2_completed)&&!order.actual_load_date)key='delivery';
-    else key='return';
-    const labels={waiting:'รอจัดรถ',pickup:order.mode==='IMPORT'?'PICK UP · รับตู้หนักที่ท่าเรือ':'PICK UP · รับตู้เปล่า',container:'ลงข้อมูลตู้',delivery:order.mode==='IMPORT'?'DELIVERY · โรงงานลงของ':'DELIVERY · โรงงานบรรจุ',return:order.mode==='IMPORT'?'RETURN · คืนตู้เปล่า':'RETURN · ส่งตู้หนักเข้าท่าเรือ',completed:'ปิดงาน'};
-    const tones={waiting:'slate',pickup:'blue',container:'blue',delivery:'amber',return:'purple',completed:'emerald'};
-    const tone=tones[key];return {key,label:labels[key],badge:`bg-${tone}-100 text-${tone}-700 border-${tone}-200`};
+    const isImport = String(order.mode || '').toUpperCase() === 'IMPORT';
+    const last = tmsOperationLastLeg(order);
+    const done = leg => tmsOperationDone(order, leg);
+    const tones = {waiting:'slate', pickup:'blue', ready:'cyan', transit:'sky', parked:'slate', yard:'orange', delivery:'amber', return:'purple', completed:'emerald'};
+    const make = (key, label, leg, detail = {}) => {
+        const tone = tones[key];
+        return {key, bucket:key === 'waiting' ? 'pickup' : key, label, leg, containerLabel:tmsOperationContainer(order),
+            badge:`bg-${tone}-100 text-${tone}-700 border-${tone}-200`, ...detail};
+    };
+    if (done(last)) return make('completed', 'ปิดงาน', last);
+    const hasActualFields = [1,2,3].some(n => Object.hasOwn(order, 'leg' + n + '_completed')) ||
+        ['actual_drop_date','actual_load_date','actual_return_date'].some(key => Object.hasOwn(order, key));
+    if (!hasActualFields && ['ปิดงาน','คืนตู้แล้ว','รอวางบิล'].includes(order.overall_status)) return make('completed', 'ปิดงาน', last);
+    const yard = tmsOperationYard(order);
+    if (yard) return make('yard', 'ฝาก' + ((done(2) ? !isImport : isImport) ? 'ตู้หนัก' : 'ตู้เปล่า') + 'ที่ลาน ' + (yard.location || 'ยังไม่ระบุชื่อ'),
+        yard.segment === 'after_delivery' ? 3 : 2, {stop:yard});
+    let leg = done(2) ? 3 : done(1) ? 2 : 1;
+    for (let n = leg; n <= last; n++) if (['travelling','parked','working'].includes(order['leg' + n + '_activity'])) leg = n;
+    const activity = order['leg' + leg + '_activity'];
+    const target = leg === 1 ? (isImport ? 'ท่าเรือรับตู้หนัก' : 'ลานรับตู้เปล่า') : leg === 2 ? (order.factory || 'โรงงาน') :
+        (isImport ? (order.destination || 'ลานคืนตู้เปล่า') : (order.destination || 'ท่าเรือ'));
+    if (activity === 'parked') return make('parked', 'จอดพักพร้อมตู้ · รอไป ' + target, leg);
+    if (activity === 'travelling') return make('transit', 'กำลังเดินทางไป ' + target, leg);
+    if (activity === 'working') return make(leg === 1 ? 'pickup' : leg === 2 ? 'delivery' : 'return',
+        leg === 1 ? 'กำลังรับตู้' : leg === 2 ? (isImport ? 'โรงงาน · กำลังลงสินค้า' : 'โรงงาน · กำลังบรรจุ') :
+            (isImport ? 'กำลังคืนตู้เปล่า' : 'กำลังส่งตู้หนักเข้าท่าเรือ'), leg);
+    if (leg === 3) return make('return', isImport ? 'ลงสินค้าเสร็จ · รอคืนตู้เปล่า' : 'บรรจุเสร็จ · รอส่งตู้หนักเข้าท่า', leg);
+    if (leg === 2) return make('ready', 'รับตู้แล้ว · รอไปโรงงาน', leg);
+    const planned = order.leg1_plate || order.leg1_driver;
+    return make(planned ? 'pickup' : 'waiting', planned ? 'รอรับตู้' : 'รอจัดรถรับตู้', leg);
 }
+
 function tmsBookingSummary(orders) {
-    const unique=[...new Map(orders.map(order=>[order.order_id,order])).values()];
-    const counts={pickup:0,delivery:0,return:0,completed:0,waiting:0,container:0};
-    let containers=0;
-    for(const order of unique){
-        const stage=tmsOperationStage(order).key;
-        if(stage==='waiting'||stage==='container'){counts[stage]++;counts.pickup++;}else counts[stage]++;
-        if(String(order.job_type||'').toUpperCase()!=='DOMESTIC')containers+=1+Number(!!(String(order.container_2_no||'').trim()||String(order.seal_2_no||'').trim()||Number(order.tare_2)>0||Number(order.max_gross_2)>0));
+    const unique = [...new Map(orders.map(order => [order.order_id, order])).values()];
+    const counts = {pickup:0, ready:0, transit:0, parked:0, yard:0, delivery:0, return:0, completed:0, waiting:0, container:0};
+    let containers = 0;
+    for (const order of unique) {
+        const stage = tmsOperationStage(order);
+        counts[stage.bucket]++;
+        if (stage.key === 'waiting') counts.waiting++;
+        if (!String(order.container_1_no || '').trim() && String(order.job_type || '').toUpperCase() !== 'DOMESTIC') counts.container++;
+        if (String(order.job_type || '').toUpperCase() !== 'DOMESTIC') containers += 1 + Number(!!(
+            String(order.container_2_no || '').trim() || String(order.seal_2_no || '').trim() || Number(order.tare_2) > 0 || Number(order.max_gross_2) > 0));
     }
-    return {total:unique.length,containers,counts};
+    return {total:unique.length, containers, counts};
 }
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {tmsOperationStage, tmsOperationDone, tmsOperationLastLeg, tmsOperationYard, tmsBookingSummary};

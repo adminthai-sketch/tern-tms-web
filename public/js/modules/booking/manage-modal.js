@@ -134,6 +134,7 @@ window.openDispatchModal = function(rowVisualIndex) {
     document.getElementById('is-drop-only').checked = (rData.is_drop_only === true || rData.is_drop_only === 'true');
 
     renderDispatchEndpoint(currentJobMode, jobType);
+    workspaceLoadActivityFields(rData);
     const modal = document.getElementById('dispatch-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -148,7 +149,8 @@ function renderDispatchEndpoint(mode, jobType) {
     const badge = document.getElementById('endpoint-badge');
     
     // ลอจิกอ่านใจจุดปิดจ๊อบ
-    if (document.getElementById('is-drop-only').checked) {
+    const regular = mode === 'IMPORT' || mode === 'EXPORT';
+    if (!regular && document.getElementById('is-drop-only').checked) {
         badge.innerHTML = `<i class="fa-solid fa-anchor"></i> <span>ฝากลาน (Drop Only)</span>`;
         badge.className = "bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-lg text-sm shadow-md flex items-center gap-2 border border-amber-300";
         document.getElementById('endpoint-leg1').classList.remove('hidden');
@@ -162,6 +164,10 @@ function renderDispatchEndpoint(mode, jobType) {
         badge.innerHTML = `<i class="fa-solid fa-ship"></i> <span>คืนตู้ (RETURN)</span>`;
         badge.className = "bg-purple-100 text-purple-800 font-bold px-3 py-1 rounded-lg text-sm shadow-md flex items-center gap-2 border border-purple-300";
         document.getElementById('endpoint-leg3').classList.remove('hidden');
+    }
+    if (regular) {
+        document.getElementById('endpoint-leg1').classList.remove('hidden');
+        document.getElementById('endpoint-leg2').classList.remove('hidden');
     }
 
 }
@@ -222,6 +228,7 @@ window.copyTruck = async function(fromLegStr, toLegNum) {
 function readDispatchModalFields() {
     return {
         order_id: currentDispatchOrder.order_id,
+        ...workspaceReadActivityFields(),
         booking_no: currentDispatchOrder.booking_no,
         is_drop_only: document.getElementById('is-drop-only').checked,
         

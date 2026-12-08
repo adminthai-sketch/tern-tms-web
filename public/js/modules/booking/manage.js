@@ -280,8 +280,9 @@ let dispatchBooking = '';
 let containerQuickFilter = '';
 
 function getDispatchStage(row) {
-    const stage=tmsOperationStage(row).key;
-    return {completed:'done',waiting:'pickup',container:'container',pickup:'pickup',delivery:'factory',return:'return'}[stage];
+    const stage=tmsOperationStage(row);
+    return {completed:'done',waiting:'pickup',pickup:'pickup',ready:'factory',delivery:'factory',return:'return'}[stage.key] ||
+        (stage.leg === 3 ? 'return' : stage.leg === 2 ? 'factory' : 'pickup');
 }
 
 function renderDispatchStages(booking, rows) {

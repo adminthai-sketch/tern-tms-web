@@ -7,11 +7,12 @@ test('Dispatch and Monitor use the same stage for actual times, checkboxes and f
     const monitor=read('public/booking-monitor.html').match(/function getOrderStage\(o\) \{[^}]*\}/)[0];
     vm.runInContext(dispatch+'\n'+monitor,ctx);
     const cases=[[{mode:'EXPORT'},'waiting'],[{mode:'EXPORT',leg1_plate:'A',leg3_plate:'Future C'},'pickup'],
-        [{mode:'EXPORT',leg1_completed:true},'container'],[{mode:'EXPORT',leg1_completed:true,container_1_no:'CONT'},'delivery'],
+        [{mode:'EXPORT',leg1_completed:true},'ready'],[{mode:'EXPORT',leg1_completed:true,container_1_no:'CONT'},'ready'],
+        [{mode:'EXPORT',leg1_completed:true,leg2_activity:'working'},'delivery'],
         [{mode:'EXPORT',leg1_completed:true,leg2_completed:true,leg3_plate:'Future C'},'return'],
         [{mode:'IMPORT',leg3_completed:true},'completed'],[{mode:'TRANSFER',leg2_completed:true},'completed'],
         [{job_type:'DOMESTIC',actual_load_date:'2026-11-30 08:00'},'completed']];
-    const map={waiting:'pickup',pickup:'pickup',container:'container',delivery:'factory',return:'return',completed:'done'};
+    const map={waiting:'pickup',pickup:'pickup',ready:'factory',delivery:'factory',return:'return',completed:'done'};
     for(const [row,key]of cases){assert.equal(ctx.getOrderStage(row).key,key);assert.equal(ctx.getDispatchStage(row),map[key]);}
 });
 test('Booking totals count unique Orders and separate the second container from trip counts',()=>{
@@ -27,7 +28,7 @@ test('Monitor retains the full Booking total when the active view hides older co
     const html=read('public/booking-monitor.html'),script=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('let rawShipments'));
     vm.runInContext(script,ctx);vm.runInContext("renderTable=()=>{};rawShipments=[{order_id:'A',booking_no:'BK',run_date:'2020-01-01',leg1_plate:'A'},{order_id:'B',booking_no:'BK',run_date:'2020-01-01',leg3_completed:true}];processAndGroupData();",ctx);
     const result=vm.runInContext('groupedBookings[0]',ctx);assert.equal(result.container_count,2);assert.equal(result.orders.length,1);assert.equal(result.stageCount.completed,1);
-    assert.match(html,/colspan="11"/);assert.ok(!html.includes('สถานีงาน / เที่ยววิ่ง'));
+    assert.match(html,/colspan="15"/);assert.ok(!html.includes('สถานีงาน / เที่ยววิ่ง'));
 });
 test('deposit UI follows factory appointment and displays yard names rather than an empty count',()=>{
     const ctx=vm.createContext({localStorage:{getItem:()=>null}}),grid=read('public/js/modules/booking/workspace-grid.js');

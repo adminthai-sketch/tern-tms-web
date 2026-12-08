@@ -18,8 +18,8 @@ function applyBillingCSS() {
         const style = document.createElement('style');
         style.id = 'tms-billing-css';
         style.innerHTML = `
-            .handsontable td { vertical-align: middle !important; border-color: #cbd5e1; font-size: 11px !important; padding: 2px 4px !important; }
-            .handsontable th { background-color: #f8fafc; color: #1e293b; font-weight: 700 !important; border-color: #94a3b8; font-size: 11px !important; }
+            .tms-grid td { vertical-align: middle !important; border-color: #cbd5e1; font-size: 11px !important; padding: 2px 4px !important; }
+            .tms-grid th { background-color: #f8fafc; color: #1e293b; font-weight: 700 !important; border-color: #94a3b8; font-size: 11px !important; }
             .badge-pending { background-color: #fef2f2; color: #ef4444; border: 1px solid #fca5a5; padding: 1px 4px; border-radius: 4px; font-size: 9px; font-weight: bold; }
             .badge-partial { background-color: #fffbeb; color: #d97706; border: 1px solid #fcd34d; padding: 1px 4px; border-radius: 4px; font-size: 9px; font-weight: bold; }
             .badge-billed { background-color: #f0fdf4; color: #10b981; border: 1px solid #6ee7b7; padding: 1px 4px; border-radius: 4px; font-size: 9px; font-weight: bold; }
@@ -321,7 +321,7 @@ function initMasterGrid(data) {
     if (hotMasterInstance) hotMasterInstance.destroy();
 
     const bookingLinkRenderer = function(instance, td, row, col, prop, value) {
-        Handsontable.renderers.HtmlRenderer.apply(this, arguments);
+        TmsGrid.renderers.HtmlRenderer.apply(this, arguments);
         const valStr = value ? String(value) : '';
         if (valStr.includes('ไม่พบ')) { td.innerHTML = `<span class="text-slate-400 italic">${valStr}</span>`; return; }
         
@@ -336,7 +336,7 @@ function initMasterGrid(data) {
     };
 
     const statusRenderer = function(instance, td, row, col, prop, value) {
-        Handsontable.renderers.HtmlRenderer.apply(this, arguments);
+        TmsGrid.renderers.HtmlRenderer.apply(this, arguments);
         td.style.textAlign = 'center'; 
         if (!value) return; 
         if(value.includes('วางบิลครบ')) td.innerHTML = `<span class="badge-billed"><i class="fa-solid fa-check"></i> ${value}</span>`; 
@@ -345,7 +345,7 @@ function initMasterGrid(data) {
     };
 
     const ivListRenderer = function(instance, td, row, col, prop, value) {
-        Handsontable.renderers.HtmlRenderer.apply(this, arguments);
+        TmsGrid.renderers.HtmlRenderer.apply(this, arguments);
         if (!value || value === '-') { td.innerHTML = '<span class="text-slate-300 italic text-[10px]">-</span>'; return; }
         const ivs = String(value).split(', ');
         td.innerHTML = ivs.map(iv => `<span class="iv-pill">${iv}</span>`).join(' ');
@@ -355,7 +355,7 @@ function initMasterGrid(data) {
         { booking_no: 'ไม่พบรายการข้อมูล', billing_status: '-', run_date: '-', customer_name: '-', total_count: 0, pending_count: 0, disp_iv: '-', total_amount: 0, billed_amount: 0, pending_amount: 0 }
     ];
 
-    hotMasterInstance = new Handsontable(container, {
+    hotMasterInstance = new TmsGrid(container, {
         data: tableData,
         wordWrap: false, autoRowSize: false, rowHeights: 36, fixedColumnsLeft: 1,
         colHeaders: [
@@ -376,6 +376,6 @@ function initMasterGrid(data) {
             { data: 'pending_amount', type: 'numeric', numericFormat: { pattern: '0,0.00' }, readOnly: true, className: 'htRight htMiddle font-bold text-red-600 bg-red-50/20' }
         ],
         colWidths: [220, 150, 95, 160, 85, 80, 200, 110, 110, 110],
-        rowHeaders: true, width: '100%', height: '100%', stretchH: 'all', manualColumnResize: true, licenseKey: 'non-commercial-and-evaluation'
+        rowHeaders: true, width: '100%', height: '100%', stretchH: 'all', manualColumnResize: true
     });
 }

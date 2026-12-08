@@ -21,6 +21,7 @@ function routesFor(file, pool) {
             if (name === '../lib/handoffs') return require('../lib/handoffs');
             if (name === '../lib/session') return {readSession:()=>null};
             if (name === '../lib/shipment-leg-writes') return require('../lib/shipment-leg-writes');
+            if (name === '../lib/dispatch-activity') return require('../lib/dispatch-activity');
             throw new Error('Unexpected dependency: ' + name);
         }
     };
@@ -150,8 +151,8 @@ test('dispatch patch preserves omitted fields and computes status from the actua
         [{ mode: 'EXPORT', leg2_completed: true }, { actual_load_date: '2026-11-18 10:00' }, 'กำลังเดินทาง'],
         [{ mode: 'EXPORT' }, { actual_return_date: '2026-11-18 10:00' }, 'รอวางบิล'],
         [{ mode: 'TRANSFER' }, { actual_load_date: '2026-11-18 10:00' }, 'รอวางบิล'],
-        [{ mode: 'IMPORT', job_type: 'Domestic' }, { actual_load_date: '2026-11-18 10:00' }, 'รอวางบิล'],
-        [{ mode: 'EXPORT', is_drop_only: true }, { actual_drop_date: '2026-11-18 10:00' }, 'รอวางบิล']
+        [{ mode: 'IMPORT', job_type: 'Domestic' }, { actual_load_date: '2026-11-18 10:00' }, 'กำลังเดินทาง'],
+        [{ mode: 'EXPORT', is_drop_only: true }, { actual_drop_date: '2026-11-18 10:00' }, 'กำลังเดินทาง']
     ]) {
         const calls = [];
         const client = { release() {}, async query(sql, params) {
@@ -296,6 +297,7 @@ function frontend(file, elements = {}) {
     Object.assign(context, context.window);
     context.window = context;
     vm.createContext(context);
+    if (file.includes('/billing/')) vm.runInContext(read('public/js/modules/billing/grid-support.js'), context);
     vm.runInContext(read(file), context, { filename: file });
     return { context, alerts, run: code => vm.runInContext(code, context) };
 }

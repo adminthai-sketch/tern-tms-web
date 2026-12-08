@@ -13,5 +13,8 @@
     "multer": "^2.4.0",
     "pg": "^8.11.5",
     "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "happy-dom": "21.0.4"
   }
 }

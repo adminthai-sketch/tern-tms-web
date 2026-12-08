@@ -43,7 +43,7 @@
         .handsontable td.deadline-overdue { background:#991b1b!important; color:white; font-weight:800; animation:deadline-pulse 0.8s infinite; }
         @keyframes deadline-pulse { 50% { box-shadow:inset 0 0 0 3px #ef4444; color:#fca5a5; } }
     </style>
-<link rel="stylesheet" href="/css/multi-filters.css?v=20261130">
+<link rel="stylesheet" href="/css/multi-filters.css?v=20261208">
 </head>
 <body class="bg-bglight text-slate-800 h-screen overflow-hidden flex flex-col relative">
 
@@ -210,7 +210,7 @@
                             <!-- 🌟 ปุ่มแสตมป์เวลาจริงปิดจ๊อบ (ถ้าจบที่ Drop Only) 🌟 -->
                             <div id="endpoint-leg1" class="hidden mt-4 bg-emerald-50 border border-emerald-200 p-3 rounded-lg flex flex-col gap-2">
                                 <label class="text-[11px] font-bold text-emerald-700 flex items-center justify-between">
-                                    <span><i class="fa-solid fa-flag-checkered text-emerald-500"></i> <b>เวลาฝากตู้จริง (Actual)</b></span>
+                                    <span><i class="fa-solid fa-flag-checkered text-emerald-500"></i> <b>เวลารับตู้สำเร็จจริง (Actual)</b></span>
                                     <button onclick="stampCurrentTime('modal-leg1-actual')" class="bg-emerald-600 text-white px-2 py-1 rounded shadow text-[9px] hover:bg-emerald-700">แสตมป์เวลา ณ ตอนนี้</button>
                                 </label>
                                 <input type="datetime-local" id="modal-leg1-actual" class="w-full text-xs font-bold text-emerald-800 bg-white border border-emerald-300 rounded-lg px-2 py-2 outline-none focus:ring-2 focus:ring-emerald-400">
@@ -261,7 +261,7 @@
                             <!-- 🌟 ปุ่มแสตมป์เวลาจริงปิดจ๊อบ (ถ้าจบที่ DELIVERY) 🌟 -->
                             <div id="endpoint-leg2" class="hidden mt-4 bg-emerald-50 border border-emerald-200 p-3 rounded-lg flex flex-col gap-2">
                                 <label class="text-[11px] font-bold text-emerald-700 flex items-center justify-between">
-                                    <span><i class="fa-solid fa-flag-checkered text-emerald-500"></i> <b>เวลาส่งมอบจริง (Actual)</b></span>
+                                    <span><i class="fa-solid fa-flag-checkered text-emerald-500"></i> <b>เวลาบรรจุ / ลงสินค้าเสร็จจริง</b></span>
                                     <button onclick="stampCurrentTime('modal-leg2-actual')" class="bg-emerald-600 text-white px-2 py-1 rounded shadow text-[9px] hover:bg-emerald-700">แสตมป์เวลา ณ ตอนนี้</button>
                                 </label>
                                 <input type="datetime-local" id="modal-leg2-actual" class="w-full text-xs font-bold text-emerald-800 bg-white border border-emerald-300 rounded-lg px-2 py-2 outline-none focus:ring-2 focus:ring-emerald-400">
@@ -336,27 +336,28 @@
     </div>
 </div>
 
-<script src="/js/modules/booking/operation-status.js?v=20261130"></script>
-<script src="/js/modules/booking/multi-filters.js?v=20261130"></script>
-<script src="js/modules/booking/manage.js?v=20261130"></script>
-<script src="js/session-login.js?v=20261130"></script>
-<script src="js/modules/booking/manage-grid-legacy.js?v=20261130"></script>
-<script src="js/modules/booking/fleet-options.js?v=20261130"></script>
-<script src="js/modules/booking/manage-modal.js?v=20261130"></script>
-<link rel="stylesheet" href="css/dispatch-stations.css?v=20261130">
-<script src="js/modules/booking/workspace-stations.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-containers.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-fleet-quick.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-handoffs.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-grid.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-persistence.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-finance.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-export.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-stops.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-time.js?v=20261130"></script>
-<script src="js/modules/booking/workspace-toolbar.js?v=20261130"></script>
-<script src="/js/auth.js?v=20261130"></script>
-<script src="/js/password.js?v=20261130"></script>
-<script src="/js/modules/booking/filter-adapter.js?v=20261130"></script>
+<script src="/js/modules/booking/operation-status.js?v=20261208"></script>
+<script src="/js/modules/booking/multi-filters.js?v=20261208"></script>
+<script src="js/modules/booking/manage.js?v=20261208"></script>
+<script src="js/session-login.js?v=20261208"></script>
+<script src="js/modules/booking/manage-grid-legacy.js?v=20261208"></script>
+<script src="js/modules/booking/fleet-options.js?v=20261208"></script>
+<script src="js/modules/booking/manage-modal.js?v=20261208"></script>
+<link rel="stylesheet" href="css/dispatch-stations.css?v=20261208">
+<script src="js/modules/booking/workspace-stations.js?v=20261208"></script>
+<script src="js/modules/booking/workspace-containers.js?v=20261208"></script>
+<script src="js/modules/booking/workspace-fleet-quick.js?v=20261208"></script>
+<script src="js/modules/booking/workspace-handoffs.js?v=20261208"></script>
+<script src="js/modules/booking/workspace-activity.js?v=20261208"></script>
+<script src="js/modules/booking/workspace-grid.js?v=20261208"></script>
+<script src="js/modules/booking/workspace-persistence.js?v=20261208"></script>
+<script src="js/modules/booking/workspace-finance.js?v=20261208"></script>
+<script src="js/modules/booking/workspace-export.js?v=20261208"></script>
+<script src="js/modules/booking/workspace-stops.js?v=20261208"></script>
+<script src="js/modules/booking/workspace-time.js?v=20261208"></script>
+<script src="js/modules/booking/workspace-toolbar.js?v=20261208"></script>
+<script src="/js/auth.js?v=20261208"></script>
+<script src="/js/password.js?v=20261208"></script>
+<script src="/js/modules/booking/filter-adapter.js?v=20261208"></script>
 </body>
 </html>

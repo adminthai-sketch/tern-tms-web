@@ -266,7 +266,7 @@ function initDetailGrid(data) {
     if (hotDetailInstance) hotDetailInstance.destroy();
 
     const ivRenderer = function(instance, td, row, col, prop, value) {
-        Handsontable.renderers.TextRenderer.apply(this, arguments);
+        TmsGrid.renderers.TextRenderer.apply(this, arguments);
         td.style.fontWeight = 'bold';
         td.style.textAlign = 'center';
         td.style.verticalAlign = 'middle';
@@ -285,7 +285,7 @@ function initDetailGrid(data) {
     };
 
     const arRenderer = function(instance, td, row, col, prop, value) {
-        Handsontable.renderers.TextRenderer.apply(this, arguments);
+        TmsGrid.renderers.TextRenderer.apply(this, arguments);
         td.style.fontWeight = 'bold';
         td.style.textAlign = 'center';
         td.style.verticalAlign = 'middle';
@@ -298,7 +298,7 @@ function initDetailGrid(data) {
         }
     };
 
-    hotDetailInstance = new Handsontable(container, {
+    hotDetailInstance = new TmsGrid(container, {
         data: data.length > 0 ? data : [{}],
         wordWrap: false, autoRowSize: false, rowHeights: 30, fixedColumnsLeft: 2,
         colHeaders: [
@@ -325,13 +325,13 @@ function initDetailGrid(data) {
             { data: 'billing_remark', type: 'text', className: 'htLeft htMiddle' }
         ],
         colWidths: [45, 110, 120, 85, 105, 50, 80, 130, 110, 100, 75, 75, 75, 75, 80, 120],
-        rowHeaders: true, width: '100%', height: '100%', stretchH: 'all', manualColumnResize: true, licenseKey: 'non-commercial-and-evaluation',
+        rowHeaders: true, width: '100%', height: '100%', stretchH: 'all', manualColumnResize: true,
         afterChange: function(changes, src) {
             if (src !== 'loadData' && changes) {
                 let needRender = false;
                 changes.forEach(([row, prop, oldVal, newVal]) => {
                     if (prop !== '_selected' && oldVal !== newVal) {
-                        const rowData = hotDetailInstance.getSourceDataAtRow(row);
+                        const rowData = hotDetailInstance.getSourceDataAtRow(hotDetailInstance.toPhysicalRow(row));
                         if (rowData._selected !== true) {
                             rowData._selected = true;
                             needRender = true;
@@ -351,6 +351,7 @@ window.saveDetailBillingChanges = async function() {
         alert('⚠️ ไม่พบข้อมูลตารางตู้');
         return;
     }
+    if (!await billingFinishEditing(hotDetailInstance)) {alert('กรุณาตรวจข้อมูลในช่องที่กำลังแก้ไข');return;}
 
     const sourceData = hotDetailInstance.getSourceData() || [];
     const rowsToSave = sourceData.filter(r => r.order_id);

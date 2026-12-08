@@ -8,8 +8,14 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Prompt', 'sans-serif'] } } } }</script>
-    <link href="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.js"></script>
+    <script src="/vendor/ag-grid-community-36.3.0/ag-grid-community.min.js"></script>
+    <link rel="stylesheet" href="/css/ag-grid-tms.css?v=20261208">
+    <script src="/js/grid/tms-grid.js?v=20261208"></script>
+    <script src="/js/grid/tms-grid-sizing.js?v=20261208"></script>
+    <script src="/js/grid/tms-grid-columns.js?v=20261208"></script>
+    <script src="/js/grid/tms-grid-plugins.js?v=20261208"></script>
+    <script src="/js/grid/tms-grid-clipboard.js?v=20261208"></script>
+    <script src="/js/modules/billing/grid-support.js?v=20261208"></script>
     <style>
         body { font-family: 'Prompt', sans-serif; background-color: #f1f5f9; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
         .tab-btn-active { background-color: #8b5cf6; color: white; font-weight: bold; border-color: #7c3aed; }
@@ -151,8 +157,8 @@
         </div>
     </div>
 
-    <script src="/js/modules/billing/detail.js"></script>
-    <script src="/js/modules/billing/document-round.js"></script>
+    <script src="/js/modules/billing/detail.js?v=20261208"></script>
+    <script src="/js/modules/billing/document-round.js?v=20261208"></script>
     
     <!-- 1. ใส่สคริปต์ควบคุมสิทธิ์และเมนูตัวกลาง (Auth & Sidebar) -->
     <script src="/js/auth.js"></script>

@@ -127,3 +127,10 @@ main>div:has(>#container-grid-container) {min-height:200px;}
 .vgm-text-blink {animation:workspace-overdue-pulse 1.2s ease-in-out infinite;}
 @keyframes workspace-overdue-pulse {0%,100%{background-color:#ffe4e6;box-shadow:inset 0 0 0 1px #fb7185;}50%{background-color:#fecdd3;box-shadow:inset 0 0 0 2px #e11d48;}}
 @media(prefers-reduced-motion:reduce){.handsontable td.deadline-overdue,.vgm-text-blink{animation:none!important;outline:2px solid #e11d48;outline-offset:-2px;}}
+.workspace-activity-button{border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#475569;padding:3px 7px;font:500 10px Prompt,sans-serif;cursor:pointer;white-space:nowrap}
+.workspace-activity-button:hover{background:#eff6ff;border-color:#60a5fa}
+.workspace-activity-button.is-active{color:#fff;background:#475569;border-color:#475569}
+.workspace-activity-button.activity-travelling{background:#0284c7;border-color:#0284c7}
+.workspace-activity-button.activity-working{background:#d97706;border-color:#d97706}
+.handsontable .workspace-container-known{color:#047857;font-weight:600}
+.handsontable td .workspace-activity-button{margin-left:4px}

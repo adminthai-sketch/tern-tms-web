@@ -18,7 +18,8 @@ window.handleModalDriverChange = function(leg) {
     if(select.value==='__new__'){workspaceNewModalFleet('driver',select,leg);return;}
     const driver=document.getElementById(`modal-leg${leg}-driver`).value;
     const plate=document.getElementById(`modal-leg${leg}-plate`);
-    if(driverAssignments[driver])plate.value=driverAssignments[driver];
+    if(!plate.value && driverAssignments[driver])plate.value=driverAssignments[driver];
+    document.getElementById('dispatch-copy-source').textContent='เปลี่ยนคนขับเฉพาะเที่ยวนี้ · ทะเบียนรถและข้อมูลจับคู่หลักยังคงเดิม';
 };
 
 // Never replace a paired cell explicitly included in the same paste operation.
@@ -32,7 +33,8 @@ function workspaceFleetSuggestions(changes, instance, source) {
         if (!isPlate && !isDriver) continue;
         const paired = isPlate ? field.replace('_plate','_driver') : field.replace('_driver','_plate');
         const match = (isPlate ? fleetAssignments : driverAssignments)[value];
-        if (match && !explicit.has(visual + ':' + paired)) suggestions.push([visual, paired, match]);
+        const pairedValue = instance?.getDataAtRowProp?.(visual, paired);
+        if (match && !explicit.has(visual + ':' + paired) && (isPlate || !pairedValue)) suggestions.push([visual, paired, match]);
     }
     return suggestions;
 }

@@ -4,6 +4,7 @@ const pool = require('../config/db');
 const {acceptCompletedLegs}=require('../lib/handoffs');
 const {readSession}=require('../lib/session');
 const {saveShipmentLegPatch}=require('../lib/shipment-leg-writes');
+const {activityPatch,saveDispatchActivity,operationalStatus}=require('../lib/dispatch-activity');
 
 const cleanVal = (val) => (!val || val === '' || val === 'NaN') ? null : String(val).trim();
 const cleanNum = (val) => {
@@ -75,12 +76,14 @@ const shipmentSteps = [
     ['leg2', 'appointment'], ['drop2', 'location'], ['leg3', 'appointment']
 ];
 const shipmentStepFields = shipmentSteps.flatMap(([prefix, extra], index) =>
-    ['plate', 'driver', 'completed', 'vehicle_type', extra].map(field => {
+    ['plate', 'driver', 'completed', 'vehicle_type', extra, ...(prefix.startsWith('leg') ? ['activity','activity_updated_at'] : [])].map(field => {
         const column = prefix + '_' + field;
         const alias = 'step' + (index + 1);
         // Let dispatch keep loading while the vehicle type migration is pending.
-        const value = field === 'vehicle_type' ? "to_jsonb(" + alias + ")->>'vehicle_type'" : alias + '.' + field;
-        const selected=field==='vehicle_type'?value:`CASE WHEN ${alias}.order_id IS NULL THEN s.${column} ELSE ${value} END`;
+        const optional = field === 'vehicle_type' || field.startsWith('activity');
+        const childField = field === 'activity' ? 'activity_status' : field;
+        const value = optional ? "to_jsonb(" + alias + ")->>'" + childField + "'" : alias + '.' + field;
+        const selected=optional?value:`CASE WHEN ${alias}.order_id IS NULL THEN s.${column} ELSE ${value} END`;
         return selected + ' AS ' + column;
     })
 ).join(', ');
@@ -364,6 +367,7 @@ router.get('/shipments', async (req, res) => {
 });
 
 async function saveDispatchPatch(client, row, actor=null) {
+    const activities = activityPatch(row);
     const result = await client.query(`
         SELECT s.*, to_jsonb(s) AS _legacy_values, ${shipmentStepFields}, b.mode, b.job_type FROM shipment_operations s
         JOIN bookings b ON b.booking_no = s.booking_no
@@ -392,12 +396,8 @@ async function saveDispatchPatch(client, row, actor=null) {
             patch[field] = value;
         }
     }
-    const order = { ...result.rows[0], ...patch };
-    const deliveryEndsJob = order.mode === 'TRANSFER' || String(order.job_type).trim().toUpperCase() === 'DOMESTIC';
-    const actual = order.is_drop_only ? order.actual_drop_date : deliveryEndsJob ? order.actual_load_date : order.actual_return_date;
-    patch.overall_status = actual ? 'รอวางบิล' :
-        DISPATCH_COMPLETION_FIELDS.some(field => order[field]) ? 'กำลังเดินทาง' :
-        ['leg1', 'leg2', 'leg3'].some(leg => order[leg + '_plate'] || order[leg + '_driver']) ? 'จัดรถแล้ว' : 'รอจัดรถ';
+    const order = { ...result.rows[0], ...patch, ...activities };
+    patch.overall_status = operationalStatus(order);
     const persisted={...patch};
     // Keep a legacy trigger from replacing untouched child values with stale parent values.
     const before=result.rows[0];
@@ -409,6 +409,7 @@ async function saveDispatchPatch(client, row, actor=null) {
     await client.query('UPDATE shipment_operations SET ' + entries.map(([field], i) => field + ' = $' + (i + 1)).join(', ') +
         ', updated_at = CURRENT_TIMESTAMP WHERE order_id = $' + (entries.length + 1), [...entries.map(([, value]) => value), row.order_id]);
     await saveShipmentLegPatch(client,row.order_id,patch,order);
+    await saveDispatchActivity(client,row.order_id,activities,order);
     for (const position of [1, 2]) {
         const popField = 'pop_' + position + '_no';
         if (!hasField(row, popField)) continue;
@@ -418,7 +419,7 @@ async function saveDispatchPatch(client, row, actor=null) {
         `, [row.order_id, position, cleanVal(row[popField])]);
     }
     await saveShipmentContainers(client, row.order_id, row);
-    await acceptCompletedLegs(client,result.rows[0],{...order,order_id:row.order_id},patch,actor);
+    await acceptCompletedLegs(client,result.rows[0],{...order,order_id:row.order_id},{...patch,...activities},actor);
     return patch.overall_status;
 }
 
@@ -427,10 +428,11 @@ const DISPATCH_COMPLETION_FIELDS = ['leg1_completed', 'drop1_completed', 'leg2_c
 // 4. บันทึกข้อมูลตู้แบบ Batch
 router.post('/shipments', async (req, res) => {
     const { data } = req.body;
-    if (!data || data.length === 0) return res.status(400).json({ success: false, message: 'ไม่มีข้อมูลสำหรับบันทึก' });
+    if (!Array.isArray(data) || data.length === 0) return res.status(400).json({ success: false, message: 'ไม่มีข้อมูลสำหรับบันทึก' });
 
-    const client = await pool.connect();
+    let client;
     try {
+        client = await pool.connect();
         await client.query('BEGIN');
         if (req.body.dispatch_patch === true) {
             if (!Array.isArray(data) || data.length > 500 || new Set(data.map(row => row.order_id)).size !== data.length) throw requestError('รายการเที่ยวไม่ถูกต้อง');
@@ -536,9 +538,9 @@ router.post('/shipments', async (req, res) => {
         await client.query('COMMIT');
         res.json({ success: true, message: 'บันทึกสำเร็จ' });
     } catch (error) {
-        await client.query('ROLLBACK');
+        if (client) await client.query('ROLLBACK');
         res.status(error.status || 500).json({ success: false, message: error.message });
-    } finally { client.release(); }
+    } finally { if (client) client.release(); }
 });
 
 // 5. ลบตู้

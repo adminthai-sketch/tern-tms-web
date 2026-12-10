@@ -472,7 +472,7 @@
                                 <tbody class="divide-y divide-slate-100">`;
                 
                 bk.orders.forEach(o => {
-                    const station = monitorMainStation(o);
+                    const stage = getOrderStage(o);
                     const crew = monitorAssignedCrew(o);
                     
                     html += `
@@ -481,7 +481,7 @@
                             <td class="py-2 px-3 text-[11px] font-bold text-slate-700">${o.container_1_no ? `<a class="text-blue-700 underline" href="/booking-list.html?select=${encodeURIComponent(bk.booking_no)}&amp;month=${encodeURIComponent(String(bk.run_date || "").slice(0, 7))}">${monitorCrewText(o.container_1_no)}</a>` : '<span class="text-slate-400">ยังไม่ได้เบอร์ตู้</span>'} <br><span class="text-[9px] text-slate-400 font-normal">ซีล: ${monitorCrewText(o.seal_1_no) || '-'}</span></td>
                             <td class="py-2 px-3 text-[11px] font-bold text-blue-800">${monitorCrewText(crew.plate) || '<span class="text-slate-300">-</span>'}</td>
                             <td class="py-2 px-3 text-[11px] text-slate-600">${monitorCrewText(crew.driver) || '<span class="text-slate-300">-</span>'}<br><small>${monitorCrewText(crew.label)}</small></td>
-                            <td class="py-2 px-3"><span class="px-2.5 py-1 rounded border text-[10px] ${station.badge}">${station.label}</span></td>
+                            <td class="py-2 px-3"><span class="px-2.5 py-1 rounded border text-[10px] ${stage.badge}">${monitorCrewText(stage.label)}</span></td>
                             <td class="py-2 px-3 text-center">
                                 <a href="/booking-manage.html?select=${encodeURIComponent(bk.booking_no)}&amp;month=${encodeURIComponent(String(bk.run_date || "").slice(0, 7))}" class="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white px-2 py-1 rounded text-[10px] font-bold transition-colors border border-blue-200 inline-block shadow-sm">
                                     <i class="fa-solid fa-truck-arrow-right"></i> จัดรถ

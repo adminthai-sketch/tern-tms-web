@@ -26,7 +26,7 @@ test('Monitor counts each Order once, keeps future crews from closing work, and 
     assert.equal(monitorMainStation(row({job_type:'DOMESTIC',mode:'',actual_load_date:'2026-12-10T12:00'})).key,'completed');
 });
 
-test('rendered Monitor shows only main stations and retains the confirmed driver',async()=>{
+test('Monitor summarizes four main columns and shows actual activity in each trip main-step cell',async()=>{
     const fs=require('node:fs'),{Window}=await import('happy-dom');
     const window=new Window({url:'http://tms.local/booking-monitor.html',settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
     const html=fs.readFileSync('public/booking-monitor.html','utf8');
@@ -44,7 +44,11 @@ test('rendered Monitor shows only main stations and retains the confirmed driver
         assert.equal(parent.children.length,11);
         assert.deepEqual([...parent.children].slice(6,10).map(td=>td.textContent.trim()),['1','1','1','1']);
         const detail=d.querySelector('#child-BK');
-        assert.match(detail.textContent,/DELIVERY/);assert.doesNotMatch(detail.textContent,/กำลังบรรจุ|จอดพัก|สถานะล่าสุด/);
+        const detailRows=[...detail.querySelectorAll('tbody tr')];
+        assert.match(detailRows[1].children[4].textContent,/โรงงาน · กำลังบรรจุ/);
+        assert.match(detailRows[2].children[4].textContent,/จอดพักพร้อมตู้/);
+        assert.equal(detailRows[3].children[4].textContent,'ปิดงาน');
+        assert.doesNotMatch(detail.textContent,/สถานะล่าสุด/);
         assert.match(detail.textContent,/รับช่วง B/);assert.doesNotMatch(detail.textContent,/จัดรอ C/);
         assert.equal(detail.querySelector('tbody tr').children.length,6);
         assert.doesNotMatch(d.querySelector('main').textContent,/สถานะล่าสุด/);

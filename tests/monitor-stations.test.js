@@ -20,13 +20,13 @@ test('Monitor counts each Order once, keeps future crews from closing work, and 
         row({order_id:'R',leg2_completed:true}),row({order_id:'C',leg3_completed:true}),row({order_id:'C',leg3_completed:true})];
     const summary=monitorStationSummary(orders);
     assert.deepEqual(summary.counts,{pickup:1,delivery:1,return:1,completed:1});
-    assert.equal(summary.details.reduce((n,item)=>n+item.count,0),4);
+    assert.equal(Object.values(summary.counts).reduce((n,count)=>n+count,0),4);
     assert.equal(monitorMainStation(row({mode:'IMPORT',leg2_completed:true})).key,'return');
     assert.equal(monitorMainStation(row({mode:'TRANSFER',leg2_completed:true})).key,'completed');
     assert.equal(monitorMainStation(row({job_type:'DOMESTIC',mode:'',actual_load_date:'2026-12-10T12:00'})).key,'completed');
 });
 
-test('rendered Monitor shows four counts, a separate status column and the confirmed driver',async()=>{
+test('rendered Monitor shows only main stations and retains the confirmed driver',async()=>{
     const fs=require('node:fs'),{Window}=await import('happy-dom');
     const window=new Window({url:'http://tms.local/booking-monitor.html',settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
     const html=fs.readFileSync('public/booking-monitor.html','utf8');
@@ -41,11 +41,23 @@ test('rendered Monitor shows four counts, a separate status column and the confi
             row({order_id:'R',leg2_completed:true,leg3_activity:'parked'}),row({order_id:'C',leg3_completed:true})].map(o=>({...o,booking_no:'BK',run_date:'2026-12-10'}));
         window.eval(script+'\ncurrentScope="all";rawShipments='+JSON.stringify(orders)+';processAndGroupData();');
         const d=window.document,parent=d.querySelector('#monitor-tbody > tr');
-        assert.equal(parent.children.length,12);
+        assert.equal(parent.children.length,11);
         assert.deepEqual([...parent.children].slice(6,10).map(td=>td.textContent.trim()),['1','1','1','1']);
         const detail=d.querySelector('#child-BK');
-        assert.match(detail.textContent,/DELIVERY/);assert.match(detail.textContent,/กำลังบรรจุ/);assert.match(detail.textContent,/จอดพัก/);
+        assert.match(detail.textContent,/DELIVERY/);assert.doesNotMatch(detail.textContent,/กำลังบรรจุ|จอดพัก|สถานะล่าสุด/);
         assert.match(detail.textContent,/รับช่วง B/);assert.doesNotMatch(detail.textContent,/จัดรอ C/);
-        assert.equal(detail.querySelector('tbody tr').children.length,7);
+        assert.equal(detail.querySelector('tbody tr').children.length,6);
+        assert.doesNotMatch(d.querySelector('main').textContent,/สถานะล่าสุด/);
+        const tableBefore=d.getElementById('monitor-tbody').innerHTML;
+        d.getElementById('filter-customer').value='ค่าที่กรองไว้';
+        window.localStorage.setItem('tms_user','{"id":42}');
+        window.eval(fs.readFileSync('public/js/modules/booking/monitor-controls.js','utf8'));
+        d.dispatchEvent(new window.Event('DOMContentLoaded'));
+        const toggle=d.getElementById('monitor-controls-toggle'),panel=d.getElementById('monitor-controls');
+        toggle.click();assert.equal(panel.hidden,true);assert.equal(toggle.getAttribute('aria-expanded'),'false');
+        assert.equal(window.localStorage.getItem('tms.monitor.controls:42'),'collapsed');
+        assert.equal(d.getElementById('filter-customer').value,'ค่าที่กรองไว้');
+        assert.equal(d.getElementById('monitor-tbody').innerHTML,tableBefore);
+        toggle.click();assert.equal(panel.hidden,false);assert.equal(toggle.getAttribute('aria-expanded'),'true');
     }finally{await window.happyDOM.abort();}
 });

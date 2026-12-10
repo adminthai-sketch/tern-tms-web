@@ -14,15 +14,11 @@
     }
     function monitorStationSummary(orders) {
         const counts = {pickup:0, delivery:0, return:0, completed:0};
-        const details = new Map();
         const unique = [...new Map(orders.map(order => [order.order_id, order])).values()];
         for (const order of unique) {
             counts[monitorMainStation(order).key]++;
-            const stage = stageOf(order);
-            const item = details.get(stage.label) || {label:stage.label, count:0, badge:stage.badge};
-            item.count++; details.set(stage.label, item);
         }
-        return {counts, details:[...details.values()].sort((a,b) => b.count - a.count || a.label.localeCompare(b.label,'th'))};
+        return {counts};
     }
     const api = {monitorMainStation, monitorStationSummary};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -30,7 +30,7 @@ test('Monitor retains the full Booking total when the active view hides older co
     const html=read('public/booking-monitor.html'),script=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('let rawShipments'));
     vm.runInContext(script,ctx);vm.runInContext("renderTable=()=>{};rawShipments=[{order_id:'A',booking_no:'BK',run_date:'2020-01-01',leg1_plate:'A'},{order_id:'B',booking_no:'BK',run_date:'2020-01-01',leg3_completed:true}];processAndGroupData();",ctx);
     const result=vm.runInContext('groupedBookings[0]',ctx);assert.equal(result.container_count,2);assert.equal(result.orders.length,1);assert.equal(result.stageCount.completed,1);
-    assert.match(html,/colspan="12"/);assert.ok(!html.includes('สถานีงาน / เที่ยววิ่ง'));
+    assert.match(html,/colspan="11"/);assert.ok(!html.includes('สถานีงาน / เที่ยววิ่ง'));
 });
 test('deposit UI follows each travel segment and displays yard names rather than an empty count',()=>{
     const ctx=vm.createContext({localStorage:{getItem:()=>null}}),grid=read('public/js/modules/booking/workspace-grid.js');

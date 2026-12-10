@@ -37,5 +37,31 @@ window.addEventListener('DOMContentLoaded', () => {
         try { localStorage.setItem('dispatch-tools-expanded', String(expanded)); } catch {}
         render();
     };
-    actions.append(toggle); render();
+    actions.append(toggle);
+
+    // Keep the selected tab, Save, Excel and pending badge reachable while filters are folded.
+    const compact=document.createElement('div');compact.className='dispatch-compact-actions';
+    const detailPanel=document.createElement('div');detailPanel.id='dispatch-filter-panel';
+    detailPanel.className='dispatch-filter-panel';
+    section.removeChild(primary);
+    const pendingFilter=primary.querySelector('.workspace-view-tabs');
+    if(pendingFilter)section.append(pendingFilter);
+    for(const child of [...panel.children])detailPanel.append(child);
+    compact.append(actions);
+    const legend=document.createElement('span');legend.className='dispatch-pending-legend';legend.textContent='■ สีเหลือง = ยังไม่บันทึก';
+    const fold=document.createElement('button');fold.type='button';fold.id='dispatch-fold-panel';fold.className='dispatch-toggle-tools';
+    fold.setAttribute('aria-controls',detailPanel.id);
+    const key='dispatch-panel-folded-'+(workspaceUser.id||'local');
+    let folded=false;
+    try{folded=localStorage.getItem(key)==='true';}catch{}
+    const renderFold=()=>{
+        detailPanel.hidden=folded;fold.setAttribute('aria-expanded',String(!folded));
+        fold.textContent=folded?'▾ กางแผงตัวกรอง':'▴ พับแผงตัวกรอง';
+        requestAnimationFrame(()=>hotGridInstance?.refreshDimensions());
+    };
+    fold.onclick=()=>{folded=!folded;try{localStorage.setItem(key,String(folded));}catch{}renderFold();};
+    const oldToggle=toggle.onclick;
+    toggle.onclick=()=>{if(folded){folded=false;try{localStorage.setItem(key,'false');}catch{}renderFold();}oldToggle();};
+    compact.append(legend,fold);panel.append(compact,detailPanel,primary);
+    renderFold();render();
 });

@@ -174,6 +174,7 @@ initContainerHandsontable = function(data) {
         afterGetColHeader: workspaceStationHeader,
         beforeKeyDown: workspaceGridKeyDown,
         afterRenderer: workspaceProcessRowStyle,
+        afterColumnResize(){if(typeof workspaceScheduleHorizontal==='function')workspaceScheduleHorizontal();},
         afterOnCellMouseDown(event, coords) {
             if(coords.row < 0) return;
             const field = hotGridInstance.colToProp(coords.col);
@@ -188,6 +189,7 @@ initContainerHandsontable = function(data) {
     });
     renderedGrid=hotGridInstance;
     renderDispatchStages(document.getElementById('filter-booking-no').value, data);
+    if(typeof workspaceScheduleHorizontal==='function')workspaceScheduleHorizontal();
 };
 
 function workspaceTrackChanges(instance,changes,source) {

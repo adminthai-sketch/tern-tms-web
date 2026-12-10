@@ -27,12 +27,14 @@ function workspaceSecondContainerRenderer(instance,td,visual,col,prop,value,prop
     for(const [field,caption] of [['container_2_no','เบอร์ตู้ 2'],['seal_2_no','SEAL 2'],['tare_2','TARE 2'],['max_gross_2','MAX GROSS 2']]){
         const label=document.createElement('label');label.textContent=caption;
         const input=document.createElement('input');input.value=row[field]??'';input.setAttribute('aria-label',caption+' '+row.order_id);
+        input.classList.toggle('workspace-unsaved-input',typeof workspaceFieldPending==='function'&&workspaceFieldPending(row.order_id,field));
         if(field==='tare_2'||field==='max_gross_2'){input.type='number';input.min='0';input.step='any';}
         for(const name of ['mousedown','keydown','click'])input.addEventListener(name,event=>event.stopPropagation());
         input.oninput=()=>{
             row[field]=input.value;
             const patch=workspaceDirty.get(row.order_id)||{order_id:row.order_id};patch[field]=input.value===''?null:input.value;
             workspaceDirty.set(row.order_id,patch);editedRowIndices=new Set(workspaceDirty.keys());updateSaveStatusBadge();
+            input.classList.add('workspace-unsaved-input');
         };
         label.append(input);card.append(label);
     }

@@ -96,7 +96,7 @@ test('container 2 expands only its Order and folding never mutates stored fields
 });
 
 test('inline container 2 edits target the sorted Order and folding preserves its values',()=>{
-    const element=()=>({children:[],append(...items){this.children.push(...items);},replaceChildren(){this.children=[];},setAttribute(){},addEventListener(){}});
+    const element=()=>({children:[],classList:{toggle(){},add(){}},append(...items){this.children.push(...items);},replaceChildren(){this.children=[];},setAttribute(){},addEventListener(){}});
     const a={order_id:'A'},b={order_id:'B',container_2_no:'SECOND'},td=element();
     const ctx=vm.createContext({document:{createElement:element},Handsontable:{renderers:{TextRenderer(){}}},workspaceHasSecondContainer:row=>!!row.container_2_no,
         workspaceCaptureScroll:()=>null,workspaceRestoreScroll(){},workspaceDirty:new Map(),editedRowIndices:new Set(),updateSaveStatusBadge(){}});

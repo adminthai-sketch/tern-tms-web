@@ -126,10 +126,10 @@
                             <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-48">ลูกค้า / ชื่องาน</th>
                             <th class="py-2.5 px-3 text-[11px] font-bold text-center">จำนวนรวม</th>
                             <th class="py-2.5 px-3 text-[11px] font-bold uppercase">เส้นทาง (ต้นทาง ➡️ ปลายทาง)</th>
-                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-blue-800">PICK UP<br><small>(เที่ยว)</small></th>
-                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-orange-700">DELIVERY<br><small>(เที่ยว)</small></th>
-                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-purple-800">RETURN<br><small>(เที่ยว)</small></th>
-                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-emerald-800">ปิดงานแล้ว<br><small>(เที่ยว)</small></th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-blue-800">PICK UP<br><small>เสร็จ / ทั้งหมด</small></th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-orange-700">DELIVERY<br><small>เสร็จ / ทั้งหมด</small></th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-purple-800">RETURN<br><small>เสร็จ / ทั้งหมด</small></th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-emerald-800">ปิดงานแล้ว<br><small>เสร็จ / ทั้งหมด</small></th>
                             <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-56">⏰ กำหนดการถัดไป (Next Deadline)</th>
                         </tr>
                     </thead>
@@ -142,7 +142,7 @@
     </main>
 
     <script src="/js/modules/booking/operation-status.js?v=20261210"></script>
-    <script src="/js/modules/booking/monitor-stations.js?v=20261210"></script>
+    <script src="/js/modules/booking/monitor-stations.js?v=20261210b"></script>
     <script src="/js/modules/booking/monitor-controls.js?v=20261210"></script>
     <script src="/js/modules/booking/monitor-crew.js?v=20261208"></script>
     <script>
@@ -447,10 +447,10 @@
                                 <span class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200 truncate max-w-[90px] inline-block" title="${bk.destination}">${bk.destination || '?'}</span>
                             </div>
                         </td>
-                        <td class="py-2 px-3 text-center bg-blue-50 text-blue-800 font-bold">${bk.stationSummary.counts.pickup}</td>
-                        <td class="py-2 px-3 text-center bg-orange-50 text-orange-800 font-bold">${bk.stationSummary.counts.delivery}</td>
-                        <td class="py-2 px-3 text-center bg-purple-50 text-purple-800 font-bold">${bk.stationSummary.counts.return}</td>
-                        <td class="py-2 px-3 text-center bg-emerald-50 text-emerald-800 font-bold">${bk.stationSummary.counts.completed}</td>
+                        <td class="py-2 px-3 text-center bg-blue-50 text-blue-800 font-bold">${monitorProgressText(bk.stationSummary.progress.pickup)}</td>
+                        <td class="py-2 px-3 text-center bg-orange-50 text-orange-800 font-bold">${monitorProgressText(bk.stationSummary.progress.delivery)}</td>
+                        <td class="py-2 px-3 text-center bg-purple-50 text-purple-800 font-bold">${monitorProgressText(bk.stationSummary.progress.return)}</td>
+                        <td class="py-2 px-3 text-center bg-emerald-50 text-emerald-800 font-bold">${monitorProgressText(bk.stationSummary.progress.completed)}</td>
                         <td class="py-2 px-3 leading-tight">${bk.nextDeadline.text}</td>
                     </tr>
                 `;

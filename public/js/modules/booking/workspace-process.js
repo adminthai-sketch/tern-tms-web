@@ -102,6 +102,7 @@ function workspaceProcessRowStyle(td,visual,col,prop,value) {
     td.classList.toggle('workspace-row-odd',visual%2===1);
     td.classList.toggle('workspace-row-even',visual%2===0);
     td.classList.toggle('workspace-process-complete',/^leg[123]_completed$/.test(prop)&&(value===true||value==='true'));
+    if(typeof workspaceMarkPendingCell==='function')workspaceMarkPendingCell(this,td,visual,prop);
 }
 
 function workspaceSuggestModalCrew(leg,value) {

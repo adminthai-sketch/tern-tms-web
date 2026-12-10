@@ -2,6 +2,10 @@
 (function(root) {
     const stageOf = typeof module !== 'undefined' && module.exports
         ? require('./operation-status').tmsOperationStage : tmsOperationStage;
+    const done = typeof module !== 'undefined' && module.exports
+        ? require('./operation-status').tmsOperationDone : tmsOperationDone;
+    const lastLeg = typeof module !== 'undefined' && module.exports
+        ? require('./operation-status').tmsOperationLastLeg : tmsOperationLastLeg;
     const stations = {
         pickup: {key:'pickup', label:'PICK UP', badge:'bg-blue-100 text-blue-800 border-blue-200'},
         delivery: {key:'delivery', label:'DELIVERY', badge:'bg-orange-100 text-orange-800 border-orange-200'},
@@ -14,13 +18,22 @@
     }
     function monitorStationSummary(orders) {
         const counts = {pickup:0, delivery:0, return:0, completed:0};
+        const progress = Object.fromEntries(Object.keys(counts).map(key=>[key,{done:0,total:0}]));
         const unique = [...new Map(orders.map(order => [order.order_id, order])).values()];
         for (const order of unique) {
             counts[monitorMainStation(order).key]++;
+            for(const [key,leg] of [['pickup',1],['delivery',2],['return',3]]){
+                if(lastLeg(order)<leg)continue;
+                progress[key].total++;
+                if(done(order,leg))progress[key].done++;
+            }
+            progress.completed.total++;
+            if(stageOf(order).key==='completed')progress.completed.done++;
         }
-        return {counts};
+        return {counts,progress};
     }
-    const api = {monitorMainStation, monitorStationSummary};
+    function monitorProgressText(progress) {return progress.total?`${progress.done}/${progress.total}`:'—';}
+    const api = {monitorMainStation, monitorStationSummary, monitorProgressText};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else Object.assign(root, api);
 })(typeof window !== 'undefined' ? window : globalThis);

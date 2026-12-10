@@ -42,7 +42,7 @@ test('Monitor summarizes four main columns and shows actual activity in each tri
         window.eval(script+'\ncurrentScope="all";rawShipments='+JSON.stringify(orders)+';processAndGroupData();');
         const d=window.document,parent=d.querySelector('#monitor-tbody > tr');
         assert.equal(parent.children.length,11);
-        assert.deepEqual([...parent.children].slice(6,10).map(td=>td.textContent.trim()),['1','1','1','1']);
+        assert.deepEqual([...parent.children].slice(6,10).map(td=>td.textContent.trim()),['1/4','1/4','1/4','1/4']);
         const detail=d.querySelector('#child-BK');
         const detailRows=[...detail.querySelectorAll('tbody tr')];
         assert.match(detailRows[1].children[4].textContent,/โรงงาน · กำลังบรรจุ/);

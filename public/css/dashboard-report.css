@@ -1,0 +1,9 @@
+.report-note{font-size:11px;color:#6a8094;margin:7px 25px}.report-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 25px}
+.report-totals article{padding:18px;border-radius:12px;background:#eff9f5;border:1px solid #d4eee1}.report-totals span{display:block;font-size:12px;color:#4c7763}.report-totals strong{display:block;font-size:24px;color:#087f60;margin-top:8px}
+.report-comparison{margin:12px 25px;font-size:12px;border-radius:8px;padding:9px 12px}.report-comparison.below{background:#fff3e5;color:#a65313}.report-comparison.above{background:#e7f8ef;color:#087f60}
+.report-subtotal th,.report-subtotal td{background:#ecf4ff;color:#0f4c81;font-weight:600}.report-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:15px;padding:24px}
+.goal-card{border:1px solid #d7e7f2;border-radius:13px;padding:20px;background:#fbfdff}.goal-card h3{margin:0 0 9px;font-size:17px;color:#0f4c81}.goal-card strong{font-size:14px;color:#087f60}
+.goal-progress{height:9px;border-radius:8px;background:#e0edf5;overflow:hidden;margin:15px 0 8px}.goal-progress span{display:block;height:100%;background:linear-gradient(90deg,#0ea5e9,#10b981)}
+.goal-card dl{display:grid;grid-template-columns:1fr auto;gap:10px 12px;font-size:11px;margin:19px 0 0}.goal-card dt{color:#6a8094}.goal-card dd{margin:0;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+#dashboard-report-text{display:block;width:calc(100% - 50px);margin:0 25px 22px;min-height:320px;border:1px solid #cbdde9;border-radius:9px;padding:15px;font:12px/1.9 Prompt,sans-serif;resize:vertical}
+@media(max-width:650px){.report-totals{grid-template-columns:1fr}.report-goals{grid-template-columns:1fr}.report-totals strong{font-size:22px}.app-header nav{flex-wrap:wrap}.app-header{height:auto;min-height:66px;padding-top:10px;padding-bottom:10px}}

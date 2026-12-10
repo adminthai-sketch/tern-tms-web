@@ -8,3 +8,6 @@
 .dispatch-detail-subtabs .dispatch-detail-tab[aria-selected=true] {color:var(--tab-color);background:#fff;border-color:var(--tab-color);box-shadow:none;}
 .dispatch-detail-tab:focus-visible {outline:2px solid #38bdf8;outline-offset:2px;}
 #dispatch-primary-views .workspace-view-tabs {margin-top:4px;}
+.dispatch-fold-groups{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.dispatch-group-fold{font:500 10px Prompt,sans-serif;padding:4px 9px;border:1px solid #d5e4ed;border-radius:6px;cursor:pointer;background:#fff;color:#365773;white-space:nowrap}
+.dispatch-group-fold[aria-expanded=false]{border-style:dashed;opacity:.75}

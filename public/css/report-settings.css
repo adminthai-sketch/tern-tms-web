@@ -1,0 +1,11 @@
+.plan-section{padding:22px;margin-top:18px}.plan-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+.plan-fields label,.plan-section>label,.report-rule label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#48677e}
+.plan-section textarea{width:100%;border:1px solid #cbdde9;border-radius:8px;padding:10px;font:inherit;margin-top:7px}
+#plan-editor{border:0;padding:0;margin:0;min-width:0}.plan-section button,.filters button{border:1px solid #cbdde9;background:white;border-radius:7px;padding:7px 11px;color:#0f4c81;cursor:pointer}
+.plan-weekdays{display:flex;gap:13px;flex-wrap:wrap;margin:12px 0}.plan-weekdays label{display:flex;align-items:center;gap:5px;font-size:12px}.plan-weekdays input{min-height:0;accent-color:#0284c7}
+.report-group{background:#f7fbff;border:1px solid #dbe8f2;border-radius:12px;margin:16px 0;padding:17px}
+.report-group-heading{display:flex;align-items:center;gap:8px;justify-content:space-between}.report-group-heading strong{color:#0f4c81}.report-group-heading div{display:flex;gap:5px}
+.report-rule{display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:8px;margin:9px 0;align-items:end}.report-rule button{height:41px;color:#be123c}
+.plan-save{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0}#plan-message{color:#9a3412;min-height:24px;font-size:13px;margin:14px 0}
+.plan-fields small{font-size:10px;color:#71899d}.report-group input{min-width:0;width:100%}#plan-working[hidden]{display:none!important}
+@media(max-width:900px){.plan-fields{grid-template-columns:1fr 1fr}.report-rule{grid-template-columns:1fr 1fr}.plan-section{padding:15px}}

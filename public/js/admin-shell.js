@@ -1,9 +1,11 @@
 (() => {
-    const containerPage=location.pathname.includes('admin-container-sizes');
+    const pages={'container-sizes':'/admin-container-sizes.html','report-settings':'/admin-report-settings.html'};
+    const dedicated=Object.keys(pages).find(key=>location.pathname===pages[key]);
     const groups=[
         ['บัญชีและสิทธิ์',[['users','ผู้ใช้งาน','fa-users'],['roles','กลุ่มสิทธิ์','fa-user-shield']]],
         ['รถและคนขับ',[['trucks','ข้อมูลรถ','fa-truck'],['driver_info','พนักงานขับรถ','fa-id-card'],['truck_assignments','จับคู่รถ–คนขับ','fa-link']]],
-        ['ข้อมูลหลัก',[['customers','ลูกค้าและชื่อออกบิล','fa-building'],['rates','เรทราคา','fa-tags'],['container-sizes','ขนาด / ประเภทตู้','fa-box']]]
+        ['ข้อมูลหลัก',[['customers','ลูกค้าและชื่อออกบิล','fa-building'],['rates','เรทราคา','fa-tags'],['container-sizes','ขนาด / ประเภทตู้','fa-box']]],
+        ['แดชบอร์ดและรายงาน',[['report-settings','เป้าหมายและเงื่อนไขรายงาน','fa-chart-line']]]
     ];
     document.body.classList.add('admin-shell');
     let nav=document.querySelector('nav');
@@ -19,11 +21,11 @@
         const section=document.createElement('section'),label=document.createElement('h3');label.textContent=title;section.append(label);
         for(const [key,text,icon] of items){
             const link=document.createElement('a');link.className='sidebar-item';link.id='menu-'+key;
-            link.href=key==='container-sizes'?'/admin-container-sizes.html':'/admin.html#'+key;
+            link.href=pages[key]||'/admin.html#'+key;
             const symbol=document.createElement('i');symbol.className='fa-solid '+icon;symbol.setAttribute('aria-hidden','true');
             const name=document.createElement('span');name.textContent=text;link.append(symbol,name);
-            if(containerPage&&key==='container-sizes'){link.classList.add('is-current');link.setAttribute('aria-current','page');}
-            if(!containerPage&&key!=='container-sizes')link.onclick=event=>{event.preventDefault();switchMasterTab(key);};
+            if(dedicated===key){link.classList.add('is-current');link.setAttribute('aria-current','page');}
+            if(!dedicated&&!pages[key])link.onclick=event=>{event.preventDefault();switchMasterTab(key);};
             section.append(link);
         }
         nav.append(section);

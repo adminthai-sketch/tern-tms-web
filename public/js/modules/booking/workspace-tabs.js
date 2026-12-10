@@ -1,6 +1,6 @@
-// Show one part of an Order at a time without discarding edited source rows.
+// Start with every group visible; compact tabs are optional shortcuts.
 const workspaceTabDefinitions = [
-    {id:'overview', label:'ภาพรวม', color:'#365773', sections:[{id:'job', label:'ข้อมูลงาน', groups:['job']}]},
+    {id:'overview', label:'ภาพรวม · ทุกหมวด', color:'#365773', sections:[{id:'all', label:'ทุกหมวด', groups:Object.keys(workspaceGroups)}]},
     {id:'pickup', label:'1. รับตู้', color:'#087ca9', sections:[{id:'pickup', label:'PICK UP', groups:['pickup']}]},
     {id:'container', label:'2. ข้อมูลตู้', color:'#4268bc', sections:[{id:'container', label:'ข้อมูลตู้', groups:['container']}]},
     {id:'factory', label:'3. โรงงาน', color:'#b95a16', sections:[
@@ -17,6 +17,7 @@ const workspaceTabDefinitions = [
 let workspaceActiveTab = 'overview';
 const workspaceTabSections = {};
 let workspaceTabChanging = false;
+let workspaceOverviewView=workspaceDefaultView();
 async function workspaceSelectTab(tabId, sectionId) {
     if (workspaceTabChanging) return;
     const tab = workspaceTabDefinitions.find(item=>item.id===tabId);
@@ -25,14 +26,25 @@ async function workspaceSelectTab(tabId, sectionId) {
     workspaceTabChanging = true;
     try {
         if (!await workspaceFinishEditing()) {alert('กรุณาตรวจข้อมูลในช่องที่กำลังแก้ไข');return;}
+        if(workspaceActiveTab==='overview')workspaceOverviewView={...workspaceView};
         workspaceActiveTab=tabId;workspaceTabSections[tabId]=section.id;
-        for (const key of Object.keys(workspaceGroups)) workspaceView[key]=section.groups.includes(key);
+        workspaceView=tabId==='overview'?{...workspaceOverviewView}:Object.fromEntries(Object.keys(workspaceGroups).map(key=>[key,section.groups.includes(key)]));
         workspaceRefresh();
         if(typeof document!=='undefined'){
             const selector=sectionId?`[data-tab="${tabId}"][data-section="${section.id}"]`:`[data-tab="${tabId}"]:not([data-section])`;
             document.querySelector('#dispatch-station-controls '+selector)?.focus({preventScroll:true});
         }
     } finally {workspaceTabChanging=false;}
+}
+async function workspaceToggleGroup(key,expanded){
+    if(workspaceTabChanging||!Object.hasOwn(workspaceGroups,key))return;
+    workspaceTabChanging=true;
+    try{
+        if(!await workspaceFinishEditing()){alert('กรุณาตรวจข้อมูลในช่องที่กำลังแก้ไข');return;}
+        if(workspaceActiveTab!=='overview'){workspaceActiveTab='overview';workspaceView={...workspaceOverviewView};}
+        workspaceView[key]=expanded??workspaceView[key]===false;
+        workspaceOverviewView={...workspaceView};workspaceRefresh(false);
+    }finally{workspaceTabChanging=false;}
 }
 function workspaceRenderTabs(host) {
     const tab = workspaceTabDefinitions.find(item=>item.id===workspaceActiveTab);
@@ -61,4 +73,17 @@ function workspaceRenderTabs(host) {
     };
     host.append(buttons(workspaceTabDefinitions,tab.id,false));
     if(tab.sections.length>1)host.append(buttons(tab.sections,sectionId,true));
+    if(tab.id==='overview'){
+        const folds=document.createElement('div');folds.className='dispatch-fold-groups';
+        folds.setAttribute('role','group');folds.setAttribute('aria-label','กางหรือพับแต่ละหมวด');
+        for(const [key,group]of Object.entries(workspaceGroups)){
+            const button=document.createElement('button');button.type='button';button.className='dispatch-group-fold workspace-zone-'+workspaceColors[key];
+            const open=workspaceView[key]!==false;button.textContent=(open?'▾ ':'▸ ')+group.label;
+            button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',(open?'พับ ':'กาง ')+group.label);
+            button.onclick=()=>workspaceToggleGroup(key);folds.append(button);
+        }
+        const reset=document.createElement('button');reset.type='button';reset.textContent='เปิดทุกหมวด';reset.className='dispatch-group-fold';
+        reset.onclick=async()=>{if(!await workspaceFinishEditing())return;workspaceView=workspaceDefaultView();workspaceOverviewView={...workspaceView};workspaceRefresh(false);};
+        folds.append(reset);host.append(folds);
+    }
 }

@@ -2,7 +2,7 @@ const workspaceDirty = new Map();
 const workspaceSelected = new Set();
 const workspaceUser = JSON.parse(localStorage.getItem('tms_user') || '{}');
 const workspaceViewKey = 'dispatch-view-v4-' + (workspaceUser.id || 'local');
-const workspaceDefaultView = () => ({job:true, pickup:false, container:false, travel_to_factory:false, crew_delivery:false, delivery:false, travel_to_return:false, returns:false, revenue:false, expense:false});
+const workspaceDefaultView = () => ({job:true, pickup:true, container:true, travel_to_factory:true, crew_delivery:true, delivery:true, travel_to_return:true, returns:true, revenue:true, expense:true});
 let workspaceView = workspaceDefaultView();
 let workspacePendingOnly = false;
 let workspaceMode = ''; // เก็บโหมดงานของ Booking ที่เลือก
@@ -74,6 +74,8 @@ function workspaceBuildColumns(all = false) {
             const selected = group.fields;
             fields.push(...selected);
             groups.push({label:workspaceGroupLabel(key), colspan:selected.length});
+        } else if(typeof workspaceActiveTab==='undefined'||workspaceActiveTab==='overview') {
+            fields.push(['_summary_'+key,'สรุปหมวด · กดเพื่อกาง']);groups.push(workspaceGroupLabel(key));
         }
     }
     workspaceColumns = fields;
@@ -181,6 +183,7 @@ initContainerHandsontable = function(data) {
             const item=hotGridInstance.getSourceDataAtRow(hotGridInstance.toPhysicalRow(coords.row));
             if(field==='_stop_pickup'||field==='_stop_delivery'){openWorkspaceStops(item,{segment:field==='_stop_pickup'?'after_pickup':'after_delivery'});return;}
             if(event.detail===2 && /(_appointment|_cutoff|actual_.*_date)$/.test(field)){workspaceEditTime(coords.row,field);return;}
+            if(String(field).startsWith('_summary_'))workspaceToggleGroup(field.slice(9),true);
         },
         licenseKey: 'non-commercial-and-evaluation',
         afterChange(changes, source) {
@@ -230,13 +233,13 @@ renderDispatchStages = function(booking, rows) {
     workspaceRenderTabs(host);
 };
 
-function workspaceRefresh() {
+function workspaceRefresh(resetHorizontal=true) {
     const scroll = workspaceCaptureScroll();
     const rows = hotGridInstance?.getSourceData();
     if (rows) initContainerHandsontable(rows);
     else applyFilters();
     // Each tab starts at its own first column; keep row position and Order sorting.
-    if (scroll) {scroll.left=0;scroll.anchors=[];}
+    if (scroll&&resetHorizontal) {scroll.left=0;scroll.anchors=[];}
     workspaceRestoreScroll(scroll);
 }
 const workspaceOldApply = applyFilters;

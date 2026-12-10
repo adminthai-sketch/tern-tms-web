@@ -10,9 +10,10 @@ function setup(extra={}) {
     ctx.initContainerHandsontable=data=>{assert.equal(data,rows);renders.push('grid');};
     return {ctx,alerts,renders,rows,fields:()=>Array.from(ctx.workspaceBuildColumns().fields,item=>item[0])};
 }
-test('Dispatch opens only main information and each detail tab exposes its own fields',async()=>{
+test('Dispatch opens every group while detail tabs remain optional shortcuts',async()=>{
     const env=setup(),{ctx}=env;
-    assert.ok(env.fields().includes('customer_name'));assert.ok(!env.fields().includes('leg1_driver'));
+    assert.ok(env.fields().includes('customer_name'));assert.ok(env.fields().includes('leg1_driver'));
+    assert.ok(env.fields().includes('leg2_driver'));assert.ok(env.fields().includes('trans_fee'));assert.ok(env.fields().includes('trip_fee'));
     assert.ok(!env.fields().some(field=>field.startsWith('_summary_')));
     await ctx.workspaceSelectTab('pickup');assert.ok(env.fields().includes('leg1_driver'));assert.ok(!env.fields().includes('leg2_driver'));
     await ctx.workspaceSelectTab('container');assert.ok(env.fields().includes('_container2'));assert.ok(!env.fields().includes('order_return_cutoff'));
@@ -22,6 +23,18 @@ test('Dispatch opens only main information and each detail tab exposes its own f
     await ctx.workspaceSelectTab('return','returns');assert.ok(env.fields().includes('_waiting_returns'));assert.ok(!env.fields().includes('leg3_driver'));
     await ctx.workspaceSelectTab('finance','expense');assert.ok(env.fields().includes('trip_fee'));assert.ok(!env.fields().includes('trans_fee'));
     await ctx.workspaceSelectTab('pickup');await ctx.workspaceSelectTab('finance');assert.ok(env.fields().includes('trip_fee'));
+});
+
+test('manual group folds retain the visible scroll anchor, hidden draft and previous overview choices',async()=>{
+    const env=setup(),{ctx,rows}=env;
+    rows[0].leg1_driver='DRAFT';vm.runInContext("workspaceDirty.set('B',{order_id:'B',leg1_driver:'DRAFT'});",ctx);
+    await ctx.workspaceToggleGroup('pickup');
+    assert.ok(!env.fields().includes('leg1_driver'));assert.ok(env.fields().includes('_summary_pickup'));assert.ok(env.fields().includes('leg2_driver'));
+    assert.equal(env.renders.at(-1).left,900);assert.equal(env.renders.at(-1).top,120);assert.equal(env.renders.at(-1).anchors[0].field,'old');
+    await ctx.workspaceSelectTab('finance');await ctx.workspaceSelectTab('overview');
+    assert.ok(env.fields().includes('_summary_pickup'));
+    await ctx.workspaceToggleGroup('pickup',true);assert.ok(env.fields().includes('leg1_driver'));
+    assert.equal(rows[0].leg1_driver,'DRAFT');assert.equal(vm.runInContext('workspaceDirty.size',ctx),1);
 });
 test('switching tabs finishes editing and retains dirty patches, selected Orders, filtered source rows and vertical position',async()=>{
     const env=setup(),{ctx,rows}=env;let finished=false;

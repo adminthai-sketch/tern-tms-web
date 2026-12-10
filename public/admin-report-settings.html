@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตั้งค่าเป้าหมายและรายงาน · TERN TMS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/css/tms-typography.css"><link rel="stylesheet" href="/css/dashboard.css?v=20261210">
+<link rel="stylesheet" href="/css/admin-shell.css?v=20261123c"><link rel="stylesheet" href="/css/report-settings.css?v=20261210c">
+<script src="/js/auth.js" defer></script><script src="/js/report-rules.js?v=20261210c" defer></script>
+<script src="/js/admin-report-settings.js?v=20261210c" defer></script><script src="/js/admin-shell.js?v=20261210c" defer></script>
+</head><body>
+<header class="app-header"><a class="brand" href="/admin.html">TERN TMS</a><a href="/dashboard.html">← แดชบอร์ด</a><span id="user-fullname"></span></header>
+<main><div class="page-heading"><div><p class="eyebrow">REPORT SETTINGS</p><h1>ตั้งค่าเป้าหมายและรายงาน</h1><p>แต่ละเดือนเก็บแยกกัน พร้อมประวัติการแก้ไข</p></div></div>
+<div class="filters"><label>เดือนเป้าหมาย<input id="plan-month" type="month" min="2000-01" max="2099-12" required></label><button type="button" id="plan-reload">โหลดใหม่</button><label>คัดลอกเงื่อนไขจากเดือน<input id="plan-copy-month" type="month" min="2000-01" max="2099-12"></label><button type="button" id="plan-copy">คัดลอกมาเดือนนี้</button></div>
+<p id="plan-message" role="status" aria-live="polite"></p>
+<form id="plan-form"><fieldset id="plan-editor" disabled>
+<section class="panel plan-section"><h2>ยอดเป้าหมายรวม</h2><div class="plan-fields">
+<label>เป้ารายได้รวมทั้งเดือน (บาท)<input id="plan-target" type="number" min="0" max="999999999999" step="0.01" placeholder="เช่น 30000000" required></label>
+<label>เป้ารายวันตั้งต้น (บาท)<input id="plan-daily" type="number" min="0" max="999999999999" step="0.01" placeholder="เว้นว่าง = เป้าเดือน ÷ วันทำงาน"></label>
+<label>วิธีนับวัน<select id="plan-basis"><option value="calendar">ทุกวันตามปฏิทิน</option><option value="working">วันทำงานที่กำหนด</option></select></label>
+</div><div id="plan-working"><p>วันทำงานที่ใช้หารค่าเฉลี่ยและคำนวณเป้าหมาย</p><div id="plan-weekdays" class="plan-weekdays"></div><label>วันหยุดเพิ่มเติมในเดือนนี้ (YYYY-MM-DD หนึ่งวันต่อบรรทัด)<textarea id="plan-holidays" rows="3" placeholder="2026-12-31"></textarea></label></div></section>
+<section class="panel plan-section"><h2>กลุ่มรายงานและเป้ารายประเภท</h2><p class="muted">ตรวจจากบนลงล่าง เที่ยวหนึ่งอยู่ในกลุ่มแรกที่ตรงเงื่อนไขเท่านั้น แต่ละกลุ่มตรงข้อใดข้อหนึ่งก็ได้ ยอดที่ไม่ตรงกลุ่มใดแสดงเป็น “ยังไม่จัดกลุ่ม”</p><div id="plan-groups"></div><button type="button" id="plan-add">＋ เพิ่มกลุ่มรายงาน</button></section>
+</fieldset><div class="plan-save"><span id="plan-revision"></span><button class="primary" id="plan-save" type="submit" disabled>บันทึกการตั้งค่าประจำเดือน</button></div></form>
+<datalist id="plan-types"></datalist>
+<aside class="definitions">เป้ารายวันตั้งต้นและยอดที่ต้องทำต่อวันในวันที่เหลือเป็นคนละค่า ระบบเก็บรายได้จริงจากข้อมูลเที่ยวเดิม การแก้เงื่อนไขหน้านี้ไม่แก้ยอดเงินในงานหรือใบปะหน้า</aside>
+</main></body></html>

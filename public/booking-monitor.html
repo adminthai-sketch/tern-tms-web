@@ -107,6 +107,7 @@
         </div>
 
         <!-- 📋 DATA TABLE -->
+        <p class="text-[10px] text-slate-500 shrink-0">สถานีหลักแสดงขั้นตอนที่เที่ยวกำลังดำเนินการ · ดูการเดินทาง ฝากลาน และจอดพักใน “สถานะล่าสุด” · จำนวนแต่ละสถานีรวมกันเท่ากับจำนวนเที่ยว</p>
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex-1 flex flex-col overflow-hidden relative">
             <div id="loading-overlay" class="absolute inset-0 bg-white/80 z-50 flex flex-col items-center justify-center hidden backdrop-blur-sm">
                 <i class="fa-solid fa-circle-notch fa-spin text-4xl text-blue-600 mb-3"></i>
@@ -123,18 +124,15 @@
                             <th class="py-2.5 px-3 text-[11px] font-bold text-center">จำนวนรวม</th>
                             <th class="py-2.5 px-3 text-[11px] font-bold uppercase">เส้นทาง (ต้นทาง ➡️ ปลายทาง)</th>
                             <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-blue-800">PICK UP<br><small>(เที่ยว)</small></th>
-                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-cyan-800">รับตู้แล้ว<br><small>รอไปโรงงาน</small></th>
-                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-sky-700">เดินทาง<br><small>(เที่ยว)</small></th>
-                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-slate-600">จอดพัก<br><small>ตู้ยังอยู่กับรถ</small></th>
-                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-orange-700">ฝากลาน<br><small>วางตู้ไว้ที่ลาน</small></th>
-                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-amber-700">โรงงาน<br><small>บรรจุ / ลงสินค้า</small></th>
-                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-purple-800">ส่ง / คืนตู้<br><small>หลังเสร็จโรงงาน</small></th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-orange-700">DELIVERY<br><small>(เที่ยว)</small></th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-purple-800">RETURN<br><small>(เที่ยว)</small></th>
                             <th class="py-2.5 px-3 text-[11px] font-bold text-center bg-emerald-800">ปิดงานแล้ว<br><small>(เที่ยว)</small></th>
+                            <th class="py-2.5 px-3 text-[11px] font-bold min-w-[200px]">สถานะล่าสุด</th>
                             <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-56">⏰ กำหนดการถัดไป (Next Deadline)</th>
                         </tr>
                     </thead>
                     <tbody id="monitor-tbody" class="divide-y divide-slate-200">
-                        <tr><td colspan="15" class="text-center py-10 text-slate-400 text-sm font-medium">กำลังโหลดข้อมูล...</td></tr>
+                        <tr><td colspan="12" class="text-center py-10 text-slate-400 text-sm font-medium">กำลังโหลดข้อมูล...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -142,6 +140,7 @@
     </main>
 
     <script src="/js/modules/booking/operation-status.js?v=20261210"></script>
+    <script src="/js/modules/booking/monitor-stations.js?v=20261210"></script>
     <script src="/js/modules/booking/monitor-crew.js?v=20261208"></script>
     <script>
         let rawShipments = [];
@@ -264,6 +263,7 @@
             groupedBookings.forEach(bk => {
                 const summary=tmsBookingSummary(allByBooking.get(bk.booking_no)||[]);
                 bk.container_count=summary.total;bk.physical_container_count=summary.containers;bk.stageCount=summary.counts;
+                bk.stationSummary=monitorStationSummary(allByBooking.get(bk.booking_no)||[]);
                 bk.nextDeadline = calculateNextDeadline(bk);
             });
 
@@ -444,20 +444,17 @@
                                 <span class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200 truncate max-w-[90px] inline-block" title="${bk.destination}">${bk.destination || '?'}</span>
                             </div>
                         </td>
-                        <td class="py-2 px-3 text-center bg-blue-50 text-blue-800 font-bold">${bk.stageCount.pickup}<br><small class="font-normal text-[9px]">รอรับตู้ · รอจัดรถ ${bk.stageCount.waiting}</small></td>
-                        <td class="py-2 px-3 text-center bg-cyan-50 text-cyan-800 font-bold">${bk.stageCount.ready}</td>
-                        <td class="py-2 px-3 text-center bg-sky-50 text-sky-800 font-bold">${bk.stageCount.transit}</td>
-                        <td class="py-2 px-3 text-center bg-slate-100 text-slate-700 font-bold">${bk.stageCount.parked}</td>
-                        <td class="py-2 px-3 text-center bg-orange-50 text-orange-800 font-bold">${bk.stageCount.yard}</td>
-                        <td class="py-2 px-3 text-center bg-amber-50 text-amber-800 font-bold">${bk.stageCount.delivery}</td>
-                        <td class="py-2 px-3 text-center bg-purple-50 text-purple-800 font-bold">${bk.stageCount.return}</td>
-                        <td class="py-2 px-3 text-center bg-emerald-50 text-emerald-800 font-bold">${bk.stageCount.completed}</td>
+                        <td class="py-2 px-3 text-center bg-blue-50 text-blue-800 font-bold">${bk.stationSummary.counts.pickup}</td>
+                        <td class="py-2 px-3 text-center bg-orange-50 text-orange-800 font-bold">${bk.stationSummary.counts.delivery}</td>
+                        <td class="py-2 px-3 text-center bg-purple-50 text-purple-800 font-bold">${bk.stationSummary.counts.return}</td>
+                        <td class="py-2 px-3 text-center bg-emerald-50 text-emerald-800 font-bold">${bk.stationSummary.counts.completed}</td>
+                        <td class="py-2 px-3"><div class="flex flex-wrap gap-1">${bk.stationSummary.details.map(detail=>`<span class="px-2 py-1 rounded border text-[10px] ${detail.badge}">${monitorCrewText(detail.label)} · ${detail.count}</span>`).join('')}</div></td>
                         <td class="py-2 px-3 leading-tight">${bk.nextDeadline.text}</td>
                     </tr>
                 `;
 
                 // Sub-Table
-                html += `<tr id="child-${bk.booking_no}" class="hidden sub-table-row bg-slate-50/80"><td colspan="15" class="p-4 border-b border-slate-200">`;
+                html += `<tr id="child-${bk.booking_no}" class="hidden sub-table-row bg-slate-50/80"><td colspan="12" class="p-4 border-b border-slate-200">`;
                 html += `<div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
                             <table class="w-full text-left">
                                 <thead class="bg-slate-200/50">
@@ -466,7 +463,8 @@
                                         <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">ตู้ / ซีล</th>
                                         <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">รถรับช่วงล่าสุด</th>
                                         <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">คนขับรับช่วงล่าสุด</th>
-                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">สถานีปัจจุบัน (Current Stage)</th>
+                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">ขั้นตอนหลัก</th>
+                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">สถานะล่าสุด</th>
                                         <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b text-center">จัดการ</th>
                                     </tr>
                                 </thead>
@@ -474,6 +472,7 @@
                 
                 bk.orders.forEach(o => {
                     const stage = getOrderStage(o);
+                    const station = monitorMainStation(o);
                     const crew = monitorAssignedCrew(o);
                     
                     html += `
@@ -482,7 +481,8 @@
                             <td class="py-2 px-3 text-[11px] font-bold text-slate-700">${o.container_1_no ? `<a class="text-blue-700 underline" href="/booking-list.html?select=${encodeURIComponent(bk.booking_no)}&amp;month=${encodeURIComponent(String(bk.run_date || "").slice(0, 7))}">${monitorCrewText(o.container_1_no)}</a>` : '<span class="text-slate-400">ยังไม่ได้เบอร์ตู้</span>'} <br><span class="text-[9px] text-slate-400 font-normal">ซีล: ${monitorCrewText(o.seal_1_no) || '-'}</span></td>
                             <td class="py-2 px-3 text-[11px] font-bold text-blue-800">${monitorCrewText(crew.plate) || '<span class="text-slate-300">-</span>'}</td>
                             <td class="py-2 px-3 text-[11px] text-slate-600">${monitorCrewText(crew.driver) || '<span class="text-slate-300">-</span>'}<br><small>${monitorCrewText(crew.label)}</small></td>
-                            <td class="py-2 px-3"><span class="px-2.5 py-1 rounded border text-[10px] ${stage.badge}">${monitorCrewText(stage.label)}</span></td>
+                            <td class="py-2 px-3"><span class="px-2.5 py-1 rounded border text-[10px] ${station.badge}">${station.label}</span></td>
+                            <td class="py-2 px-3"><span class="px-2.5 py-1 rounded border text-[10px] ${stage.badge}">${monitorCrewText(stage.label)}</span><br><small class="text-[9px] text-slate-400">${monitorCrewText(stage.containerLabel)}</small></td>
                             <td class="py-2 px-3 text-center">
                                 <a href="/booking-manage.html?select=${encodeURIComponent(bk.booking_no)}&amp;month=${encodeURIComponent(String(bk.run_date || "").slice(0, 7))}" class="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white px-2 py-1 rounded text-[10px] font-bold transition-colors border border-blue-200 inline-block shadow-sm">
                                     <i class="fa-solid fa-truck-arrow-right"></i> จัดรถ
@@ -498,7 +498,7 @@
             });
 
             if(countShow === 0) {
-                html = `<tr><td colspan="15" class="text-center py-10 text-slate-500 font-medium"><i class="fa-solid fa-box-open text-3xl mb-3 block text-slate-300"></i>ไม่มีงานวิ่งของวันนี้ หรือไม่มีงานค้างในระบบ</td></tr>`;
+                html = `<tr><td colspan="12" class="text-center py-10 text-slate-500 font-medium"><i class="fa-solid fa-box-open text-3xl mb-3 block text-slate-300"></i>ไม่มีงานวิ่งของวันนี้ หรือไม่มีงานค้างในระบบ</td></tr>`;
             }
 
             tbody.innerHTML = html;

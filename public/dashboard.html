@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>แดชบอร์ดประเภทรถ · TERN TMS</title>
+    <link rel="stylesheet" href="/css/tms-typography.css">
+    <link rel="stylesheet" href="/css/dashboard.css?v=20261210">
+    <script src="/js/auth.js" defer></script>
+    <script src="/js/dashboard-model.js?v=20261210" defer></script>
+    <script src="/js/dashboard-chart.js?v=20261210" defer></script>
+    <script src="/js/dashboard.js?v=20261210" defer></script>
+</head>
+<body>
+    <header class="app-header"><a class="brand" href="/index.html">TERN TMS <span>ANALYTICS</span></a><nav><a href="/index.html">หน้าแรก</a><a href="/booking-manage.html">จัดรถ</a><a href="/billing.html">วางบิล</a></nav><span id="user-fullname"></span></header>
+    <main>
+        <div class="page-heading"><div><p class="eyebrow">FLEET PERFORMANCE</p><h1>ทุกเที่ยว เห็นภาพเดียวกัน</h1><p>แนวโน้มจำนวนเที่ยวและรายได้ แยกตามประเภทรถในระบบ</p></div><span class="pill">ประเภทรถ · vehicle_type</span></div>
+        <form id="dashboard-filters" class="filters">
+            <label>เดือนวิ่งงาน<input id="dashboard-month" type="month" min="2000-01" max="2099-12" required></label>
+            <label>ขาที่ใช้แบ่งประเภทรถ<select id="dashboard-stage"><option value="pickup">PICK UP · รับตู้</option><option value="delivery" selected>DELIVERY · โรงงาน</option><option value="return">RETURN · ส่งหรือคืนตู้</option></select></label>
+            <button id="dashboard-load" class="primary" type="submit">อัปเดตข้อมูล</button><span id="dashboard-updated" class="muted"></span>
+        </form>
+        <p id="dashboard-status" role="status" aria-live="polite">กำลังโหลดข้อมูล…</p>
+        <section id="dashboard-content" hidden>
+            <div class="kpi-grid">
+                <article class="kpi sky"><span>เที่ยวทั้งหมดในเดือน</span><strong id="kpi-trips">—</strong><small>1 Order = 1 เที่ยว</small></article>
+                <article class="kpi violet"><span>ประเภทรถที่มีงาน</span><strong id="kpi-types">—</strong><small id="kpi-unknown">—</small></article>
+                <article class="kpi mint"><span>รายได้ตามข้อมูลที่บันทึก</span><strong id="kpi-revenue">—</strong><small>ค่าขนส่ง + รายได้เพิ่ม · บาท</small></article>
+                <article class="kpi amber"><span>รายได้เฉลี่ยต่อเที่ยว</span><strong id="kpi-average">—</strong><small>รวมเที่ยวในเดือนที่เลือก · บาท</small></article>
+            </div>
+            <section class="panel chart-panel">
+                <div class="panel-heading"><div><p class="eyebrow">DAILY TREND</p><h2 id="chart-heading">จำนวนเที่ยวรายวัน แยกตามประเภทรถ</h2></div><div class="segmented" role="group" aria-label="ตัวเลขในกราฟ"><button type="button" data-metric="trips" aria-pressed="true">จำนวนเที่ยว</button><button type="button" data-metric="revenue" aria-pressed="false">รายได้</button></div></div>
+                <div id="dashboard-legend" class="legend" role="group" aria-label="เลือกประเภทรถที่ต้องการดู"></div>
+                <p class="muted chart-help">กดชื่อประเภทเพื่อซ่อนหรือแสดงเส้น (ไม่เปลี่ยนยอดสรุป) · ชี้จุดเพื่อดูยอด · วันที่ในอนาคตเว้นว่าง</p>
+                <div id="dashboard-chart" class="chart-scroll"></div>
+            </section>
+            <section class="panel"><div class="panel-heading"><div><p class="eyebrow">BY VEHICLE TYPE</p><h2>สรุปประเภทรถ</h2></div><label class="type-filter">กรองประเภท<select id="dashboard-type"><option value="">ทุกประเภท</option></select></label></div>
+                <div class="table-scroll"><table><caption class="sr-only">ยอดรวมทั้งเดือนตามขาวิ่งที่เลือก รวมงานที่จัดล่วงหน้าแล้ว</caption><thead><tr><th scope="col">ประเภทรถ</th><th scope="col">จำนวนเที่ยว</th><th scope="col">สัดส่วนเที่ยว</th><th scope="col">ค่าขนส่ง</th><th scope="col">รายได้เพิ่ม</th><th scope="col">รายได้รวม</th><th scope="col">เฉลี่ย / เที่ยว</th></tr></thead><tbody id="dashboard-summary"></tbody><tfoot id="dashboard-total"></tfoot></table></div>
+                <details class="daily-detail"><summary>ดูตัวเลขรายวันตามเส้นที่แสดง</summary><div id="dashboard-daily" class="table-scroll"></div></details>
+            </section>
+            <aside class="definitions"><strong>วิธีอ่านตัวเลข</strong><p id="dashboard-basis"></p><p>รายได้ = ค่าขนส่งของเที่ยว + รายได้เพิ่ม ถ้าเที่ยวไม่มีค่าขนส่งใช้ราคาเริ่มต้นจากหัว Booking โดยรักษาค่า 0 ที่กรอกไว้ ไม่รวมค่าเที่ยวและต้นทุน ไม่ใช่ยอดรับชำระหรือยอดกำไร และไม่เพิ่มสูตรภาษี</p><p>ใช้ประเภทรถที่บันทึกไว้กับขาวิ่งก่อน ถ้าไม่มีจึงใช้ทะเบียนค้นจากข้อมูลรถปัจจุบัน งานที่ยังจับประเภทไม่ได้อยู่ใน “ยังไม่ระบุประเภท” ยอดเดือนรวมงานที่จัดล่วงหน้า แต่กราฟแสดงถึงวันนี้ตามเวลาไทย</p></aside>
+        </section>
+    </main>
+</body>
+</html>

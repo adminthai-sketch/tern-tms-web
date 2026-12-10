@@ -24,6 +24,7 @@ const billingRoutes = require('./routes/billing');
 // 2. เรียกใช้ API Routes
 // 🌟 วาง /api/billing ไว้ก่อน /api เพื่อป้องกัน Route Interception
 app.use('/api/billing', billingRoutes);
+app.use('/api', require('./routes/analytics'));
 
 app.use('/api', authRoutes);
 app.use('/api', require('./routes/container-sizes'));

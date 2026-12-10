@@ -104,6 +104,18 @@ test('saving actual movement releases the yard and preserves omitted crew and fi
     assert.equal(api.calls.at(-1)[0],'COMMIT');assert.equal(api.released(),true);
 });
 
+test('new check-in, yard travel and port waiting states persist with their crew in one transaction',async()=>{
+    for(const [leg,value] of [[2,'arrived'],[2,'to_yard'],[3,'waiting_unload']]){
+        const api=dispatchApi(),res=response();
+        await api.routes['post /shipments']({body:{dispatch_patch:true,data:[{order_id:'ORD-A',[`leg${leg}_activity`]:value}]},headers:{}},res);
+        assert.equal(res.code,200);assert.equal(res.body.success,true);
+        assert.equal(api.state().legs[leg*2-1].activity_status,value);
+        assert.ok(api.calls.some(([sql,args])=>sql.startsWith('INSERT INTO shipment_handoffs')&&args[1]===leg));
+        assert.notEqual(api.state().order.overall_status,'รอวางบิล');
+        assert.equal(api.calls.at(-1)[0],'COMMIT');assert.equal(api.released(),true);
+    }
+});
+
 test('a missing migration or late history failure rolls back activity, yard release and parent fields',async()=>{
     for(const failure of ['migration','handoff']){
         const api=dispatchApi(failure),before=structuredClone(api.state()),res=response();

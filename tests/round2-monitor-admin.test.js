@@ -30,12 +30,15 @@ test('Monitor retains the full Booking total when the active view hides older co
     const result=vm.runInContext('groupedBookings[0]',ctx);assert.equal(result.container_count,2);assert.equal(result.orders.length,1);assert.equal(result.stageCount.completed,1);
     assert.match(html,/colspan="15"/);assert.ok(!html.includes('สถานีงาน / เที่ยววิ่ง'));
 });
-test('deposit UI follows factory appointment and displays yard names rather than an empty count',()=>{
+test('deposit UI follows each travel segment and displays yard names rather than an empty count',()=>{
     const ctx=vm.createContext({localStorage:{getItem:()=>null}}),grid=read('public/js/modules/booking/workspace-grid.js');
     vm.runInContext(read('public/js/modules/booking/workspace-stations.js'),ctx);
     vm.runInContext(grid.slice(0,grid.indexOf('initContainerHandsontable =')),ctx);
     const fields=ctx.workspaceBuildColumns().fields.map(([field])=>field);
-    assert.equal(fields.indexOf('_stop_action'),fields.indexOf('leg2_appointment')+1);
+    assert.equal(fields.indexOf('_stop_pickup'),fields.indexOf('_movement_delivery')+1);
+    assert.equal(fields.indexOf('_stop_delivery'),fields.indexOf('_movement_returns')+1);
+    assert.ok(fields.indexOf('_stop_pickup')<fields.indexOf('leg2_appointment'));
+    assert.ok(fields.indexOf('_stop_delivery')>fields.indexOf('leg2_completed'));
     assert.equal(ctx.workspaceStopLabel({confirmed_stops:[{segment:'after_pickup',position:0,location:'JTC 1'}]}),'ฝาก: JTC 1 · แก้ไข');
     assert.equal(ctx.workspaceStopLabel({}),'＋ เพิ่มจุดฝาก');
     assert.ok(grid.includes("['container_1_no','เบอร์ตู้']"));

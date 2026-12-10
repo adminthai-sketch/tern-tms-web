@@ -155,13 +155,13 @@ function renderDispatchEndpoint(mode, jobType) {
         badge.className = "bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-lg text-sm shadow-md flex items-center gap-2 border border-amber-300";
         document.getElementById('endpoint-leg1').classList.remove('hidden');
         document.getElementById('overlay-leg3').classList.remove('hidden'); 
-    } else if (mode === 'TRANSFER' || jobType === 'DOMESTIC') {
+    } else if (!regular && (mode === 'TRANSFER' || jobType === 'DOMESTIC')) {
         badge.innerHTML = `<i class="fa-solid fa-industry"></i> <span>ส่งมอบ (DELIVERY)</span>`;
         badge.className = "bg-orange-100 text-orange-800 font-bold px-3 py-1 rounded-lg text-sm shadow-md flex items-center gap-2 border border-orange-300";
         document.getElementById('endpoint-leg2').classList.remove('hidden');
         document.getElementById('overlay-leg3').classList.remove('hidden'); 
     } else {
-        badge.innerHTML = `<i class="fa-solid fa-ship"></i> <span>คืนตู้ (RETURN)</span>`;
+        badge.innerHTML = `<i class="fa-solid fa-ship"></i> <span>${mode==='EXPORT'?'ท่าเรือ · รอลงตู้ → เสร็จงาน':'คืนตู้ (RETURN)'}</span>`;
         badge.className = "bg-purple-100 text-purple-800 font-bold px-3 py-1 rounded-lg text-sm shadow-md flex items-center gap-2 border border-purple-300";
         document.getElementById('endpoint-leg3').classList.remove('hidden');
     }

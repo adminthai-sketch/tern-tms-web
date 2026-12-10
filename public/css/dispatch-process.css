@@ -1,0 +1,36 @@
+/* Mint/white stripes and distinct station headings, matching the chosen preview. */
+#container-grid-container {--process-mint:#edfbf5;--process-line:#deeee6;}
+#container-grid-container .workspace-zone-slate {--process-head:#365773;--process-ink:#29495f;--process-tint:#eff5f9;}
+#container-grid-container .workspace-zone-sky {--process-head:#087ca9;--process-ink:#075875;--process-tint:#e6f6ff;}
+#container-grid-container .workspace-zone-blue {--process-head:#4268bc;--process-ink:#294d96;--process-tint:#ecf1ff;}
+#container-grid-container .workspace-zone-teal {--process-head:#078779;--process-ink:#066357;--process-tint:#e4f9f2;}
+#container-grid-container .workspace-zone-cyan {--process-head:#18859b;--process-ink:#155b69;--process-tint:#e7f8fc;}
+#container-grid-container .workspace-zone-orange {--process-head:#b95a16;--process-ink:#8b420d;--process-tint:#fff2e4;}
+#container-grid-container .workspace-zone-purple {--process-head:#7851b6;--process-ink:#58388b;--process-tint:#f2ecfc;}
+#container-grid-container .workspace-zone-emerald {--process-head:#087f60;--process-ink:#076147;--process-tint:#e4f9ed;}
+#container-grid-container .workspace-zone-rose {--process-head:#b64269;--process-ink:#8c2b4a;--process-tint:#fff0f5;}
+#container-grid-container .handsontable td.workspace-row-even:not([class*="deadline-"]) {background:#fff!important;color:#183e36!important;}
+#container-grid-container .handsontable td.workspace-row-odd:not([class*="deadline-"]) {background:var(--process-mint)!important;color:#183e36!important;}
+#container-grid-container .handsontable td.workspace-row-even,#container-grid-container .handsontable td.workspace-row-odd {border-color:var(--process-line)!important;border-left-width:0!important;border-right-width:0!important;}
+#container-grid-container .handsontable td.workspace-station-start {border-left:1px solid #cae3d6!important;}
+#container-grid-container .handsontable thead tr th[class*="workspace-zone-"] {background:var(--process-tint)!important;color:var(--process-ink)!important;border-color:#dce9e3!important;}
+#container-grid-container .handsontable thead tr:first-child th[class*="workspace-zone-"] {background:var(--process-head)!important;color:#fff!important;border-color:var(--process-head)!important;}
+#container-grid-container .handsontable tbody tr:hover td.workspace-row-even:not([class*="deadline-"]),#container-grid-container .handsontable tbody tr:hover td.workspace-row-odd:not([class*="deadline-"]) {background:#def7eb!important;}
+#container-grid-container .handsontable td .workspace-completion-label {font:500 11px/1.4 Prompt,sans-serif;margin-left:7px;vertical-align:middle;white-space:normal;}
+#container-grid-container .handsontable td.workspace-process-complete .workspace-completion-label {color:#047857;}
+#container-grid-container .handsontable td:has(input.htCheckboxRendererInput) {text-align:left!important;}
+.workspace-movement-select {width:100%;min-width:0;border:1px solid #bfded0;border-radius:6px;background:#fff;color:#285b4c;padding:6px 7px;font:500 11px Prompt,sans-serif;cursor:pointer;}
+.workspace-movement-select[data-state="travelling"],.workspace-movement-select[data-state="to_yard"] {background:#e1f3ff;border-color:#8bc8ec;color:#075985;}
+.workspace-movement-select[data-state="parked"] {background:#fff5da;border-color:#eac776;color:#805009;}
+.workspace-movement-select:focus-visible {outline:2px solid #089b79;outline-offset:1px;}
+#container-grid-container .workspace-activity-button {min-height:26px!important;border-color:#bddfd0;white-space:normal;}
+#container-grid-container .workspace-activity-button.is-active {background:#087f60;color:#fff;border-color:#087f60;}
+#container-grid-container .workspace-activity-button.activity-working {background:#b95a16;border-color:#b95a16;}
+#container-grid-container .workspace-activity-button.activity-waiting_unload {background:#7851b6;border-color:#7851b6;}
+#container-grid-container .workspace-activity-button:disabled {opacity:.6;cursor:default;}
+#dispatch-station-controls .workspace-group {gap:5px;min-height:30px;padding:4px 8px!important;}
+#dispatch-station-controls .workspace-fold-icon {font-size:14px;}
+#dispatch-station-controls .workspace-fold-state {padding-left:6px;margin-left:0;font-size:10px;}
+#dispatch-station-controls .workspace-zone-teal {background:#e4f9f2;color:#066357;}
+#dispatch-station-controls .workspace-zone-cyan {background:#e7f8fc;color:#155b69;}
+@media print {#container-grid-container .handsontable td.workspace-row-odd {background:#fff!important;}}

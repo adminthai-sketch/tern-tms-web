@@ -25,8 +25,11 @@ test('failed stop lookup does not silently copy a different crew', async () => {
 
 test('Delivery stays visible; Return no longer offers Open Gate and still exposes Cutoff', () => {
     const grid=fs.readFileSync('public/js/modules/booking/workspace-grid.js','utf8');
-    assert.match(grid,/delivery:true, returns:true/);
-    assert.match(grid,/\['leg2_appointment','เวลาเข้าโรงงาน'\]/);
+    const ctx=vm.createContext({localStorage:{getItem:()=>null}});
+    vm.runInContext(grid.slice(0,grid.indexOf('initContainerHandsontable =')),ctx);
+    const view=vm.runInContext('workspaceDefaultView()',ctx);
+    assert.equal(view.delivery,true);assert.equal(view.returns,true);assert.equal(view.travel_to_return,true);
+    assert.match(grid,/\['leg2_appointment','เวลานัดโรงงาน'\]/);
     assert.ok(!grid.includes("['leg3_appointment','เวลาเปิดประตู']"));
     assert.match(grid,/\['order_return_cutoff','Cutoff Time'\]/);
 });

@@ -1,5 +1,5 @@
 let stopEditorDirty = false;
-window.openWorkspaceStops = async function(order) {
+window.openWorkspaceStops = async function(order,options={}) {
     if (!workspaceReady()) return;
     const {dialog,close} = workspaceDialog('เส้นทางฝากตู้ · '+order.order_id);
     const host=document.createElement('div');dialog.append(host);dialog.showModal();
@@ -31,6 +31,7 @@ window.openWorkspaceStops = async function(order) {
     function render(){
         host.replaceChildren();
         for(const [segment,before,after] of [['after_pickup','PICK UP · รับตู้','DELIVERY · โรงงาน'],['after_delivery','DELIVERY · โรงงาน','RETURN · ส่งหรือคืนตู้']]){
+            if(options.segment&&segment!==options.segment)continue;
             const heading=document.createElement('h3');heading.textContent=before+' → '+after;heading.className='font-bold bg-blue-50 p-3 my-3';host.append(heading);
             const items=stops.filter(stop=>stop.segment===segment).sort((a,b)=>a.position-b.position);
             items.forEach((stop,index)=>{

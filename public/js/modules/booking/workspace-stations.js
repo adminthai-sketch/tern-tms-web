@@ -1,7 +1,7 @@
 // Station presentation and copy actions use visual-to-physical row mapping after sorting.
-function workspaceStopLabel(row) {
+function workspaceStopLabel(row,segment) {
     const stops=row.confirmed_stops||row._dynamicStops||[];
-    const names=[...stops].sort((a,b)=>(a.segment===b.segment?a.position-b.position:a.segment==='after_pickup'?-1:1)).map(stop=>stop.location||'ยังไม่ระบุลาน');
+    const names=stops.filter(stop=>!segment||stop.segment===segment).sort((a,b)=>(a.segment===b.segment?a.position-b.position:a.segment==='after_pickup'?-1:1)).map(stop=>stop.location||'ยังไม่ระบุลาน');
     return names.length?'ฝาก: '+names.join(' → ')+' · แก้ไข':'＋ เพิ่มจุดฝาก';
 }
 function workspaceHasSecondContainer(row) {
@@ -117,7 +117,7 @@ function workspaceCopyRenderer(instance, td, visual, col, prop, value, propertie
     Handsontable.renderers.TextRenderer(instance, td, visual, col, prop, value, properties);
     td.replaceChildren();
     const button = document.createElement('button');
-    button.type = 'button'; button.textContent = '↳ ดึงรถ + คนขับ';
+    button.type = 'button'; button.textContent = '↳ ใช้รถ + คนขับเดิม';
     button.className = 'workspace-copy-button';
     button.onmousedown = event => { event.preventDefault(); event.stopPropagation(); };
     button.onclick = async event => {

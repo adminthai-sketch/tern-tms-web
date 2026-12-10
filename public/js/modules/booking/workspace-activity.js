@@ -7,30 +7,23 @@ function workspaceActivityButton(instance, visual, leg, value, text) {
     button.className = 'workspace-activity-button' + (active ? ' is-active activity-' + value : '');
     button.setAttribute('aria-pressed', String(active));
     button.onmousedown = event => {event.preventDefault();event.stopPropagation();};
-    button.onclick = event => {
+    button.onclick = async event => {
         event.stopPropagation();
-        const current = instance.toVisualRow(instance.getSourceData().findIndex(item => item.order_id === row.order_id));
-        if (current == null) return;
-        instance.setDataAtRowProp(current, `leg${leg}_activity`, active ? 'waiting' : value, 'activity');
+        button.disabled=true;
+        try{await workspaceSetProcessActivity(instance,row.order_id,leg,active ? 'waiting' : value);}catch(error){alert('เปลี่ยนสถานะไม่สำเร็จ: '+error.message);}finally{button.disabled=false;}
     };
     return button;
-}
-
-function workspaceActivityRenderer(instance, td, visual, col, prop) {
-    td.replaceChildren();
-    const leg = prop.endsWith('returns') ? 3 : prop.endsWith('delivery') ? 2 : 1;
-    td.append(workspaceActivityButton(instance, visual, leg, prop.startsWith('_park_') ? 'parked' : 'travelling',
-        prop.startsWith('_park_') ? 'จอดพัก' : 'เดินทาง'));
 }
 
 function workspaceCompletionRenderer(instance, td, visual, col, prop, value, properties) {
     Handsontable.renderers.CheckboxRenderer(instance, td, visual, col, prop, value, properties);
     const row = instance.getSourceDataAtRow(instance.toPhysicalRow(visual));
-    if (value === true || value === 'true') return;
     const leg = Number(prop.match(/^leg([123])/)[1]);
-    const caption = leg === 1 ? 'เริ่มรับตู้' : leg === 2 ? (row.mode === 'IMPORT' ? 'เริ่มลงสินค้า' : 'เริ่มบรรจุ') :
-        (row.mode === 'IMPORT' ? 'เริ่มคืนตู้' : 'ถึงท่า / เริ่มส่ง');
-    td.append(workspaceActivityButton(instance, visual, leg, 'working', caption));
+    const caption = leg === 1 ? 'รับตู้แล้ว' : leg === 2 ? (row.mode === 'IMPORT' ? 'ลงสินค้าเสร็จ' : 'บรรจุเสร็จ') :
+        (row.mode === 'IMPORT' ? 'คืนตู้เสร็จ / เสร็จงาน' : 'ลงตู้เสร็จ / เสร็จงาน');
+    const text=document.createElement('span');text.className='workspace-completion-label';text.textContent=caption;
+    const checkbox=td.querySelector('input');checkbox?.setAttribute('aria-label',caption+' '+row.order_id);
+    td.append(text);
 }
 
 function workspaceContainerStatusRenderer(instance, td, visual) {
@@ -42,7 +35,7 @@ function workspaceContainerStatusRenderer(instance, td, visual) {
 function workspaceRefreshRowStatus(row) {
     const patch = workspaceDirty.get(row.order_id) || {};
     const preview = {...row, confirmed_stops:(row.confirmed_stops || []).map(stop => ({...stop}))};
-    for (const leg of [2,3]) if (['parked','travelling','working'].includes(patch[`leg${leg}_activity`])) {
+    for (const leg of [2,3]) if (tmsOperationActualActivity(patch[`leg${leg}_activity`])) {
         const segments = leg === 2 ? ['after_pickup'] : ['after_pickup','after_delivery'];
         for (const stop of preview.confirmed_stops) if (segments.includes(stop.segment) && stop.completed) stop.released_at = 'pending';
     }
@@ -59,10 +52,15 @@ function workspaceLoadActivityFields(row) {
             select = document.createElement('select');select.id = `modal-leg${leg}-activity`;select.className = 'w-full border rounded px-2 py-2 mt-1 bg-white';
             label.append(select);document.getElementById(`modal-leg${leg}-driver`).parentElement.after(label);
         }
-        const working = leg === 1 ? 'กำลังรับตู้' : leg === 2 ? (row.mode === 'IMPORT' ? 'กำลังลงสินค้า' : 'กำลังบรรจุ') :
-            (row.mode === 'IMPORT' ? 'กำลังคืนตู้เปล่า' : 'กำลังส่งตู้เข้าท่า');
-        select.replaceChildren(...[['','ยังไม่ได้ระบุ'],['waiting','รอเดินทาง / ยังไม่เริ่ม'],['travelling','กำลังเดินทาง'],['parked','จอดพักพร้อมตู้'],['working',working]].map(([value,label]) => new Option(label,value)));
+        const options=[['','ยังไม่ได้ระบุ'],['waiting','รอเดินทาง / ยังไม่เริ่ม'],['travelling','กำลังเดินทาง'],['to_yard','เดินทางไปลานฝาก'],['parked','จอดพักพร้อมตู้']];
+        if(leg===2)options.push(['arrived','เช็คอินถึงโรงงาน'],['working',row.mode==='IMPORT'?'กำลังลงสินค้า':'กำลังบรรจุ']);
+        else if(leg===3)options.push(['waiting_unload',row.mode==='IMPORT'?'รอคืนตู้':'รอลงตู้']);
+        else options.push(['working','กำลังรับตู้']);
+        const saved=row[`leg${leg}_activity`]||'';
+        if(saved&&!options.some(([value])=>value===saved))options.push([saved,leg===3?(row.mode==='IMPORT'?'รอคืนตู้':'รอลงตู้'):'สถานะเดิม']);
+        select.replaceChildren(...options.map(([value,label])=>new Option(label,value)));
         select.value = row[`leg${leg}_activity`] || '';
+        select.onchange=()=>workspaceSuggestModalCrew(leg,select.value);
     }
 }
 

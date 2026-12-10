@@ -23,12 +23,12 @@ test('failed stop lookup does not silently copy a different crew', async () => {
     await assert.rejects(context.workspacePreviousCrew({order_id:'ORD-X'},2),/unavailable/);
 });
 
-test('Delivery stays visible; Return no longer offers Open Gate and still exposes Cutoff', () => {
+test('overview starts with job information; Delivery and Return remain available in the schema', () => {
     const grid=fs.readFileSync('public/js/modules/booking/workspace-grid.js','utf8');
     const ctx=vm.createContext({localStorage:{getItem:()=>null}});
     vm.runInContext(grid.slice(0,grid.indexOf('initContainerHandsontable =')),ctx);
     const view=vm.runInContext('workspaceDefaultView()',ctx);
-    assert.equal(view.delivery,true);assert.equal(view.returns,true);assert.equal(view.travel_to_return,true);
+    assert.equal(view.job,true);assert.equal(view.delivery,false);assert.equal(view.returns,false);assert.equal(view.travel_to_return,false);
     assert.match(grid,/\['leg2_appointment','เวลานัดโรงงาน'\]/);
     assert.ok(!grid.includes("['leg3_appointment','เวลาเปิดประตู']"));
     assert.match(grid,/\['order_return_cutoff','Cutoff Time'\]/);

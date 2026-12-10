@@ -36,7 +36,7 @@ test('deposit UI follows each travel segment and displays yard names rather than
     const ctx=vm.createContext({localStorage:{getItem:()=>null}}),grid=read('public/js/modules/booking/workspace-grid.js');
     vm.runInContext(read('public/js/modules/booking/workspace-stations.js'),ctx);
     vm.runInContext(grid.slice(0,grid.indexOf('initContainerHandsontable =')),ctx);
-    const fields=ctx.workspaceBuildColumns().fields.map(([field])=>field);
+    const fields=ctx.workspaceBuildColumns(true).fields.map(([field])=>field);
     assert.equal(fields.indexOf('_stop_pickup'),fields.indexOf('_movement_delivery')+1);
     assert.equal(fields.indexOf('_stop_delivery'),fields.indexOf('_movement_returns')+1);
     assert.ok(fields.indexOf('_stop_pickup')<fields.indexOf('leg2_appointment'));

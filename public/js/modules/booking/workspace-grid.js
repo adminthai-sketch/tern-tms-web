@@ -1,11 +1,9 @@
 const workspaceDirty = new Map();
 const workspaceSelected = new Set();
 const workspaceUser = JSON.parse(localStorage.getItem('tms_user') || '{}');
-const workspaceViewKey = 'dispatch-view-v3-' + (workspaceUser.id || 'local');
-let workspaceView;
-const workspaceDefaultView = () => ({job:false, pickup:true, container:true, travel_to_factory:true, crew_delivery:true, delivery:true, travel_to_return:true, returns:true, revenue:false, expense:false});
-try { workspaceView = JSON.parse(localStorage.getItem(workspaceViewKey)) || workspaceDefaultView(); } catch { workspaceView = workspaceDefaultView(); }
-workspaceView = {...workspaceDefaultView(), ...workspaceView};
+const workspaceViewKey = 'dispatch-view-v4-' + (workspaceUser.id || 'local');
+const workspaceDefaultView = () => ({job:true, pickup:false, container:false, travel_to_factory:false, crew_delivery:false, delivery:false, travel_to_return:false, returns:false, revenue:false, expense:false});
+let workspaceView = workspaceDefaultView();
 let workspacePendingOnly = false;
 let workspaceMode = ''; // เก็บโหมดงานของ Booking ที่เลือก
 
@@ -30,13 +28,13 @@ const workspaceReadOnly = new Set([...workspaceGroups.job.fields.map(([key])=>ke
 function workspaceGroupLabel(key) {
     const isImport = workspaceMode === 'IMPORT';
     const dynamicLabels = {
-        pickup: isImport ? '1. PICK UP · รับตู้หนักที่ท่าเรือ' : '1. PICK UP · รับตู้เปล่าที่ลาน',
-        container: '2. ข้อมูลตู้ · ลงเบอร์ตู้หลังรับตู้',
-        travel_to_factory: '3. เดินทาง · ไปโรงงาน / ลานฝาก / จอดพัก',
-        crew_delivery: '4. รถ / คนขับ · ใช้คนเดิมหรือเปลี่ยน',
-        delivery: isImport ? '5. โรงงาน · เช็คอิน → ลงสินค้า → เสร็จ' : '5. โรงงาน · เช็คอิน → บรรจุ → เสร็จ',
+        pickup: isImport ? 'PICK UP · รับตู้หนักที่ท่าเรือ' : 'PICK UP · รับตู้เปล่าที่ลาน',
+        container: 'ข้อมูลตู้ · ลงเบอร์ตู้หลังรับตู้',
+        travel_to_factory: 'เดินทาง · ไปโรงงาน / ลานฝาก / จอดพัก',
+        crew_delivery: 'รถ / คนขับ · ใช้คนเดิมหรือเปลี่ยน',
+        delivery: isImport ? 'DELIVERY · เช็คอิน → ลงสินค้า → เสร็จ' : 'DELIVERY · เช็คอิน → บรรจุ → เสร็จ',
         travel_to_return: isImport ? 'หลังโรงงาน · ไปคืนตู้ / ลานฝาก / จอดพัก' : 'หลังโรงงาน · ไปท่าเรือ / ลานฝาก / จอดพัก',
-        returns: isImport ? '6. RETURN · รอคืนตู้ → คืนตู้เสร็จ' : '6. ท่าเรือ · รอลงตู้ → ลงตู้เสร็จ / เสร็จงาน'
+        returns: isImport ? 'RETURN · รอคืนตู้ → คืนตู้เสร็จ' : 'RETURN · รอลงตู้ → ลงตู้เสร็จ / เสร็จงาน'
     };
     return dynamicLabels[key] || workspaceGroups[key].label;
 }
@@ -68,14 +66,11 @@ async function workspaceRequest(url, body) {
     return result;
 }
 
-function workspaceBuildColumns() {
+function workspaceBuildColumns(all = false) {
     const fields = [['_checkbox','เลือก'],['_action','จัดรถ'],['order_id','Order ID'],['booking_no','Booking']];
     const groups = [{label:'จัดการ',colspan:2},{label:'เลขอ้างอิง',colspan:2}];
     for (const [key, group] of Object.entries(workspaceGroups)) {
-        if (workspaceView[key] === false) {
-            fields.push(['_summary_'+key,'สรุปสถานี · กดเพื่อกาง']);
-            groups.push(workspaceGroupLabel(key));
-        } else {
+        if (all || workspaceView[key] !== false) {
             const selected = group.fields;
             fields.push(...selected);
             groups.push({label:workspaceGroupLabel(key), colspan:selected.length});
@@ -185,7 +180,6 @@ initContainerHandsontable = function(data) {
             const item=hotGridInstance.getSourceDataAtRow(hotGridInstance.toPhysicalRow(coords.row));
             if(field==='_stop_pickup'||field==='_stop_delivery'){openWorkspaceStops(item,{segment:field==='_stop_pickup'?'after_pickup':'after_delivery'});return;}
             if(event.detail===2 && /(_appointment|_cutoff|actual_.*_date)$/.test(field)){workspaceEditTime(coords.row,field);return;}
-            if(String(field).startsWith('_summary_') && workspaceReady()){ workspaceView[field.slice(9)] = true; workspaceRefresh(); }
         },
         licenseKey: 'non-commercial-and-evaluation',
         afterChange(changes, source) {
@@ -231,30 +225,16 @@ renderDispatchStages = function(booking, rows) {
     const bookingLabel = bookings.length > 1 ? bookings.length+' Booking' : booking;
     document.getElementById('dispatch-booking-summary').textContent = booking ? `${bookingLabel} · ${rows.length} เที่ยว · ${[...new Set(rows.map(row=>row.customer_name).filter(Boolean))].join(', ')}` : 'เลือก Booking จากตัวกรองด้านบนเพื่อทำงานหลายเที่ยว';
     
-    for(const [key, group] of Object.entries(workspaceGroups)) {
-        const isCollapsed = workspaceView[key] === false;
-        const btn = document.createElement('button');
-        const icon = document.createElement('span');
-        icon.className = 'workspace-fold-icon';
-        icon.textContent = isCollapsed ? '▸' : '▾';
-        icon.setAttribute('aria-hidden','true');
-        const label = document.createElement('span'); label.textContent = group.label;
-        const state = document.createElement('span'); state.className = 'workspace-fold-state';
-        state.textContent = isCollapsed ? 'กาง' : 'พับ';
-        btn.append(icon,label,state);
-        btn.setAttribute('aria-label',group.label+' · '+(isCollapsed ? 'กางหมวด' : 'พับหมวด'));
-        btn.setAttribute('aria-expanded', String(!isCollapsed));
-        btn.title = workspaceGroupLabel(key) + (isCollapsed ? ' (แสดงรายละเอียด)' : ' (ย่อหมวด)');
-        btn.className = `workspace-group workspace-zone-${workspaceColors[key]} shadow-sm ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`;
-        btn.onclick = () => { if(workspaceReady()){ workspaceView[key] = isCollapsed; workspaceRefresh(); } };
-        host.append(btn);
-    }
+    workspaceRenderTabs(host);
 };
 
 function workspaceRefresh() {
     const scroll = workspaceCaptureScroll();
-    localStorage.setItem(workspaceViewKey, JSON.stringify(workspaceView));
-    applyFilters();
+    const rows = hotGridInstance?.getSourceData();
+    if (rows) initContainerHandsontable(rows);
+    else applyFilters();
+    // Each tab starts at its own first column; keep row position and Order sorting.
+    if (scroll) {scroll.left=0;scroll.anchors=[];}
     workspaceRestoreScroll(scroll);
 }
 const workspaceOldApply = applyFilters;
@@ -287,7 +267,7 @@ saveGridChanges = async function() {
         if(finances.length) for(const patch of workspaceDirty.values()) for(const key of workspaceMoney) delete patch[key];
         if(operations.length) await workspaceRequest('/api/shipments', { dispatch_patch: true, data: operations });
         
-        workspaceDirty.clear(); editedRowIndices.clear(); await loadContainerGridData(); return true;
+        workspaceDirty.clear(); editedRowIndices.clear(); updateSaveStatusBadge(); await loadContainerGridData(); return true;
     } catch(err) { alert('❌ ' + err.message); return false; }
     finally { btn.disabled = false; }
 };
@@ -314,7 +294,7 @@ handleCrossFilter = function(event) {
     
     updateDropdownOptions(); applyFilters();
     if(cleared.length) document.getElementById('dispatch-stage-help').innerHTML = `<span class="text-rose-600 font-bold"><i class="fa-solid fa-triangle-exclamation"></i> ล้างค่าตัวกรองที่ไม่สัมพันธ์กัน: ${cleared.join(', ')}</span>`;
-    else document.getElementById('dispatch-stage-help').textContent = 'เลือกมุมมองด้านล่าง · ปุ่ม ▸ กาง / ▾ พับแต่ละหมวด · เวลาระบุเป็น YYYY-MM-DD HH:mm';
+    else document.getElementById('dispatch-stage-help').textContent = 'เลือกแท็บเพื่อดูรายละเอียดทีละส่วน · ข้อมูลที่กรอกค้างยังอยู่จนกดบันทึก';
 };
 
 // เครื่องมือมุมมอง
@@ -322,31 +302,9 @@ window.addEventListener('DOMContentLoaded', () => {
     const host = document.getElementById('dispatch-primary-views');
     const tools = document.createElement('div'); tools.className = 'workspace-view-tabs';
     
-    const presets = [
-        ['ภาพรวม (ย่อ)', () => workspaceView = workspaceDefaultView()],
-        ['▾ กางทุกหมวด', () => { Object.keys(workspaceGroups).forEach(k => workspaceView[k] = true); workspaceView.second = true; }],
-        ['▸ พับทุกหมวด', () => { Object.keys(workspaceGroups).forEach(k => workspaceView[k] = false); }]
-    ];
-    
-    const tones = ['slate','slate','slate'];
-    for(const [index, [label, action]] of presets.entries()) {
-        const btn = document.createElement('button'); btn.textContent = label;
-        btn.dataset.tone = tones[index];
-        btn.className = 'border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-bold bg-white text-slate-600 hover:bg-slate-100 hover:text-primary transition-colors shadow-sm';
-        btn.onclick = () => { if(workspaceReady()){ action(); workspaceRefresh(); tools.querySelectorAll('button').forEach(button=>button.classList.toggle('is-active',button===btn)); } };
-        tools.append(btn);
-    }
-    
     const pendingLabel = document.createElement('label'); pendingLabel.className = 'flex items-center gap-1.5 ml-auto text-xs font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded border border-amber-200 cursor-pointer';
     const pendingCb = document.createElement('input'); pendingCb.type = 'checkbox'; pendingCb.className = 'accent-amber-600';
     pendingCb.onchange = () => { if(!workspaceReady()){ pendingCb.checked = !pendingCb.checked; return; } workspacePendingOnly = pendingCb.checked; containerQuickFilter = ''; applyFilters(); };
     pendingLabel.append(pendingCb, document.createTextNode('เฉพาะงานค้าง')); tools.append(pendingLabel);
     host.append(tools);
 });
-
-function workspacePreset(active) {
-    for(const key of Object.keys(workspaceGroups)) {
-        if(active === 'finance') workspaceView[key] = ['job', 'revenue', 'expense'].includes(key);
-        else workspaceView[key] = ['job', active].includes(key);
-    }
-}

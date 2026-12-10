@@ -7,9 +7,9 @@ function context(extra={}){
 }
 const derive=(ctx,grid,changes,source)=>changes.push(...ctx.workspaceProcessExtraChanges(grid,changes,source));
 
-test('default columns follow pickup, number, travel, crew, factory, onward travel and the two-step port process',()=>{
+test('full column schema preserves the physical process order while individual tabs select a section',()=>{
     const ctx=context(),grid=read('workspace-grid');vm.runInContext(grid.slice(0,grid.indexOf('initContainerHandsontable =')),ctx);
-    const fields=ctx.workspaceBuildColumns().fields.map(([field])=>field);
+    const fields=ctx.workspaceBuildColumns(true).fields.map(([field])=>field);
     const ordered=['leg1_completed','container_1_no','_container2','_movement_delivery','_stop_pickup','_copy_delivery','leg2_plate','leg2_appointment','_arrival_delivery','_working_delivery','leg2_completed','_movement_returns','_stop_delivery','_copy_returns','leg3_plate','order_return_cutoff','_waiting_returns','leg3_completed'];
     for(let i=0;i<ordered.length;i++){assert.ok(fields.includes(ordered[i]),ordered[i]);if(i)assert.ok(fields.indexOf(ordered[i])>fields.indexOf(ordered[i-1]),ordered[i]);}
     assert.equal(new Set(fields).size,fields.length);

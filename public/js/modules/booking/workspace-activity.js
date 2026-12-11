@@ -27,7 +27,8 @@ function workspaceCompletionRenderer(instance, td, visual, col, prop, value, pro
         (row.mode === 'IMPORT' ? 'คืนตู้เสร็จ / เสร็จงาน' : 'ลงตู้เสร็จ / เสร็จงาน');
     const text=document.createElement('span');text.className='workspace-completion-label';text.textContent=caption;
     const checkbox=td.querySelector('input');checkbox?.setAttribute('aria-label',caption+' '+row.order_id);
-    td.append(text);
+    const content=document.createElement('div');content.className='workspace-completion-control';
+    if(checkbox)content.append(checkbox);content.append(text);td.replaceChildren(content);
 }
 
 function workspaceContainerStatusRenderer(instance, td, visual) {

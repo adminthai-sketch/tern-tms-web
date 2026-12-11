@@ -7,8 +7,10 @@
 .dispatch-filter-panel[hidden] {display:none!important;}
 #dispatch-primary-views {padding-top:3px;}
 #dispatch-station-controls {align-items:flex-start;}
-#container-grid-container {bottom:32px!important;}
-.dispatch-scroll-navigation {position:absolute;bottom:0;left:0;right:0;height:32px;display:flex;gap:9px;align-items:center;padding:3px 9px;background:#f4f9fd;border-top:1px solid #dce7ef;z-index:2;}
+.dispatch-grid-shell {--dispatch-scroll-height:36px;--dispatch-grid-gap:8px;}
+/* The grid sets an inline height:100%; bottom alone cannot reserve space below it. */
+#container-grid-container {bottom:calc(var(--dispatch-scroll-height) + var(--dispatch-grid-gap))!important;height:calc(100% - var(--dispatch-scroll-height) - var(--dispatch-grid-gap))!important;}
+.dispatch-scroll-navigation {position:absolute;bottom:0;left:0;right:0;height:var(--dispatch-scroll-height);box-sizing:border-box;display:flex;gap:9px;align-items:center;padding:5px 9px;background:#f4f9fd;border-top:1px solid #dce7ef;z-index:2;}
 .dispatch-scroll-navigation span {font-size:10px;color:#59758a;white-space:nowrap;}
 .dispatch-scroll-navigation button {width:29px;height:24px;border:1px solid #b9ccdd;border-radius:5px;background:#fff;color:#075985;font-size:11px;cursor:pointer;}
 .dispatch-scroll-navigation button:disabled {opacity:.3;cursor:default;}

@@ -33,7 +33,13 @@
         return {counts,progress};
     }
     function monitorProgressText(progress) {return progress.total?`${progress.done}/${progress.total}`:'—';}
-    const api = {monitorMainStation, monitorStationSummary, monitorProgressText};
+    function monitorReturnCompletionLabel(order) {
+        return String(order.mode||'').toUpperCase()==='IMPORT'?'คืนตู้เสร็จ':'ลงตู้เสร็จ';
+    }
+    function monitorStageLabel(order,stage=stageOf(order)) {
+        return stage.key==='completed'&&lastLeg(order)===3&&done(order,3)?monitorReturnCompletionLabel(order):stage.label;
+    }
+    const api = {monitorMainStation, monitorStationSummary, monitorProgressText,monitorReturnCompletionLabel,monitorStageLabel};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else Object.assign(root, api);
 })(typeof window !== 'undefined' ? window : globalThis);

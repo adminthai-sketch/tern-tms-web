@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert/strict');
-const {monitorMainStation,monitorStationSummary} = require('../public/js/modules/booking/monitor-stations');
+const {monitorMainStation,monitorStationSummary,monitorStageLabel} = require('../public/js/modules/booking/monitor-stations');
 const {tmsOperationStage} = require('../public/js/modules/booking/operation-status');
 const row = extra => ({order_id:'A',mode:'EXPORT',leg1_plate:'P',...extra});
 test('Monitor has four main steps while detailed actual movement stays separate',()=>{
@@ -26,6 +26,18 @@ test('Monitor counts each Order once, keeps future crews from closing work, and 
     assert.equal(monitorMainStation(row({job_type:'DOMESTIC',mode:'',actual_load_date:'2026-12-10T12:00'})).key,'completed');
 });
 
+test('Monitor labels actual Return completion by mode without changing job completion or calling future work finished',()=>{
+    for(const extra of [{leg3_completed:true},{actual_return_date:'2026-12-11T10:30:00'}]){
+        const exported=row(extra),imported=row({...extra,mode:'IMPORT'});
+        assert.equal(monitorStageLabel(exported),'ลงตู้เสร็จ');assert.equal(monitorStageLabel(imported),'คืนตู้เสร็จ');
+        assert.equal(monitorMainStation(exported).key,'completed');
+    }
+    assert.match(monitorStageLabel(row({leg2_completed:true,leg3_activity:'waiting_unload'})),/รอลงตู้/);
+    assert.notEqual(monitorStageLabel(row({leg3_plate:'PLANNED'})),'ลงตู้เสร็จ');
+    assert.equal(monitorStageLabel(row({mode:'TRANSFER',leg2_completed:true})),'ปิดงาน');
+    assert.equal(monitorStageLabel(row({overall_status:'ปิดงาน'})),'ปิดงาน');
+});
+
 test('Monitor summarizes four main columns and shows actual activity in each trip main-step cell',async()=>{
     const fs=require('node:fs'),{Window}=await import('happy-dom');
     const window=new Window({url:'http://tms.local/booking-monitor.html',settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
@@ -42,12 +54,13 @@ test('Monitor summarizes four main columns and shows actual activity in each tri
         window.eval(script+'\ncurrentScope="all";rawShipments='+JSON.stringify(orders)+';processAndGroupData();');
         const d=window.document,parent=d.querySelector('#monitor-tbody > tr');
         assert.equal(parent.children.length,11);
-        assert.deepEqual([...parent.children].slice(6,10).map(td=>td.textContent.trim()),['1/4','1/4','1/4','1/4']);
+        assert.deepEqual([...parent.children].slice(6,10).map(td=>td.firstChild.textContent.trim()),['1/4','1/4','1/4','1/4']);
+        assert.equal(parent.children[8].querySelector('small').textContent,'ลงตู้เสร็จ');
         const detail=d.querySelector('#child-BK');
         const detailRows=[...detail.querySelectorAll('tbody tr')];
         assert.match(detailRows[1].children[4].textContent,/โรงงาน · กำลังบรรจุ/);
         assert.match(detailRows[2].children[4].textContent,/จอดพักพร้อมตู้/);
-        assert.equal(detailRows[3].children[4].textContent,'ปิดงาน');
+        assert.equal(detailRows[3].children[4].textContent,'ลงตู้เสร็จ');
         assert.doesNotMatch(detail.textContent,/สถานะล่าสุด/);
         assert.match(detail.textContent,/รับช่วง B/);assert.doesNotMatch(detail.textContent,/จัดรอ C/);
         assert.equal(detail.querySelector('tbody tr').children.length,6);

@@ -17,6 +17,9 @@
 #container-grid-container .handsontable thead tr:first-child th[class*="workspace-zone-"] {background:var(--process-head)!important;color:#fff!important;border-color:var(--process-head)!important;}
 #container-grid-container .handsontable tbody tr:hover td.workspace-row-even:not([class*="deadline-"]),#container-grid-container .handsontable tbody tr:hover td.workspace-row-odd:not([class*="deadline-"]) {background:#def7eb!important;}
 #container-grid-container .handsontable td .workspace-completion-label {font:500 11px/1.4 Prompt,sans-serif;margin-left:7px;vertical-align:middle;white-space:normal;}
+#container-grid-container .workspace-completion-control {display:flex;align-items:center;gap:8px;min-height:32px;white-space:normal;}
+#container-grid-container .workspace-completion-control input {flex-shrink:0;}
+#container-grid-container .workspace-completion-control .workspace-completion-label {margin-left:0;min-width:0;overflow-wrap:break-word;}
 #container-grid-container .handsontable td.workspace-process-complete .workspace-completion-label {color:#047857;}
 #container-grid-container .handsontable td:has(input.htCheckboxRendererInput) {text-align:left!important;}
 .workspace-movement-select {width:100%;min-width:0;border:1px solid #bfded0;border-radius:6px;background:#fff;color:#285b4c;padding:6px 7px;font:500 11px Prompt,sans-serif;cursor:pointer;}

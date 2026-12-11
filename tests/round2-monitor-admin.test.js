@@ -58,7 +58,7 @@ test('admin vehicle types are free text; truck and driver options are bound to m
 test('invalid assignment is rejected before deleting any existing pair and transaction rolls back',async()=>{
     const routes={},calls=[],router={};for(const method of ['get','post','put','delete'])router[method]=(path,handler)=>routes[method+' '+path]=handler;
     const query=async sql=>{calls.push(sql);return {rows:[]};};let released=false;
-    vm.runInNewContext(read('routes/admin.js'),{module:{exports:{}},console:{error(){}},require:name=>name==='express'?{Router:()=>router}:name==='crypto'?require('crypto'):name.includes('session')?{}:{connect:async()=>({query,release(){released=true;}})}});
+    vm.runInNewContext(read('routes/admin.js'),{module:{exports:{}},console:{error(){}},require:name=>name==='express'?{Router:()=>router}:name==='crypto'?require('crypto'):name.includes('session')?{}:name.includes('admin-master-writers')?require('../lib/admin-master-writers'):{connect:async()=>({query,release(){released=true;}})}});
     const response={status(code){this.code=code;return this;},json(body){this.body=body;}};
     await routes['post /truck_assignments']({body:{data:[[null,'UNKNOWN',null,'DRIVER-A']]}},response);
     assert.equal(response.body.success,false);assert.ok(calls.includes('ROLLBACK'));assert.ok(!calls.some(sql=>sql.startsWith('DELETE')));assert.equal(released,true);
@@ -70,7 +70,7 @@ test('saving a valid pair resolves master IDs and updates only that pair without
         if(sql.startsWith('SELECT id FROM drivers'))return {rows:[{id:22}]};
         if(sql.startsWith('UPDATE truck_assignments'))return {rows:[{id:33}]};return {rows:[]};
     };
-    vm.runInNewContext(read('routes/admin.js'),{module:{exports:{}},console:{error(){}},require:name=>name==='express'?{Router:()=>router}:name==='crypto'?require('crypto'):name.includes('session')?{}:{connect:async()=>({query,release(){}})}});
+    vm.runInNewContext(read('routes/admin.js'),{module:{exports:{}},console:{error(){}},require:name=>name==='express'?{Router:()=>router}:name==='crypto'?require('crypto'):name.includes('session')?{}:name.includes('admin-master-writers')?require('../lib/admin-master-writers'):{connect:async()=>({query,release(){}})}});
     const response={status(code){this.code=code;return this;},json(body){this.body=body;}};
     await routes['post /truck_assignments']({body:{data:[[33,'TRUCK-A','Custom vehicle type','DRIVER-A']]}},response);
     assert.equal(response.body.success,true);assert.ok(!calls.some(([sql])=>sql.startsWith('DELETE')));

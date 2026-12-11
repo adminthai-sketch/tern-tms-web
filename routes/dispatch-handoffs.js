@@ -1,7 +1,7 @@
 const router=require('express').Router();
 const pool=require('../config/db');
 const {requirePermission}=require('../lib/session');
-const {summarizeHandoffs,actualFields}=require('../lib/handoffs');
+const {summarizeHandoffs,startAcceptedDelivery,actualFields}=require('../lib/handoffs');
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 router.get('/dispatch/handoffs',async(req,res)=>{
     const {year,month}=req.query;
@@ -27,7 +27,7 @@ router.post('/dispatch/handoffs/:orderId',requirePermission('dispatch'),async(re
         let crew;
         if(stop_id){const result=await client.query('SELECT plate,driver,completed,actual_at FROM shipment_stops WHERE order_id=$1 AND stop_id=$2',[req.params.orderId,stop_id]);crew=result.rows[0];}
         else {
-            const result=await client.query('SELECT plate,driver,completed FROM shipment_legs WHERE order_id=$1 AND step_no=$2',[req.params.orderId,leg_no*2-1]);
+            const result=await client.query("SELECT plate,driver,completed,appointment,to_jsonb(shipment_legs)->>'activity_status' AS activity_status FROM shipment_legs WHERE order_id=$1 AND step_no=$2",[req.params.orderId,leg_no*2-1]);
             crew=result.rows[0]||{plate:order.rows[0]['leg'+leg_no+'_plate'],driver:order.rows[0]['leg'+leg_no+'_driver']};
         }
         if(cancel===true){
@@ -48,7 +48,8 @@ router.post('/dispatch/handoffs/:orderId',requirePermission('dispatch'),async(re
                 VALUES($1,$2,$3,$4,$5,$6) RETURNING *`,[req.params.orderId,leg_no||null,stop_id||null,crew.plate||null,crew.driver||null,req.sessionUser.id]);
             saved=result.rows[0];
         }
-        await client.query('COMMIT');res.json({success:true,data:saved});
+        const movement=await startAcceptedDelivery(client,order.rows[0],crew,{leg_no,stop_id});
+        await client.query('COMMIT');res.json({success:true,data:saved,...movement});
     }catch(e){
         if(client)await client.query('ROLLBACK');
         res.status(e.status||503).json({success:false,message:e.status?e.message:e.code==='42P01'?'กรุณารัน SQL 010-shipment-handoffs.sql ก่อนยืนยันรับช่วง':'ยืนยันรับช่วงไม่สำเร็จ'});

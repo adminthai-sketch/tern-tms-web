@@ -8,6 +8,12 @@ async function workspaceLoadHandoffs(rows) {
         if(!response.ok||!result.success)throw Error('โหลดสถานะรับช่วงไม่สำเร็จ');
         const map=new Map(result.data.map(item=>[item.order_id,item]));
         for(const row of rows){row._handoffs=map.get(row.order_id)||null;row._handoffsUnavailable=!result.available;}
+        const grid=typeof hotGridInstance==='undefined'?null:hotGridInstance,writes=[],ids=new Set(rows.map(row=>row.order_id));
+        grid?.getSourceData?.().forEach((row,physical)=>{
+            if(!ids.has(row.order_id))return;
+            writes.push([physical,'_handoffs',map.get(row.order_id)||null],[physical,'_handoffsUnavailable',!result.available]);
+        });
+        if(writes.length)grid.setSourceDataAtCell(writes,'loadData');
     }catch(e){
         for(const row of rows)row._handoffsUnavailable=true;
         document.getElementById('dispatch-stage-help').textContent=e.message+' กรุณาโหลดใหม่ก่อนยืนยันรับช่วง';
@@ -23,16 +29,38 @@ async function workspaceAcceptCrew(order,target,crew,cancellation) {
     if(!cancellation&&!plate&&!driver)return alert('กรุณาจัดรถและคนขับ แล้วบันทึกก่อนยืนยันรับช่วง');
     let saved=false;
     try {
-        await tmsAuthenticatedRequest('/api/dispatch/handoffs/'+encodeURIComponent(order.order_id),{
+        const result=await tmsAuthenticatedRequest('/api/dispatch/handoffs/'+encodeURIComponent(order.order_id),{
             method:'POST',headers:{'Content-Type':'application/json'},
             body:JSON.stringify({...target,expected_plate:plate||'',expected_driver:driver||'',...(cancellation?{cancel:true,expected_handoff_id:cancellation.id}:{})})
         });
         saved=true;
+        workspaceApplyHandoffMovement(order,result);
         if(typeof rawShipmentList!=='undefined')await workspaceLoadHandoffs(rawShipmentList);
         if(typeof hotGridInstance!=='undefined')hotGridInstance?.render();
-        document.getElementById('dispatch-stage-help').textContent=(cancellation?'ยกเลิกรับช่วงแล้ว':'ยืนยันรับช่วงแล้ว')+' · '+order.order_id+' · Monitor จะแสดงหลังรีเฟรช';
+        const message=cancellation?'ยกเลิกรับช่วงแล้ว':result?.activities?.leg2_activity==='travelling'?'รับช่วงแล้ว · กำลังเดินทางไปโรงงาน':'ยืนยันรับช่วงแล้ว';
+        document.getElementById('dispatch-stage-help').textContent=message+' · '+order.order_id+' · Monitor จะแสดงหลังรีเฟรช';
         return true;
     }catch(e){alert((saved?'บันทึกแล้ว แต่โหลดสถานะใหม่ไม่สำเร็จ: ':'')+e.message);return false;}
+}
+function workspaceApplyHandoffMovement(order,result){
+    if(!result?.activities||!Object.keys(result.activities).length)return;
+    const patch={...result.activities};if(result.overall_status)patch.overall_status=result.overall_status;
+    const releases=new Map((result.released_stops||[]).map(stop=>[stop.stop_id,stop.released_at]));
+    const apply=row=>{
+        Object.assign(row,patch);
+        if(releases.size)row.confirmed_stops=(row.confirmed_stops||[]).map(stop=>releases.has(stop.stop_id)?{...stop,released_at:releases.get(stop.stop_id)}:stop);
+        if(typeof workspaceRefreshRowStatus==='function')workspaceRefreshRowStatus(row);
+    };
+    apply(order);
+    for(const rows of [typeof rawShipmentList==='undefined'?[]:rawShipmentList,typeof filteredList==='undefined'?[]:filteredList])
+        for(const row of rows)if(row.order_id===order.order_id)apply(row);
+    const grid=typeof hotGridInstance==='undefined'?null:hotGridInstance,writes=[];
+    grid?.getSourceData?.().forEach((row,physical)=>{
+        if(row.order_id!==order.order_id)return;apply(row);
+        for(const key of [...Object.keys(patch),'confirmed_stops','_stage',...Object.keys(typeof workspaceGroups==='undefined'?{}:workspaceGroups).map(key=>'_summary_'+key)])
+            if(Object.hasOwn(row,key))writes.push([physical,key,row[key]]);
+    });
+    if(writes.length)grid.setSourceDataAtCell(writes,'loadData'); // Already committed by the handoff API.
 }
 function workspaceEditHandoff(order,target,active,crew,onchange) {
     if(!workspaceReady())return;

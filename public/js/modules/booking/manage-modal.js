@@ -280,10 +280,9 @@ window.saveDispatchModal = async function(btnElement) {
         if (res.ok && result.success) {
             // ปิด Modal
             document.getElementById('dispatch-modal').classList.add('hidden');
-            alert(`✅ บันทึกและจัดรถสำเร็จ! (สถานะ: ${result.overall_status})`);
-            
-            // รีโหลดข้อมูลทั้งหมดใหม่ เพื่อให้ตารางอัปเดต (วิธีที่ชัวร์ที่สุดว่า DB กับ หน้าจอตรงกัน)
-            loadContainerGridData();
+            // Keep this save in progress until the latest committed rows are displayed.
+            const refreshed=await loadContainerGridData();
+            if(refreshed!==false)alert('✅ บันทึกและอัปเดตตารางสำเร็จ');
         } else {
             alert('❌ ข้อผิดพลาดจากระบบ: ' + result.message);
         }

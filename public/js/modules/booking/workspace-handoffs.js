@@ -1,14 +1,14 @@
-async function workspaceLoadHandoffs(rows) {
+async function workspaceLoadHandoffs(rows,{syncGrid=true}={}) {
     const month=document.getElementById('filter-month').value;
     if(!month)return;
     const [year,monthNumber]=month.split('-');
     try{
-        const response=await fetch('/api/dispatch/handoffs?'+new URLSearchParams({year,month:monthNumber}));
+        const response=await fetch('/api/dispatch/handoffs?'+new URLSearchParams({year,month:monthNumber}),{cache:'no-store'});
         const result=await response.json();
         if(!response.ok||!result.success)throw Error('โหลดสถานะรับช่วงไม่สำเร็จ');
         const map=new Map(result.data.map(item=>[item.order_id,item]));
         for(const row of rows){row._handoffs=map.get(row.order_id)||null;row._handoffsUnavailable=!result.available;}
-        const grid=typeof hotGridInstance==='undefined'?null:hotGridInstance,writes=[],ids=new Set(rows.map(row=>row.order_id));
+        const grid=!syncGrid||typeof hotGridInstance==='undefined'?null:hotGridInstance,writes=[],ids=new Set(rows.map(row=>row.order_id));
         grid?.getSourceData?.().forEach((row,physical)=>{
             if(!ids.has(row.order_id))return;
             writes.push([physical,'_handoffs',map.get(row.order_id)||null],[physical,'_handoffsUnavailable',!result.available]);

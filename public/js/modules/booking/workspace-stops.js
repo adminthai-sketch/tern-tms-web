@@ -72,7 +72,7 @@ window.openWorkspaceStops = async function(order,options={}) {
         };host.append(save);
     }
     try{
-        const response=await fetch('/api/dispatch/stops/'+encodeURIComponent(order.order_id));const result=await response.json();
+        const response=await fetch('/api/dispatch/stops/'+encodeURIComponent(order.order_id),{cache:'no-store'});const result=await response.json();
         if(!response.ok||!result.success)throw new Error(result.message);
         stops=structuredClone(result.data);base=structuredClone(result.data);stopEditorDirty=false;render();
     }catch(error){host.textContent=error.message;}
@@ -84,9 +84,21 @@ window.addEventListener('DOMContentLoaded',()=>{
 });
 
 function workspaceApplySavedStops(order,result) {
-    const groups=[[order],rawShipmentList,typeof filteredList!=='undefined'?filteredList:[],hotGridInstance?.getSourceData?.()||[]];
-    for(const group of groups)for(const row of group)if(row.order_id===order.order_id){
+    const apply=row=>{
         row.confirmed_stops=structuredClone(result.data);row._dynamicStops=row.confirmed_stops;row.stop_count=result.data.length;
         Object.assign(row,result.activities||{});workspaceRefreshRowStatus(row);
-    }
+    };
+    for(const group of [[order],rawShipmentList,typeof filteredList!=='undefined'?filteredList:[]])
+        for(const row of group)if(row.order_id===order.order_id)apply(row);
+    // getSourceData() may return snapshots. Commit the saved fields to the real source by Order ID,
+    // using physical indexes so a sorted/filtered visual row never updates a different Order.
+    const grid=hotGridInstance,writes=[];
+    grid?.getSourceData?.().forEach((row,physical)=>{
+        if(row.order_id!==order.order_id)return;apply(row);
+        const fields=['confirmed_stops','_dynamicStops','stop_count',...Object.keys(result.activities||{}),
+            ...Object.keys(row).filter(key=>key==='_stage'||key==='_container_status'||key.startsWith('_summary_'))];
+        for(const key of fields)writes.push([physical,key,row[key]]);
+    });
+    if(writes.length)grid.setSourceDataAtCell(writes,'loadData');
+    grid?.render(); // Show the committed stop immediately, even while handoff details are loading.
 }

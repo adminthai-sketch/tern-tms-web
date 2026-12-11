@@ -163,11 +163,19 @@ test('arrow/Tab commit a container cell and continue to the next container field
 });
 
 test('saving stops immediately updates all copies of the filtered/sorted Order without touching another Order',()=>{
-    const raw=[order(),order({order_id:'OTHER'})],visible=[{...raw[0]}],source=[{...raw[0]}];
-    const ctx=vm.createContext({window:{addEventListener(){}},rawShipmentList:raw,filteredList:visible,hotGridInstance:{getSourceData:()=>source},structuredClone,
-        workspaceRefreshRowStatus:row=>row._stage='updated'});
+    const raw=[order(),order({order_id:'OTHER'})],visible=[{...raw[0]}],source=[{...raw[1]},{...raw[0],leg2_plate:'UNSAVED'}];
+    let rendered=0;const origins=[];
+    const ctx=vm.createContext({window:{addEventListener(){}},rawShipmentList:raw,filteredList:visible,hotGridInstance:{
+        getSourceData:()=>structuredClone(source),toPhysicalRow:()=>0,
+        setSourceDataAtCell(writes,origin){origins.push(origin);for(const [physical,key,value]of writes)source[physical][key]=value;},
+        render(){rendered++;}},structuredClone,
+        workspaceRefreshRowStatus:row=>{row._stage='updated';row._summary_delivery='ลาน A';}});
     vm.runInContext(read('public/js/modules/booking/workspace-stops.js'),ctx);
     ctx.workspaceApplySavedStops(raw[0],{data:[yard()],activities:{leg2_activity:null}});
-    for(const row of [raw[0],visible[0],source[0]]){assert.equal(row.confirmed_stops[0].location,'ลาน A');assert.equal(row.leg2_activity,null);assert.equal(row._stage,'updated');}
-    assert.equal(raw[1].confirmed_stops,undefined);
+    for(const row of [raw[0],visible[0],source[1]]){assert.equal(row.confirmed_stops[0].location,'ลาน A');assert.equal(row.leg2_activity,null);assert.equal(row._stage,'updated');assert.equal(row.stop_count,1);}
+    assert.equal(source[1]._summary_delivery,'ลาน A');assert.equal(source[1].leg2_plate,'UNSAVED');
+    assert.equal(source[0].confirmed_stops,undefined);assert.equal(raw[1].confirmed_stops,undefined);
+    assert.deepEqual(origins,['loadData']);assert.equal(rendered,1);
+    ctx.workspaceApplySavedStops(raw[0],{data:[],activities:{}});
+    assert.equal(source[1].stop_count,0);assert.deepEqual(source[1].confirmed_stops,[]);
 });

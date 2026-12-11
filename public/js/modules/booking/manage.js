@@ -184,7 +184,9 @@ window.changeDispatchMonth = function(input) {
     loadContainerGridData();
 };
 
+let dispatchLoadSequence=0;
 async function loadContainerGridData() {
+    const requestId=++dispatchLoadSequence;
     const savedPosition=typeof workspaceCaptureScroll==='function'?workspaceCaptureScroll():null;
     const monthVal = document.getElementById('filter-month').value;
     loadedDispatchMonth = monthVal;
@@ -194,11 +196,12 @@ async function loadContainerGridData() {
     document.getElementById('loading-overlay').classList.remove('hidden');
 
     try {
-        const resShipments = await fetch(`/api/shipments?year=${year}&month=${month}`);
+        const resShipments = await fetch(`/api/shipments?year=${year}&month=${month}`,{cache:'no-store'});
         const result = await resShipments.json();
+        if(requestId!==dispatchLoadSequence)return false;
 
-        if (result.success && result.data) {
-            rawShipmentList = result.data.map(item => {
+        if (resShipments.ok && result.success && Array.isArray(result.data)) {
+            const nextRows = result.data.map(item => {
                 item._disp_run_date = formatDateOnly(item.run_date);
                 item._disp_cy_date = formatShortDate(item.leg1_appointment || item.cy_date);
                 item._disp_load_date = formatShortDate(item.leg2_appointment || (item.mode === 'IMPORT' ? item.unload_date : item.load_date));
@@ -213,8 +216,10 @@ async function loadContainerGridData() {
                 return item;
             });
 
+            if(typeof workspaceLoadHandoffs==='function')await workspaceLoadHandoffs(nextRows,{syncGrid:false});
+            if(requestId!==dispatchLoadSequence)return false;
+            rawShipmentList=nextRows;
             editedRowIndices.clear();
-            if(typeof workspaceLoadHandoffs==='function')await workspaceLoadHandoffs(rawShipmentList);
             updateDropdownOptions(); 
 
             const urlParams = new URLSearchParams(window.location.search);
@@ -237,11 +242,18 @@ async function loadContainerGridData() {
                 }
             }
 
+            if(requestId!==dispatchLoadSequence)return false;
             applyFilters();
+            return true;
         } else {
-            rawShipmentList = []; applyFilters();
+            throw new Error(result.message||'โหลดข้อมูลตารางไม่สำเร็จ');
         }
-    } catch (err) { applyFilters(); } finally { document.getElementById('loading-overlay').classList.add('hidden'); if(savedPosition)workspaceRestoreScroll(savedPosition); }
+    } catch (err) {
+        if(requestId===dispatchLoadSequence)alert('โหลดข้อมูลล่าสุดไม่สำเร็จ: '+err.message+' · ข้อมูลบนหน้าจอยังอยู่ กรุณาลองโหลดอีกครั้ง');
+        return false;
+    } finally {
+        if(requestId===dispatchLoadSequence){document.getElementById('loading-overlay').classList.add('hidden');if(savedPosition)workspaceRestoreScroll(savedPosition);}
+    }
 }
 
 function updateDropdownOptions() {

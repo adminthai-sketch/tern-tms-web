@@ -21,7 +21,7 @@ const workspaceGroups = {
     revenue: { label: 'รายได้ (ลูกค้า)', fields: [['trans_fee','ค่าขนส่ง'],['additional_total','รายได้อื่นรวม'],['additional_notes','หมายเหตุรายได้เพิ่ม'],['iv_no','IV']] },
     expense: { label: 'ค่าใช้จ่าย (ต้นทุน)', fields: [['trip_fee','ค่าเที่ยว'],['port_pass_fee','ค่าผ่านท่า'],['shore_fee','ชอร์'],['lift_fee','ยกตู้'],['deposit_fee','ฝากตู้'],['other_expense','ค่าใช้จ่ายอื่น'],['ar_no','AR']] }
 };
-const workspaceColors = {job:'slate', pickup:'sky', container:'blue', travel_to_factory:'teal', crew_delivery:'cyan', delivery:'orange', travel_to_return:'teal', returns:'purple', revenue:'emerald', expense:'rose'};
+const workspaceColors = {job:'slate', pickup:'sky', container:'blue', travel_to_factory:'teal', crew_delivery:'orange', delivery:'orange', travel_to_return:'teal', returns:'purple', revenue:'emerald', expense:'rose'};
 const workspaceMoney = ['trip_fee','trans_fee','port_pass_fee','shore_fee','lift_fee','deposit_fee','other_expense'];
 const workspaceReadOnly = new Set([...workspaceGroups.job.fields.map(([key])=>key), 'iv_no','ar_no','additional_total','additional_notes']);
 

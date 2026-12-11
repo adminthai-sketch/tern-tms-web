@@ -1,5 +1,7 @@
 .dispatch-compact-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .dispatch-compact-actions #dispatch-toolbar-actions {margin-right:auto;}
+.dispatch-save-actions {display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0;}
+.dispatch-save-actions #btn-save-grid {white-space:nowrap;}
 .dispatch-pending-legend {font-size:10px;color:#a16207;white-space:nowrap;}
 .dispatch-filter-panel {display:flex;flex-direction:column;gap:5px;border-top:1px solid #edf2f7;padding-top:7px;}
 .dispatch-filter-panel[hidden] {display:none!important;}

@@ -54,6 +54,9 @@ test('folding Dispatch filters retains the selected tab, Save, typed filters and
         assert.equal(d.getElementById('filter-customer').value,'BFFS');
         assert.equal(d.getElementById('dispatch-primary-views').closest('[hidden]'),null);
         assert.equal(d.getElementById('btn-save-grid').closest('[hidden]'),null);
+        assert.equal(d.getElementById('btn-save-grid').parentElement.id,'dispatch-save-actions');
+        assert.equal(d.querySelector('.dispatch-compact-actions').lastElementChild.id,'dispatch-save-actions');
+        assert.equal(d.getElementById('dispatch-save-actions').lastElementChild.id,'btn-save-grid');
         assert.equal(window.localStorage.getItem('dispatch-panel-folded-7'),'true');
         d.getElementById('dispatch-toggle-tools').click();assert.equal(panel.hidden,false);
         assert.equal(d.getElementById('dispatch-extra-tools').hidden,false);

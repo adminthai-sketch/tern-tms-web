@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const handoffs=require('../lib/handoffs'),{tmsOperationStage}=require('../public/js/modules/booking/operation-status');
-function api({activity=null,completed=false,failActivity=false}={}){
-    let state={order:{order_id:'ORD-A',mode:'EXPORT',leg1_completed:true,leg2_plate:'STALE-B',leg2_driver:'OLD',leg3_plate:'STALE-C'},
-        legs:[{step_no:1,plate:'A',driver:'pickup',completed:true},{step_no:3,plate:'B',driver:'factory',completed,activity_status:activity},{step_no:5,plate:'C',driver:'planned',completed:false}],
+function api({activity=null,completed=false,failActivity=false,returnActivity=null,returnCompleted=false,mode='EXPORT'}={}){
+    let state={order:{order_id:'ORD-A',mode,destination:mode==='IMPORT'?'ลานคืนตู้':'ท่าเรือ',leg1_completed:true,leg2_plate:'STALE-B',leg2_driver:'OLD',leg3_plate:'STALE-C'},
+        legs:[{step_no:1,plate:'A',driver:'pickup',completed:true},{step_no:3,plate:'B',driver:'factory',completed,activity_status:activity},{step_no:5,plate:'C',driver:'planned',completed:returnCompleted,activity_status:returnActivity}],
         stops:[{stop_id:'Y',segment:'after_pickup',completed:true,released_at:null},{stop_id:'LATER',segment:'after_delivery',completed:true,released_at:null}],handoffs:[]};
     const calls=[],routes={},router={get:(p,...h)=>routes['get '+p]=h.at(-1),post:(p,...h)=>routes['post '+p]=h.at(-1)};let snapshot,released=false;
     const query=async(sql,args=[])=>{
@@ -22,7 +22,7 @@ function api({activity=null,completed=false,failActivity=false}={}){
             state.legs.find(row=>row.step_no===args[1]).activity_status=args[2];
         }
         if(sql.startsWith('UPDATE shipment_stops'))for(const stop of state.stops)if(args[1].includes(stop.segment)&&stop.completed&&!stop.released_at)stop.released_at='2026-12-11T15:00:00';
-        if(sql.startsWith('SELECT stop_id,released_at'))return {rows:state.stops.filter(s=>s.segment==='after_pickup'&&s.released_at).map(s=>({stop_id:s.stop_id,released_at:s.released_at}))};
+        if(sql.startsWith('SELECT stop_id,released_at'))return {rows:state.stops.filter(s=>args[1].includes(s.segment)&&s.released_at).map(s=>({stop_id:s.stop_id,released_at:s.released_at}))};
         return {rows:[]};
     };
     const pool={query,connect:async()=>({query,release(){released=true;}})};
@@ -40,12 +40,31 @@ test('accepting the factory crew starts travel atomically, releases its prior ya
     assert.equal(env.calls.at(-1).sql,'COMMIT');assert.equal(env.released(),true);
     const again=await env.request();assert.equal(again.body.success,true);assert.equal(env.state().handoffs.length,1);
 });
-test('receipts do not move already arrived, working or completed factory work back to travel, or start Return',async()=>{
+test('receipts do not move already arrived, working or completed factory work back to travel',async()=>{
     for(const options of [{activity:'arrived'},{activity:'working'},{completed:true}]){
         const env=api(options),res=await env.request();assert.equal(res.body.success,true);assert.equal(env.state().legs[1].activity_status,options.activity||null);
         assert.ok(!env.calls.some(c=>c.sql.startsWith('UPDATE shipment_operations')));assert.equal(env.state().stops[0].released_at,null);
     }
-    const returning=api();await returning.request(3);assert.equal(returning.state().legs[2].activity_status,undefined);
+});
+
+test('accepting the after-factory crew starts port or empty-container return travel and releases yards without closing the Order',async()=>{
+    for(const mode of ['EXPORT','IMPORT']){
+        const env=api({mode}),res=await env.request(3),state=env.state();assert.equal(res.body.success,true);
+        assert.equal(state.legs[2].activity_status,'travelling');assert.equal(res.body.activities.leg3_activity,'travelling');
+        assert.ok(state.stops.every(stop=>stop.released_at));assert.equal(res.body.released_stops.length,2);
+        assert.equal(state.order.actual_return_date,undefined);assert.equal(state.legs[2].completed,false);
+        const label=tmsOperationStage({...state.order,...res.body.activities,confirmed_stops:state.stops}).label;
+        assert.match(label,mode==='IMPORT'?/กำลังเดินทางไป ลานคืนตู้/:/กำลังเดินทางไป ท่าเรือ/);
+        await env.request(3);assert.equal(env.state().handoffs.length,1);
+    }
+});
+test('after-factory receipt preserves port waiting and completed work and rolls back when travel persistence fails',async()=>{
+    for(const options of [{returnActivity:'waiting_unload'},{returnActivity:'arrived'},{returnCompleted:true}]){
+        const env=api(options),res=await env.request(3);assert.equal(res.body.success,true);
+        assert.ok(!env.calls.some(c=>c.sql.startsWith('UPDATE shipment_operations')));assert.equal(env.state().legs[2].activity_status,options.returnActivity||null);
+    }
+    const failed=api({failActivity:true}),before=structuredClone(failed.state()),res=await failed.request(3);
+    assert.equal(res.body.success,false);assert.deepEqual(failed.state(),before);assert.equal(failed.calls.at(-1).sql,'ROLLBACK');assert.equal(failed.released(),true);
 });
 test('activity failure rolls back acceptance, status, crew and yard release together and releases the client',async()=>{
     const env=api({failActivity:true}),before=structuredClone(env.state()),res=await env.request();

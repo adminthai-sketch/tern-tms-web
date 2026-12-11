@@ -2,6 +2,7 @@
 window.addEventListener('DOMContentLoaded', () => {
     const panel = document.getElementById('dispatch-toolbar');
     const actions = document.getElementById('dispatch-toolbar-actions');
+    const saveButton = document.getElementById('btn-save-grid');
     const primary = document.getElementById('dispatch-primary-views');
     const section = primary.parentElement;
     const tools = document.createElement('div');
@@ -62,6 +63,8 @@ window.addEventListener('DOMContentLoaded', () => {
     fold.onclick=()=>{folded=!folded;try{localStorage.setItem(key,String(folded));}catch{}renderFold();};
     const oldToggle=toggle.onclick;
     toggle.onclick=()=>{if(folded){folded=false;try{localStorage.setItem(key,'false');}catch{}renderFold();}oldToggle();};
-    compact.append(legend,fold);panel.append(compact,detailPanel,primary);
+    const saveActions=document.createElement('div');saveActions.id='dispatch-save-actions';saveActions.className='dispatch-save-actions';
+    saveActions.append(badge,saveButton);
+    compact.append(legend,fold,saveActions);panel.append(compact,detailPanel,primary);
     renderFold();render();
 });

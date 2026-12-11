@@ -37,7 +37,9 @@ async function workspaceAcceptCrew(order,target,crew,cancellation) {
         workspaceApplyHandoffMovement(order,result);
         if(typeof rawShipmentList!=='undefined')await workspaceLoadHandoffs(rawShipmentList);
         if(typeof hotGridInstance!=='undefined')hotGridInstance?.render();
-        const message=cancellation?'ยกเลิกรับช่วงแล้ว':result?.activities?.leg2_activity==='travelling'?'รับช่วงแล้ว · กำลังเดินทางไปโรงงาน':'ยืนยันรับช่วงแล้ว';
+        const message=cancellation?'ยกเลิกรับช่วงแล้ว':result?.activities?.leg3_activity==='travelling'?
+            (order.mode==='IMPORT'?'รับช่วงแล้ว · กำลังเดินทางไปคืนตู้':'รับช่วงแล้ว · กำลังเดินทางไปท่าเรือ'):
+            result?.activities?.leg2_activity==='travelling'?'รับช่วงแล้ว · กำลังเดินทางไปโรงงาน':'ยืนยันรับช่วงแล้ว';
         document.getElementById('dispatch-stage-help').textContent=message+' · '+order.order_id+' · Monitor จะแสดงหลังรีเฟรช';
         return true;
     }catch(e){alert((saved?'บันทึกแล้ว แต่โหลดสถานะใหม่ไม่สำเร็จ: ':'')+e.message);return false;}

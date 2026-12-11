@@ -1,7 +1,7 @@
 const router=require('express').Router();
 const pool=require('../config/db');
 const {requirePermission}=require('../lib/session');
-const {summarizeHandoffs,startAcceptedDelivery,actualFields}=require('../lib/handoffs');
+const {summarizeHandoffs,startAcceptedTravel,actualFields}=require('../lib/handoffs');
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 router.get('/dispatch/handoffs',async(req,res)=>{
     const {year,month}=req.query;
@@ -48,7 +48,7 @@ router.post('/dispatch/handoffs/:orderId',requirePermission('dispatch'),async(re
                 VALUES($1,$2,$3,$4,$5,$6) RETURNING *`,[req.params.orderId,leg_no||null,stop_id||null,crew.plate||null,crew.driver||null,req.sessionUser.id]);
             saved=result.rows[0];
         }
-        const movement=await startAcceptedDelivery(client,order.rows[0],crew,{leg_no,stop_id});
+        const movement=await startAcceptedTravel(client,order.rows[0],crew,{leg_no,stop_id});
         await client.query('COMMIT');res.json({success:true,data:saved,...movement});
     }catch(e){
         if(client)await client.query('ROLLBACK');

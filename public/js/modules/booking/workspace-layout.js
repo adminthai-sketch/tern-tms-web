@@ -62,8 +62,10 @@ async function workspaceLoadColumnLayout(){
     state.loaded=false;state.message='กำลังโหลดมุมมองส่วนตัว…';workspaceLayoutStatus();
     try{
         const response=await fetch('/api/dispatch/column-layout',{credentials:'same-origin',cache:'no-store'}),result=await response.json();
+        if(response.status===401&&typeof tmsShowLoginRecovery==='function')tmsShowLoginRecovery();
         if(loadId!==state.loadId)return;
         if(!response.ok||!result.success)throw Error(result.message||'โหลดมุมมองไม่สำเร็จ');
+        if(typeof tmsClearLoginRecovery==='function')tmsClearLoginRecovery();
         state.loaded=true;state.available=result.available;
         if(!state.dirty&&state.generation===generation){
             let layout;
@@ -87,7 +89,9 @@ async function workspaceSaveColumnLayout(){
     state.busy=true;workspaceLayoutStatus();
     try{
         const response=await fetch('/api/dispatch/column-layout',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({layout})}),result=await response.json();
+        if(response.status===401&&typeof tmsShowLoginRecovery==='function')tmsShowLoginRecovery();
         if(!response.ok||!result.success)throw Error(result.message||'บันทึกมุมมองไม่สำเร็จ');
+        if(typeof tmsClearLoginRecovery==='function')tmsClearLoginRecovery();
         if(state.generation===generation){state.data=TmsColumnLayout.validate(result.layout);state.dirty=false;state.message='บันทึกมุมมองของฉันแล้ว';}
         else state.message='บันทึกมุมมองก่อนหน้าแล้ว · ยังมีการจัดใหม่ที่ยังไม่บันทึก';
         return true;

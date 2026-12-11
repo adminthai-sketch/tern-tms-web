@@ -29,6 +29,8 @@
             <p class="text-slate-500 text-sm mt-1">ระบบบริหารจัดการงานขนส่ง</p>
         </div>
 
+        <div id="login-notice" role="status" class="hidden bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-xl text-sm mb-6"></div>
+        <div id="login-success" role="status" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-sm mb-6"></div>
         <!-- Error Alert -->
         <div id="error-alert" class="hidden bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm mb-6 flex items-start gap-2">
             <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
@@ -63,57 +65,6 @@
         </div>
     </div>
 
-    <script>
-        // ตรวจสอบว่าถ้าเคยล็อกอินไว้แล้ว ให้พาไปหน้าเมนูหลักเลย
-        window.addEventListener('DOMContentLoaded', () => {
-            if (localStorage.getItem('tms_user')) {
-                window.location.href = '/index.html';
-            }
-        });
-
-        async function handleLogin(event) {
-            event.preventDefault();
-            
-            const btn = document.getElementById('btn-login');
-            const alertBox = document.getElementById('error-alert');
-            const errorMsg = document.getElementById('error-msg');
-            
-            const usernameVal = document.getElementById('username').value.trim();
-            const passwordVal = document.getElementById('password').value;
-
-            // เปลี่ยนสถานะปุ่ม
-            const originalBtnContent = btn.innerHTML;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>กำลังตรวจสอบ...</span>';
-            btn.disabled = true;
-            alertBox.classList.add('hidden');
-
-            try {
-                const response = await fetch('/api/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: usernameVal, password: passwordVal })
-                });
-
-                const result = await response.json();
-
-                if (response.ok && result.success) {
-                    // เก็บข้อมูลลง LocalStorage และเด้งไปหน้า Index (เมนูหลัก)
-                    localStorage.setItem('tms_user', JSON.stringify(result.user));
-                    window.location.href = '/index.html';
-                } else {
-                    // รหัสผิด หรือ Account โดนระงับ
-                    errorMsg.innerText = result.message || 'ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง';
-                    alertBox.classList.remove('hidden');
-                    btn.innerHTML = originalBtnContent;
-                    btn.disabled = false;
-                }
-            } catch (error) {
-                errorMsg.innerText = 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้';
-                alertBox.classList.remove('hidden');
-                btn.innerHTML = originalBtnContent;
-                btn.disabled = false;
-            }
-        }
-    </script>
+    <script src="/js/login.js?v=20261211f"></script>
 </body>
 </html>

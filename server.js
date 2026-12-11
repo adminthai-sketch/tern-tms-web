@@ -30,6 +30,7 @@ app.use('/api', authRoutes);
 app.use('/api', require('./routes/container-sizes'));
 app.use('/api', bookingRoutes);
 app.use('/api', require('./routes/dispatch-workspace'));
+app.use('/api', require('./routes/dispatch-layout'));
 app.use('/api', require('./routes/dispatch-stops'));
 app.use('/api', require('./routes/dispatch-handoffs'));
 app.use('/api', fleetRoutes);

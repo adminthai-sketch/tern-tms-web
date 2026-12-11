@@ -16,7 +16,7 @@ test('Dispatch opens every group while detail tabs remain optional shortcuts',as
     assert.ok(env.fields().includes('leg2_driver'));assert.ok(env.fields().includes('trans_fee'));assert.ok(env.fields().includes('trip_fee'));
     assert.ok(!env.fields().some(field=>field.startsWith('_summary_')));
     await ctx.workspaceSelectTab('pickup');assert.ok(env.fields().includes('leg1_driver'));assert.ok(!env.fields().includes('leg2_driver'));
-    await ctx.workspaceSelectTab('container');assert.ok(env.fields().includes('_container2'));assert.ok(!env.fields().includes('order_return_cutoff'));
+    await ctx.workspaceSelectTab('container');assert.ok(env.fields().includes('container_1_no'));assert.ok(!env.fields().includes('_container2'));assert.ok(!env.fields().includes('order_return_cutoff'));
     await ctx.workspaceSelectTab('factory','travel_to_factory');assert.ok(env.fields().includes('_stop_pickup'));assert.ok(!env.fields().includes('_stop_delivery'));
     await ctx.workspaceSelectTab('factory','crew_delivery');assert.ok(env.fields().includes('leg2_driver'));
     await ctx.workspaceSelectTab('return','travel_to_return');assert.ok(env.fields().includes('_stop_delivery'));

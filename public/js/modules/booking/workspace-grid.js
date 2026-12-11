@@ -3,6 +3,7 @@ const workspaceSelected = new Set();
 const workspaceUser = JSON.parse(localStorage.getItem('tms_user') || '{}');
 const workspaceViewKey = 'dispatch-view-v4-' + (workspaceUser.id || 'local');
 const workspaceDefaultView = () => ({job:true, pickup:true, container:true, travel_to_factory:true, crew_delivery:true, delivery:true, travel_to_return:true, returns:true, revenue:true, expense:true});
+const workspaceTableExcluded = new Set(['seal_1_no','tare_1','max_gross_1','_container2']);
 let workspaceView = workspaceDefaultView();
 let workspacePendingOnly = false;
 let workspaceMode = ''; // เก็บโหมดงานของ Booking ที่เลือก
@@ -71,15 +72,16 @@ function workspaceBuildColumns(all = false) {
     const groups = [{label:'จัดการ',colspan:2},{label:'เลขอ้างอิง',colspan:2}];
     for (const [key, group] of Object.entries(workspaceGroups)) {
         if (all || workspaceView[key] !== false) {
-            const selected = group.fields;
+            const selected = all?group.fields:group.fields.filter(([key])=>!workspaceTableExcluded.has(key));
             fields.push(...selected);
             groups.push({label:workspaceGroupLabel(key), colspan:selected.length});
         } else if(typeof workspaceActiveTab==='undefined'||workspaceActiveTab==='overview') {
             fields.push(['_summary_'+key,'สรุปหมวด · กดเพื่อกาง']);groups.push(workspaceGroupLabel(key));
         }
     }
-    workspaceColumns = fields;
-    return { fields, groups };
+    const result=!all&&typeof workspaceArrangeColumns==='function'?workspaceArrangeColumns(fields):{fields,groups};
+    if(!all)workspaceColumns = result.fields;
+    return result;
 }
 
 function workspaceSummary(row, key) {
@@ -171,12 +173,18 @@ initContainerHandsontable = function(data) {
             return column;
         }), 
         nestedHeaders: [groups, fields.map(([,label])=>label)], rowHeaders: true, fixedColumnsLeft: 2, width: '100%', height: '100%',
-        colWidths: fields.map(([field]) => field.startsWith('_movement_')?205 : field.startsWith('_stop_')?200 : field==='_container2'||field==='additional_notes'?240 : field==='_checkbox'?45 : field==='_action'?90 : field==='additional_total'?170 : field.startsWith('_summary')?220 : field==='order_id'?140 : field==='booking_no'?140 : field.endsWith('_driver')?160 : field.includes('appointment')||field.includes('cutoff')?170 : field.endsWith('_completed')?190 : /^_(arrival|working|waiting)_/.test(field)?170 : field==='_container_status'?150 : 110),
+        colWidths: fields.map(([field]) => {
+            const fallback=field.startsWith('_movement_')?205 : field.startsWith('_stop_')?200 : field==='_container2'||field==='additional_notes'?240 : field==='_checkbox'?45 : field==='_action'?90 : field==='additional_total'?170 : field.startsWith('_summary')?220 : field==='order_id'?140 : field==='booking_no'?140 : field.endsWith('_driver')?160 : field.includes('appointment')||field.includes('cutoff')?170 : field.endsWith('_completed')?190 : /^_(arrival|working|waiting)_/.test(field)?170 : field==='_container_status'?150 : 110;
+            return typeof workspaceLayoutWidth==='function'?workspaceLayoutWidth(field,fallback):fallback;
+        }),
         rowHeights: index => workspaceContainerRowHeight(renderedGrid,data,index), columnHeaderHeight: [34, 30], wordWrap: false, manualColumnResize: true, columnSorting: true, filters: true, dropdownMenu: true,
+        manualColumnMove: typeof workspaceBeforeColumnMove==='function',
+        beforeColumnMove(columns,target){if(typeof workspaceBeforeColumnMove==='function')return workspaceBeforeColumnMove(this,columns,target);},
+        afterColumnMove(columns,target,drop,possible,changed){if(typeof workspaceAfterColumnMove==='function')workspaceAfterColumnMove(this,possible,changed);},
         afterGetColHeader: workspaceStationHeader,
         beforeKeyDown: workspaceGridKeyDown,
         afterRenderer: workspaceProcessRowStyle,
-        afterColumnResize(){if(typeof workspaceScheduleHorizontal==='function')workspaceScheduleHorizontal();},
+        afterColumnResize(size,column){if(typeof workspaceRememberColumnWidth==='function')workspaceRememberColumnWidth(this,size,column);if(typeof workspaceScheduleHorizontal==='function')workspaceScheduleHorizontal();},
         afterOnCellMouseDown(event, coords) {
             if(coords.row < 0) return;
             const field = hotGridInstance.colToProp(coords.col);

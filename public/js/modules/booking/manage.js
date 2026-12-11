@@ -77,12 +77,16 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 function setupGridControlButtons() {
-    const btnContainer = document.querySelector('button[onclick="saveGridSettings()"]').parentElement;
+    const legacySave=document.querySelector('button[onclick="saveGridSettings()"]');
+    const btnContainer = legacySave.parentElement;
+    const personal=typeof workspaceOpenColumnLayout==='function';
+    if(personal)legacySave.hidden=true;
     
     const resetBtn = document.createElement('button');
     resetBtn.className = "bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold px-3 py-1.5 rounded-lg shadow-sm border border-rose-200 transition-colors ml-2 flex items-center gap-1 text-[11px]";
     resetBtn.innerHTML = '<i class="fa-solid fa-broom"></i> รีเซ็ตมุมมอง';
     resetBtn.onclick = async () => {
+        if(personal){workspaceOpenColumnLayout();return;}
         if(!confirm('⚠️ ต้องการล้างการตั้งค่าตารางที่เคยบันทึกไว้ และกลับไปใช้ค่าเริ่มต้นใช่หรือไม่?')) return;
         const user = JSON.parse(localStorage.getItem('tms_user') || '{}');
         if (user.id) {

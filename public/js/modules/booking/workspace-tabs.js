@@ -43,7 +43,7 @@ async function workspaceToggleGroup(key,expanded){
         if(!await workspaceFinishEditing()){alert('กรุณาตรวจข้อมูลในช่องที่กำลังแก้ไข');return;}
         if(workspaceActiveTab!=='overview'){workspaceActiveTab='overview';workspaceView={...workspaceOverviewView};}
         workspaceView[key]=expanded??workspaceView[key]===false;
-        workspaceOverviewView={...workspaceView};workspaceRefresh(false);
+        workspaceOverviewView={...workspaceView};if(typeof workspaceLayoutGroupsChanged==='function')workspaceLayoutGroupsChanged();workspaceRefresh(false);
     }finally{workspaceTabChanging=false;}
 }
 function workspaceRenderTabs(host) {
@@ -83,7 +83,7 @@ function workspaceRenderTabs(host) {
             button.onclick=()=>workspaceToggleGroup(key);folds.append(button);
         }
         const reset=document.createElement('button');reset.type='button';reset.textContent='เปิดทุกหมวด';reset.className='dispatch-group-fold';
-        reset.onclick=async()=>{if(!await workspaceFinishEditing())return;workspaceView=workspaceDefaultView();workspaceOverviewView={...workspaceView};workspaceRefresh(false);};
+        reset.onclick=async()=>{if(!await workspaceFinishEditing())return;workspaceView=workspaceDefaultView();workspaceOverviewView={...workspaceView};if(typeof workspaceLayoutGroupsChanged==='function')workspaceLayoutGroupsChanged();workspaceRefresh(false);};
         folds.append(reset);host.append(folds);
     }
 }

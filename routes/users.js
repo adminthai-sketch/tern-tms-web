@@ -9,7 +9,9 @@ router.get('/users/grid-settings', async (req, res) => {
         if (!userId) return res.status(400).json({ success: false, message: 'ระบุ userId ไม่ถูกต้อง' });
 
         const result = await db.query('SELECT grid_settings FROM users WHERE id = $1', [userId]);
-        res.json({ success: true, settings: result.rows[0]?.grid_settings || {} });
+        const settings={...(result.rows[0]?.grid_settings||{})};
+        delete settings.dispatch_columns_v1; // Personal Dispatch views use the authenticated endpoint.
+        res.json({ success: true, settings });
     } catch (err) {
         console.error(err);
         res.status(500).json({ success: false, message: err.message });
@@ -21,6 +23,7 @@ router.put('/users/grid-settings', async (req, res) => {
     try {
         const { userId, gridName, settings } = req.body;
         if (!userId || !gridName) return res.status(400).json({ success: false, message: 'ข้อมูลไม่ครบถ้วน' });
+        if(gridName==='dispatch_columns_v1')return res.status(400).json({success:false,message:'กรุณาใช้เมนูมุมมองส่วนตัวในหน้าจัดรถ'});
 
         // ใช้ jsonb_set เพื่ออัปเดตค่าเฉพาะคีย์ gridName นั้นๆ โดยไม่ทับของตารางอื่น
         const query = `

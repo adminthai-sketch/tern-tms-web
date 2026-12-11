@@ -78,7 +78,7 @@ test('after factory work, the factory crew takes precedence over an older pickup
     assert.equal(ctx.workspaceProcessCrew(row,3).driver,'B');
     const yard={stop_id:'Y',segment:'after_delivery',completed:true,driver:'C',plate:'YARD'};
     assert.equal(ctx.workspaceProcessCrew({...row,confirmed_stops:[yard],_handoffs:{stop_id:'Y',plate:'YARD',driver:'C'}},3).driver,'C');
-    assert.equal(ctx.workspaceMovementLabel({...row,leg2_activity:'travelling'},2),'ขานี้เสร็จแล้ว');
+    assert.equal(ctx.workspaceMovementLabel({...row,leg2_activity:'travelling'},2),'เดินทางถึงโรงงานแล้ว');
 });
 
 test('changing a process control waits for editing and resolves the current visual row by Order ID',async()=>{

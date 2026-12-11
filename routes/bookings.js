@@ -396,6 +396,12 @@ async function saveDispatchPatch(client, row, actor=null) {
             patch[field] = value;
         }
     }
+    // Modal completion edits are timestamps. Keep their completion flag in sync,
+    // including clearing a previously completed station when its time is cleared.
+    for(const [index,field]of ['actual_drop_date','actual_load_date','actual_return_date'].entries()){
+        const completed=`leg${index+1}_completed`;
+        if(hasField(patch,field)&&!hasField(patch,completed))patch[completed]=!!patch[field];
+    }
     const order = { ...result.rows[0], ...patch, ...activities };
     patch.overall_status = operationalStatus(order);
     const persisted={...patch};

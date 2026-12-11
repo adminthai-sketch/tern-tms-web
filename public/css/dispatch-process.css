@@ -28,6 +28,8 @@
 #container-grid-container .workspace-activity-button.activity-working {background:#b95a16;border-color:#b95a16;}
 #container-grid-container .workspace-activity-button.activity-waiting_unload {background:#7851b6;border-color:#7851b6;}
 #container-grid-container .workspace-activity-button:disabled {opacity:.6;cursor:default;}
+#container-grid-container .workspace-activity-button.is-done {background:#e1f8ec;color:#047857;border-color:#71c9a2;opacity:1;}
+.workspace-movement-select[data-state="done"] {background:#e1f8ec;color:#047857;border-color:#71c9a2;opacity:1;}
 #dispatch-station-controls .workspace-group {gap:5px;min-height:30px;padding:4px 8px!important;}
 #dispatch-station-controls .workspace-fold-icon {font-size:14px;}
 #dispatch-station-controls .workspace-fold-state {padding-left:6px;margin-left:0;font-size:10px;}

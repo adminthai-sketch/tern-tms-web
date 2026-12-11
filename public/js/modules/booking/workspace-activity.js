@@ -1,16 +1,20 @@
 // Actual activity is independent of planned crew/appointment and of container-number entry.
 function workspaceActivityButton(instance, visual, leg, value, text) {
     const row = instance.getSourceDataAtRow(instance.toPhysicalRow(visual));
-    const active = row[`leg${leg}_activity`] === value;
+    const progress=tmsOperationProgress(row,leg),state=progress[value]||'pending',active=state==='active',done=state==='done';
     const button = document.createElement('button');
-    button.type = 'button';button.textContent = (active ? '● ' : '○ ') + text;
-    button.className = 'workspace-activity-button' + (active ? ' is-active activity-' + value : '');
+    const completedText=value==='arrived'?'ถึงโรงงานแล้ว':value==='working'?(row.mode==='IMPORT'?'ลงสินค้าเสร็จ':'บรรจุเสร็จ'):(row.mode==='IMPORT'?'คืนตู้เสร็จ':'ลงตู้เสร็จ');
+    button.type = 'button';button.textContent = done?'✓ '+completedText:(active ? '● ' : '○ ') + text;
+    button.className = 'workspace-activity-button' + (done?' is-done':active ? ' is-active activity-' + value : '');
+    button.dataset.progress=state;button.disabled=progress.completed;
+    button.title=done?(progress.completed?'ขั้นตอนนี้เสร็จแล้ว':'ขั้นตอนนี้เสร็จแล้ว · กดเพื่อย้อนสถานะมาขั้นนี้'):active?'กดเพื่อย้อนกลับขั้นก่อนหน้า':'กดเพื่อเปลี่ยนเป็นขั้นตอนนี้';
     button.setAttribute('aria-pressed', String(active));
     button.onmousedown = event => {event.preventDefault();event.stopPropagation();};
     button.onclick = async event => {
         event.stopPropagation();
         button.disabled=true;
-        try{await workspaceSetProcessActivity(instance,row.order_id,leg,active ? 'waiting' : value);}catch(error){alert('เปลี่ยนสถานะไม่สำเร็จ: '+error.message);}finally{button.disabled=false;}
+        const previous={arrived:'travelling',working:leg===2?'arrived':'waiting',waiting_unload:'travelling'};
+        try{await workspaceSetProcessActivity(instance,row.order_id,leg,active ? previous[value]||'waiting' : value);}catch(error){alert('เปลี่ยนสถานะไม่สำเร็จ: '+error.message);}finally{button.disabled=progress.completed;}
     };
     return button;
 }
@@ -58,9 +62,22 @@ function workspaceLoadActivityFields(row) {
         else options.push(['working','กำลังรับตู้']);
         const saved=row[`leg${leg}_activity`]||'';
         if(saved&&!options.some(([value])=>value===saved))options.push([saved,leg===3?(row.mode==='IMPORT'?'รอคืนตู้':'รอลงตู้'):'สถานะเดิม']);
-        select.replaceChildren(...options.map(([value,label])=>new Option(label,value)));
+        const completed=tmsOperationDone(row,leg);
+        const completedLabel=leg===1?'รับตู้เสร็จแล้ว':leg===2?(row.mode==='IMPORT'?'ลงสินค้าเสร็จแล้ว':'บรรจุเสร็จแล้ว'):(row.mode==='IMPORT'?'คืนตู้เสร็จ / เสร็จงาน':'ลงตู้เสร็จ / เสร็จงาน');
+        select.replaceChildren(...(completed?[[saved,'✓ '+completedLabel]]:options).map(([value,label])=>new Option(label,value)));
         select.value = row[`leg${leg}_activity`] || '';
+        select.disabled=completed;
         select.onchange=()=>workspaceSuggestModalCrew(leg,select.value);
+        const actual=document.getElementById(`modal-leg${leg}-actual`);
+        if(actual)actual.oninput=actual.onchange=()=>{
+            const preview={...row};
+            for(const n of [1,2,3]){
+                preview[`leg${n}_activity`]=document.getElementById(`modal-leg${n}-activity`)?.value||null;
+                const field=['actual_drop_date','actual_load_date','actual_return_date'][n-1],input=document.getElementById(`modal-leg${n}-actual`);
+                if(input){preview[field]=input.value||null;preview[`leg${n}_completed`]=!!input.value;}
+            }
+            workspaceLoadActivityFields(preview);
+        };
     }
 }
 

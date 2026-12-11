@@ -179,6 +179,7 @@ window.toggleDropOnlyMode = function() {
 window.stampCurrentTime = function(inputId) {
     const parts = new Intl.DateTimeFormat('sv-SE', { timeZone:'Asia/Bangkok', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).format(new Date());
     document.getElementById(inputId).value = parts.replace(' ', 'T');
+    document.getElementById(inputId).dispatchEvent(new Event('input',{bubbles:true}));
 };
 
 // 🌟 ระบบแจ้งเตือนเวลา VGM 🌟

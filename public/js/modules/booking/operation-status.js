@@ -8,6 +8,19 @@ function tmsOperationDone(order, leg) {
     return yes(order['leg' + leg + '_completed']) || !!order[actual];
 }
 
+// Derive substeps from recorded facts; never invent earlier event timestamps.
+function tmsOperationProgress(order, leg) {
+    const completed=tmsOperationDone(order,leg),activity=order[`leg${leg}_activity`];
+    const arrived=['arrived','working','waiting_unload'].includes(activity);
+    return {
+        completed,
+        movement:completed||arrived?'done':tmsOperationActualActivity(activity)?'active':'pending',
+        arrived:completed||activity==='working'?'done':activity==='arrived'?'active':'pending',
+        working:completed?'done':activity==='working'?'active':'pending',
+        waiting_unload:completed?'done':['waiting_unload','arrived','working'].includes(activity)?'active':'pending'
+    };
+}
+
 function tmsOperationLastLeg(order) {
     if (['IMPORT', 'EXPORT'].includes(String(order.mode || '').toUpperCase())) return 3;
     if (order.is_drop_only === true || order.is_drop_only === 'true') return 1;
@@ -81,4 +94,4 @@ function tmsBookingSummary(orders) {
     return {total:unique.length, containers, counts};
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {tmsOperationStage, tmsOperationDone, tmsOperationLastLeg, tmsOperationYard, tmsBookingSummary,tmsOperationActualActivity};
+if (typeof module !== 'undefined' && module.exports) module.exports = {tmsOperationStage, tmsOperationDone, tmsOperationProgress, tmsOperationLastLeg, tmsOperationYard, tmsBookingSummary,tmsOperationActualActivity};

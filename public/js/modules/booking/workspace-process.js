@@ -61,7 +61,8 @@ async function workspaceSetProcessActivity(instance,orderId,leg,value) {
 }
 
 function workspaceMovementLabel(row,leg) {
-    if(tmsOperationDone(row,leg))return 'ขานี้เสร็จแล้ว';
+    const progress=tmsOperationProgress(row,leg);
+    if(progress.movement==='done')return leg===2?'เดินทางถึงโรงงานแล้ว':row.mode==='IMPORT'?'เดินทางถึงลานคืนตู้แล้ว':'เดินทางถึงท่าเรือแล้ว';
     const state=row[`leg${leg}_activity`];
     if(state==='to_yard')return 'เดินทางไปลานฝาก';
     if(state==='parked')return 'จอดพัก · ตู้ยังอยู่กับรถ';
@@ -71,14 +72,17 @@ function workspaceMovementLabel(row,leg) {
 
 function workspaceMovementRenderer(instance,td,visual,col,prop) {
     td.replaceChildren();const row=instance.getSourceDataAtRow(instance.toPhysicalRow(visual)),leg=prop.endsWith('returns')?3:2;
-    const current=row[`leg${leg}_activity`]||'';
+    const current=row[`leg${leg}_activity`]||'',progress=tmsOperationProgress(row,leg);
     const select=document.createElement('select');select.className='workspace-movement-select';
     select.setAttribute('aria-label',`การเดินทาง ${row.order_id} ขา ${leg}`);
     const target=leg===2?'ไปโรงงาน':row.mode==='IMPORT'?'ไปคืนตู้ที่ลาน':'ไปท่าเรือ';
     const options=[['','รอออกเดินทาง'],['travelling',target],['to_yard','ไปลานฝาก'],['parked','จอดพัก · ตู้ยังอยู่กับรถ']];
-    if(current&&!options.some(([value])=>value===current))options.push([current,workspaceMovementLabel(row,leg)]);
+    if(progress.movement==='done'){
+        const index=options.findIndex(([value])=>value===current),option=[current,'✓ '+workspaceMovementLabel(row,leg)];
+        if(index<0)options.push(option);else options[index]=option;
+    }else if(current&&!options.some(([value])=>value===current))options.push([current,workspaceMovementLabel(row,leg)]);
     select.replaceChildren(...options.map(([value,label])=>new Option(label,value)));
-    select.value=current;select.dataset.state=current;
+    select.value=current;select.dataset.state=progress.movement==='done'?'done':current;select.disabled=progress.completed;
     select.onmousedown=event=>event.stopPropagation();
     select.onclick=event=>event.stopPropagation();
     select.onchange=async()=>{select.disabled=true;try{if(!await workspaceSetProcessActivity(instance,row.order_id,leg,select.value))select.value=current;}catch(error){select.value=current;alert('เปลี่ยนสถานะไม่สำเร็จ: '+error.message);}finally{select.disabled=false;}};
@@ -91,10 +95,6 @@ function workspaceProcessActivityRenderer(instance,td,visual,col,prop) {
     const value=prop.startsWith('_arrival_')?'arrived':prop.startsWith('_working_')?'working':'waiting_unload';
     const label=value==='arrived'?'เช็คอินถึงโรงงาน':value==='working'?(row.mode==='IMPORT'?'กำลังลงสินค้า':'กำลังบรรจุ'):(row.mode==='IMPORT'?'รอคืนตู้':'รอลงตู้');
     const button=workspaceActivityButton(instance,visual,leg,value,label);
-    // Historical RETURN working/arrived records map to the simplified waiting step.
-    if(leg===3&&['working','arrived'].includes(row.leg3_activity)){
-        button.textContent='● '+label;button.classList.add('is-active');button.setAttribute('aria-pressed','true');
-    }
     button.disabled=tmsOperationDone(row,leg);td.append(button);
 }
 

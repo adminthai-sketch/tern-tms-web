@@ -116,6 +116,17 @@ test('new check-in, yard travel and port waiting states persist with their crew 
     }
 });
 
+test('modal completion timestamps and reopening update the matching completion flag in the same transaction',async()=>{
+    for(const [leg,field]of [[1,'actual_drop_date'],[2,'actual_load_date'],[3,'actual_return_date']]){
+        const api=dispatchApi(),saved=response(),time='2026-12-11T12:30:00';
+        await api.routes['post /shipments']({body:{dispatch_patch:true,data:[{order_id:'ORD-A',[field]:time}]},headers:{}},saved);
+        assert.equal(saved.body.success,true);assert.equal(api.state().order[`leg${leg}_completed`],true);assert.equal(api.state().order[field],time);
+        const reopened=response();await api.routes['post /shipments']({body:{dispatch_patch:true,data:[{order_id:'ORD-A',[field]:null}]},headers:{}},reopened);
+        assert.equal(reopened.body.success,true);assert.equal(api.state().order[`leg${leg}_completed`],false);assert.equal(api.state().order[field],null);
+        assert.equal(api.calls.at(-1)[0],'COMMIT');assert.equal(api.released(),true);
+    }
+});
+
 test('a missing migration or late history failure rolls back activity, yard release and parent fields',async()=>{
     for(const failure of ['migration','handoff']){
         const api=dispatchApi(failure),before=structuredClone(api.state()),res=response();

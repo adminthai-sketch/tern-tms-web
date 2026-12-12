@@ -1,0 +1,24 @@
+.invoice-columns-open {background:#fff;color:#164e63;border:1px solid #67c8dd;border-radius:6px;padding:7px 12px;font:600 12px Prompt,sans-serif;cursor:pointer;}
+.invoice-column-dialog {width:min(680px,94vw);max-height:88vh;padding:22px;border:1px solid #cbd5e1;border-radius:14px;color:#1e293b;font-family:Prompt,sans-serif;box-sizing:border-box;}
+.invoice-column-dialog::backdrop {background:#0f172a80;}
+.invoice-column-dialog h2 {margin:0 0 7px;font-size:18px;font-weight:700;}
+.invoice-column-dialog p {font-size:12px;color:#53687e;line-height:1.7;}
+.invoice-column-list {max-height:53vh;overflow:auto;border:1px solid #dbe7ef;border-radius:8px;}
+.invoice-column-row {display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid #edf2f7;font-size:12px;}
+.invoice-column-row:nth-child(even) {background:#f0faf6;}
+.invoice-column-row label {display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer;}
+.invoice-column-row input[type=checkbox] {width:17px;height:17px;accent-color:#087f60;}
+.invoice-column-row input[type=number] {width:66px;border:1px solid #cbd5e1;border-radius:5px;padding:4px;color:#163e51;}
+.invoice-column-row button,.invoice-column-actions button {border:1px solid #c3d4e3;border-radius:5px;background:#fff;color:#164e63;padding:4px 10px;font:600 12px Prompt,sans-serif;cursor:pointer;}
+.invoice-column-row button:disabled {opacity:.3;cursor:default;}
+.invoice-column-actions {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.invoice-column-actions button:last-child {background:#087f60;color:white;border-color:#087f60;}
+.invoice-column-message {min-height:20px;color:#b45309!important;}
+#detail-table.invoice-custom-columns {table-layout:fixed;}
+#detail-table.invoice-custom-columns th,#detail-table.invoice-custom-columns td {white-space:normal;overflow-wrap:anywhere;max-width:none;overflow:visible;text-overflow:clip;}
+#detail-table.invoice-custom-columns td.text-right {white-space:nowrap;overflow-wrap:normal;font-size:10px;padding-left:2px;padding-right:2px;}
+#detail-table.invoice-custom-columns td[data-print-column=date] {white-space:nowrap;font-size:9px;padding-left:2px;padding-right:2px;}
+#detail-table [hidden] {display:none!important;}
+.invoice-total-label {text-align:left!important;background:#f1f5f9;font-weight:700;}
+.invoice-total-value {font-weight:600;}
+@media print {.invoice-column-dialog,.invoice-columns-open {display:none!important;}#detail-table thead {display:table-header-group;}#detail-table tr {break-inside:avoid;}}

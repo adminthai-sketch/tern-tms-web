@@ -615,5 +615,5 @@ test('dispatch, billing and cover queries select the per-Order size with a legac
     assert.match(queries[0], /COALESCE\(s.order_container_size, b.container_size\) AS container_size/);
     const billing = read('routes/billing.js');
     assert.equal((billing.match(/COALESCE\(s.order_container_size, b.container_size\) AS container_size/g) || []).length, 4);
-    assert.match(read('public/print-invoice.html'), /row.container_size/);
+    assert.match(read('public/js/modules/billing/print-invoice.js'), /row.container_size/);
 });

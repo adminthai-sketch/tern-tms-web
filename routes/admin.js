@@ -49,7 +49,7 @@ router.get('/roles', async (req, res) => {
         const result = await pool.query('SELECT id, role_name, permissions FROM roles ORDER BY id ASC');
         const data = result.rows.map(r => {
             const p = r.permissions || {};
-            return [r.id, r.role_name, p.monitor || false, p.booking || false, p.dispatch || false, p.billing || false, p.admin || false];
+            return [r.id, r.role_name, p.monitor || false, p.booking || false, p.dispatch || false, p.billing || false, p.admin || false, p.dashboard??p.billing??false];
         });
         res.json({ success: true, data: data });
     } catch (err) { res.status(500).json({ success: false, message: err.message }); }

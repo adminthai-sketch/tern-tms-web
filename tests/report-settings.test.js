@@ -48,7 +48,7 @@ test('report settings API guards admin writes, rejects invalid input before conn
         if(name==='../lib/report-settings')return S;if(name==='../lib/vehicle-analytics')return require('../lib/vehicle-analytics');return R;
     }});
     const response=()=>({code:200,status(code){this.code=code;return this;},json(body){this.body=body;},setHeader(){}});
-    assert.deepEqual(guards,['billing','billing','admin']);
+    assert.deepEqual(guards,['dashboard','dashboard','admin']);
     const put=routes['PUT /analytics/report-settings'],invalid=response();await put({body:{month:'oops'}},invalid);assert.equal(invalid.code,400);assert.equal(env.calls.length,0);
     const stale=response();await put({body:{month:'2026-12',revision:1,settings:R.defaultSettings()},sessionUser:{id:7}},stale);assert.equal(stale.code,409);
     pool.connect=async()=>({query:async sql=>{if(sql==='ROLLBACK')return;throw Object.assign(Error(),{code:'42P01'});},release(){}});

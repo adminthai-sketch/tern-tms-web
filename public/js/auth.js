@@ -39,6 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 4. จัดการเปิด/ปิดเมนู Sidebar (ถ้าหน้านั้นมีเมนูเหล่านี้อยู่)
     const menuConfig = [
+        { id: 'menu-dashboard', allowed: (p.dashboard??p.billing) || isAdmin },
         { id: 'menu-admin', allowed: isAdmin },
         { id: 'menu-monitor', allowed: p.monitor || isAdmin },
         { id: 'menu-booking', allowed: p.booking || isAdmin },
@@ -65,7 +66,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let isAllowed = true;
     let pageName = "";
 
-    if (currentPath.includes('/admin')) {
+    if (currentPath === '/dashboard.html') {
+        isAllowed=(p.dashboard??p.billing)||isAdmin;
+        pageName='แดชบอร์ด';
+    } else if (currentPath.includes('/admin')) {
         isAllowed = isAdmin;
         pageName = "จัดการข้อมูลหลังบ้าน";
     } else if (currentPath === '/booking-monitor.html' || currentPath.includes('/monitor')) {

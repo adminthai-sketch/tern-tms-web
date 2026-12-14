@@ -50,7 +50,7 @@ function response() { return {code:200, headers:{},setHeader(k,v){this.headers[k
 test('analytics API is financial-permission protected and aggregates without multiplying containers or legs', async () => {
     const env = api(async sql=>({rows:sql.includes('SELECT settings,revision')?[]:[sample()]})), res = response();
     await env.handler({query:{month:'2026-12',stage:'pickup'}},res);
-    assert.deepEqual(env.guards,['billing','billing','admin']); assert.equal(res.body.success,true);
+    assert.deepEqual(env.guards,['dashboard','dashboard','admin']); assert.equal(res.body.success,true);
     assert.equal(res.headers['Cache-Control'],'no-store');
     assert.deepEqual(Array.from(env.calls[0].values),['2026-12-01','2027-01-01']);
     const sql = env.calls[0].sql;

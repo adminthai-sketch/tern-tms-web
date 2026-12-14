@@ -87,8 +87,11 @@ test('failed saves retain input; a successful save followed by a failed reload r
 test('role Popup saves real booleans, and assignment type follows a selected truck without changing its driver',async()=>{
     const f=await fixture(),w=f.window,d=w.document;
     try{
-        await w.switchMasterTab('roles');w.openAddModal();d.getElementById('add-input-1').value='Operation';d.getElementById('add-input-2').checked=true;
-        w.submitAddForm();await w.saveCurrentMaster();const role=f.posts.at(-1).body.data[0];assert.equal(role[2],true);assert.equal(role[3],false);
+        await w.switchMasterTab('roles');w.openAddModal();d.getElementById('add-input-1').value='Operation';d.getElementById('add-input-2').checked=true;d.getElementById('add-input-7').checked=true;
+        w.submitAddForm();await w.saveCurrentMaster();const role=f.posts.at(-1).body.data[0];assert.equal(role[2],true);assert.equal(role[3],false);assert.equal(role[7],true);
+        w.eval(fs.readFileSync('public/js/admin-roles.js','utf8'));w.adminRenderRoleSummary([[1,'Admin',true,true,true,true,true,true],[2,'Operation',true,false,false,false,false,true]]);
+        assert.equal(d.querySelectorAll('.admin-role-card').length,3);assert.equal(d.querySelector('.role-teal strong').textContent,'2');
+        w.adminRenderRoleSummary(null);assert.equal(d.getElementById('admin-role-summary').hidden,true);
         await w.switchMasterTab('truck_assignments');w.adminTest.grid.setDataAtRowProp(0,1,'B');
         const row=w.adminTest.store.payload()[0];assert.equal(row[2],'TYPE B');assert.equal(row[3],'Driver');
     }finally{await f.close();}

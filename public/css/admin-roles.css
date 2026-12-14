@@ -1,0 +1,19 @@
+.admin-role-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 20px;background:#f8fbff;border-bottom:1px solid #e2e8f0;}
+.admin-role-summary[hidden]{display:none!important;}
+.admin-role-card {display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #dbeafe;border-radius:12px;padding:10px 16px;background:#eff6ff;color:#1e40af;}
+.admin-role-card span {font-size:12px;font-weight:600;}.admin-role-card strong {font-size:25px;font-weight:700;}
+.admin-role-card.role-teal {background:#ecfdf5;color:#047857;border-color:#a7f3d0;}.admin-role-card.role-purple {background:#f5f3ff;color:#6d28d9;border-color:#ddd6fe;}
+.admin-role-hint {grid-column:1/-1;font-size:11px;color:#64748b;margin:0;line-height:1.7;}
+.admin-roles-view .handsontable th {vertical-align:middle;font-size:12px!important;border-color:#e2e8f0!important;}
+.admin-roles-view .handsontable th:nth-child(4) {background:#e0f2fe;color:#0369a1;}
+.admin-roles-view .handsontable th:nth-child(5) {background:#dbeafe;color:#1d4ed8;}
+.admin-roles-view .handsontable th:nth-child(6) {background:#ffedd5;color:#9a3412;}
+.admin-roles-view .handsontable th:nth-child(7) {background:#f3e8ff;color:#7e22ce;}
+.admin-roles-view .handsontable th:nth-child(8) {background:#ffe4e6;color:#be123c;}
+.admin-roles-view .handsontable th:nth-child(9) {background:#d1fae5;color:#047857;}
+.admin-roles-view .handsontable td {vertical-align:middle!important;padding:8px!important;border-color:#e8eef5!important;}
+.admin-roles-view .handsontable tr:nth-child(even) td:not(.ht-unsaved) {background:#f6fbff;}
+.admin-roles-view .handsontable input.htCheckboxRendererInput {width:22px;height:22px;margin:0;vertical-align:middle;accent-color:#0d9488;cursor:pointer;}
+.admin-roles-view .handsontable td.ht-unsaved {background:#fef08a!important;}
+.admin-roles-view .handsontable .btn-action-delete {width:auto;padding:5px 12px;border-radius:7px;}
+@media(max-width:650px){.admin-role-summary {grid-template-columns:1fr;padding:10px;}.admin-role-card strong{font-size:20px;}}

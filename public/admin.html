@@ -66,6 +66,7 @@
         .btn-action-delete:hover { background-color: #fecaca; color: #b91c1c; }
     </style>
 <link rel="stylesheet" href="/css/admin-shell.css?v=20261123c">
+<link rel="stylesheet" href="/css/admin-roles.css?v=20261214">
 </head>
 <body class="bg-bglight text-slate-800 h-screen overflow-hidden flex flex-col">
 
@@ -199,11 +200,12 @@
             },
             roles: {
                 title: 'จัดการกลุ่มสิทธิ์ (Roles)', icon: 'fa-user-shield', endpoint: '/api/roles',
-                headers: ['ID', 'ชื่อกลุ่มสิทธิ์', '💻 เข้ามอนิเตอร์', '📦 สร้างบุคกิ้ง', '🚛 จัดคนขับ', '📄 วางบิล', '⚙️ แอดมิน'],
+                headers: ['ID', 'ชื่อกลุ่มสิทธิ์', 'มอนิเตอร์', 'บุคกิ้ง', 'จัดรถ', 'วางบิล', 'แอดมิน', 'แดชบอร์ด'],
                 columns: [ 
                     { readOnly: true, className: 'bg-slate-50 htCenter' }, { type: 'text' }, { type: 'checkbox', className: 'htCenter htMiddle' }, 
                     { type: 'checkbox', className: 'htCenter htMiddle' }, { type: 'checkbox', className: 'htCenter htMiddle' }, 
-                    { type: 'checkbox', className: 'htCenter htMiddle' }, { type: 'checkbox', className: 'htCenter htMiddle' } 
+                    { type: 'checkbox', className: 'htCenter htMiddle' }, { type: 'checkbox', className: 'htCenter htMiddle' },
+                    { type: 'checkbox', className: 'htCenter htMiddle' }
                 ]
             },
             trucks: {
@@ -356,6 +358,7 @@
                 originalTableData = JSON.parse(JSON.stringify(safeData)); 
                 const uiState = getUIState('master_' + type);
 
+                document.body.classList.toggle('admin-roles-view',type==='roles');
                 hotMasterInstance = new Handsontable(document.getElementById('hot-master-container'), {
                     data: safeData,
                     colHeaders: dynamicHeaders,
@@ -364,8 +367,10 @@
                     manualColumnResize: true, manualColumnMove: true, filters: true,
                     dropdownMenu: ['filter_by_condition', 'filter_by_value', 'filter_action_bar', '---------', 'clear_column'],
                     hiddenColumns: { columns: uiState.hiddenColumns || [], indicators: true },
-                    colWidths: uiState.colWidths || undefined,
-                    stretchH: type === 'rates' ? 'all' : 'none',
+                    colWidths: type==='roles'?[50,200,110,100,100,100,100,110,80]:uiState.colWidths || undefined,
+                    rowHeights:type==='roles'?48:undefined,
+                    columnHeaderHeight:type==='roles'?48:undefined,
+                    stretchH: ['rates','roles'].includes(type) ? 'all' : 'none',
                     licenseKey: 'non-commercial-and-evaluation',
                     cells: function(row, col) {
                         let cp = {};
@@ -380,11 +385,13 @@
                         if(type==='truck_assignments'&&source!=='fleet-type')for(const [row,prop,old,value]of changes)
                             if(Number(prop)===1&&old!==value)this.setDataAtRowProp(row,2,globalTruckTypes[value]||'','fleet-type');
                         captureMasterRows();this.render();
+                        if(type==='roles'&&typeof adminRenderRoleSummary==='function')adminRenderRoleSummary(masterStore.rows());
                     },
 
                     afterColumnResize: function() { saveUIState('master_' + currentMasterType, { colWidths: this.getPlugin('manualColumnResize').manualColumnWidths }); }
                 });
                 masterReloadRequired=false;
+                if(typeof adminRenderRoleSummary==='function')adminRenderRoleSummary(type==='roles'?rawRows:null);
                 document.getElementById('btn-save-master').disabled=false;
             } catch (err) {
                 currentMasterType=previousType;history.replaceState(null,'','#'+previousType);
@@ -556,7 +563,8 @@
     </script>
 
     <!-- 1. ใส่สคริปต์ควบคุมสิทธิ์และเมนูตัวกลาง (Auth & Sidebar) -->
-    <script src="/js/auth.js"></script>
+    <script src="/js/admin-roles.js?v=20261214"></script>
+    <script src="/js/auth.js?v=20261214"></script>
     
     <!-- 2. ใส่สคริปต์เปลี่ยนรหัสผ่าน (เพิ่มกุญแจมุมขวาบน) -->
     <script src="/js/password.js"></script>

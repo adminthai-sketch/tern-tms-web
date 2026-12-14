@@ -4,7 +4,7 @@ const {requirePermission} = require('../lib/session');
 const {analyticsPeriod, vehicleAnalyticsSql} = require('../lib/vehicle-analytics');
 const {reportMonth,loadReportSettings,saveReportSettings}=require('../lib/report-settings');
 
-router.get('/analytics/vehicle-types', requirePermission('billing'), async (req, res) => {
+router.get('/analytics/vehicle-types', requirePermission('dashboard'), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     let period;
     try { period = analyticsPeriod(req.query); }
@@ -18,7 +18,7 @@ router.get('/analytics/vehicle-types', requirePermission('billing'), async (req,
         res.status(503).json({success: false, message: 'โหลดแดชบอร์ดไม่สำเร็จ กรุณาลองอีกครั้ง'});
     }
 });
-router.get('/analytics/report-settings',requirePermission('billing'),async(req,res)=>{
+router.get('/analytics/report-settings',requirePermission('dashboard'),async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     try{
         const month=reportMonth(req.query.month),settings=await loadReportSettings(pool,month);

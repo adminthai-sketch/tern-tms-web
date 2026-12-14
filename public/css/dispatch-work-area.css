@@ -21,3 +21,6 @@
 #container-grid-container .handsontable td.workspace-unsaved-cell {border-bottom:2px solid #eab308!important;}
 #container-grid-container .workspace-second-card input.workspace-unsaved-input {background:#fff0b3;border-color:#eab308;color:#713f12;}
 @media(max-width:600px){.dispatch-scroll-navigation span{display:none}.dispatch-pending-legend{display:none}}
+.dispatch-home-link {display:inline-flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0;white-space:nowrap;padding:8px 14px;border:1px solid #0e8d91;border-radius:10px;background:linear-gradient(135deg,#0f766e,#0891b2);color:#fff;font:600 12px Prompt,sans-serif;text-decoration:none;box-shadow:0 3px 8px #0891b225;transition:background .15s,box-shadow .15s;}
+.dispatch-home-link:hover {background:linear-gradient(135deg,#115e59,#0e7490);box-shadow:0 4px 10px #0891b235;}
+.dispatch-home-link:focus-visible {outline:3px solid #67e8f9;outline-offset:3px;}

@@ -56,10 +56,6 @@
             <span class="font-bold text-lg text-slate-800">TERN TMS</span>
         </div>
         <div class="h-5 w-px bg-slate-300 mx-1 hidden sm:block"></div>
-        <a href="/index.html" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-lg border border-slate-300 text-xs transition-colors flex items-center gap-1.5 shadow-sm">
-            <i class="fa-solid fa-house text-blue-900"></i> หน้าแรก
-        </a>
-        <div class="h-5 w-px bg-slate-300 mx-1 hidden sm:block"></div>
         <div class="flex gap-1 text-xs ml-0 sm:border-l sm:border-slate-200 sm:pl-3">
             <a href="/booking.html" class="text-slate-500 hover:text-blue-900 hover:bg-blue-50 px-3 py-1.5 rounded-lg font-bold transition-colors flex items-center gap-1"><i class="fa-solid fa-pen-to-square"></i> 1. สร้างรับงาน</a>
             <a href="/booking-bulk.html" class="text-slate-500 hover:text-blue-900 hover:bg-blue-50 px-3 py-1.5 rounded-lg font-bold transition-colors flex items-center gap-1"><i class="fa-solid fa-file-excel"></i> 2. อัปโหลด Job</a>
@@ -72,6 +68,9 @@
             <div id="user-role-badge" class="text-[10px] text-slate-500 font-semibold">ADMIN</div>
         </div>
         <button onclick="logout()" class="text-slate-400 hover:text-red-500 transition-colors p-2" title="ออกจากระบบ"><i class="fa-solid fa-power-off"></i></button>
+        <a href="/index.html" id="dispatch-home-link" class="dispatch-home-link" aria-label="กลับหน้าแรก">
+            <i class="fa-solid fa-house" aria-hidden="true"></i><span>หน้าแรก</span>
+        </a>
     </div>
 </header>
 
@@ -346,7 +345,7 @@
 <link rel="stylesheet" href="css/dispatch-stations.css?v=20261208">
 <link rel="stylesheet" href="css/dispatch-process.css?v=20261211i">
 <link rel="stylesheet" href="css/dispatch-tabs.css?v=20261210c">
-<link rel="stylesheet" href="css/dispatch-work-area.css?v=20261211i">
+<link rel="stylesheet" href="css/dispatch-work-area.css?v=20261214d">
 <script src="js/modules/booking/workspace-stations.js?v=20261214c"></script>
 <script src="js/modules/booking/workspace-containers.js?v=20261210b"></script>
 <script src="js/modules/booking/workspace-fleet-quick.js?v=20261208"></script>

@@ -13,7 +13,15 @@
         object(value.widths,180);object(value.groups,20);
         if(Object.values(value.widths).some(n=>!Number.isInteger(n)||n<45||n>1000))throw Error('ความกว้างต้องอยู่ระหว่าง 45–1000 พิกเซล');
         if(Object.values(value.groups).some(v=>typeof v!=='boolean'))throw Error('สถานะกาง/พับไม่ถูกต้อง');
-        return {version:1,order:list(value.order),hidden:list(value.hidden).filter(k=>!required.includes(k)),widths:{...value.widths},groups:{...value.groups}};
+        const result={version:1,order:list(value.order),hidden:list(value.hidden).filter(k=>!required.includes(k)),widths:{...value.widths},groups:{...value.groups}};
+        if(value.views!==undefined){
+            object(value.views,20);result.views={};
+            for(const [scope,layout]of Object.entries(value.views)){
+                if(!/^(pickup_pickup|container_container|factory_(travel_to_factory|crew_delivery|delivery)|return_(travel_to_return|returns)|finance_(revenue|expense))$/.test(scope)||layout?.views!==undefined)throw Error('มุมมองสถานีไม่ถูกต้อง');
+                result.views[scope]=validate(layout);
+            }
+        }
+        return result;
     }
     function complete(layout,keys){
         const known=new Set(keys),order=[...fixed.filter(k=>known.has(k)),...layout.order.filter(k=>known.has(k)&&!fixed.includes(k))];

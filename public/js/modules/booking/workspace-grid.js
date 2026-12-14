@@ -3,7 +3,7 @@ const workspaceSelected = new Set();
 const workspaceUser = JSON.parse(localStorage.getItem('tms_user') || '{}');
 const workspaceViewKey = 'dispatch-view-v4-' + (workspaceUser.id || 'local');
 const workspaceDefaultView = () => ({job:true, pickup:true, container:true, travel_to_factory:true, crew_delivery:true, delivery:true, travel_to_return:true, returns:true, revenue:true, expense:true});
-const workspaceTableExcluded = new Set(['seal_1_no','tare_1','max_gross_1','_container2']);
+const workspaceTableExcluded = new Set(['_container2']);
 let workspaceView = workspaceDefaultView();
 let workspacePendingOnly = false;
 let workspaceMode = ''; // เก็บโหมดงานของ Booking ที่เลือก

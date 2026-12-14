@@ -1,10 +1,11 @@
 function workspaceOpenColumnLayout(){
     const previous=document.getElementById('dispatch-column-dialog');if(previous)return previous.focus();
-    const schema=workspaceLayoutSchema(),labels=new Map(schema),state=workspaceLayoutState;
-    let draft=TmsColumnLayout.complete(JSON.parse(JSON.stringify(state.data)),schema.map(([key])=>key)),dragged;
+    const schema=workspaceLayoutDialogSchema(),labels=new Map(schema),state=workspaceLayoutState;
+    let draft=TmsColumnLayout.complete(JSON.parse(JSON.stringify(workspaceCurrentColumnLayout())),schema.map(([key])=>key)),dragged;
     const node=(tag,text)=>{const item=document.createElement(tag);if(text!==undefined)item.textContent=text;return item;};
     const dialog=node('dialog');dialog.id='dispatch-column-dialog';dialog.className='dispatch-column-dialog';
-    const heading=node('div'),title=node('h2','จัดคอลัมน์ของฉัน'),close=node('button','✕');close.type='button';close.onclick=()=>dialog.close();heading.className='column-dialog-heading';heading.append(title,close);
+    delete draft.views;
+    const heading=node('div'),title=node('h2','จัดคอลัมน์ · '+workspaceColumnScopeLabel()),close=node('button','✕');close.type='button';close.onclick=()=>dialog.close();heading.className='column-dialog-heading';heading.append(title,close);
     const hint=node('p','ลากหัวคอลัมน์ในตาราง หรือจัดลำดับที่นี่ได้ ช่องเลือกและจัดรถอยู่ซ้ายเสมอ ส่วน Order ID และ Booking แสดงไว้เพื่อระบุเที่ยว');hint.className='column-dialog-hint';
     const search=node('input');search.type='search';search.placeholder='ค้นหาชื่อคอลัมน์หรือหมวด…';search.setAttribute('aria-label','ค้นหาคอลัมน์');
     const list=node('div');list.className='column-dialog-list';

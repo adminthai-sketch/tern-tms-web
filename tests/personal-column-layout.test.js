@@ -17,6 +17,14 @@ test('layouts reject invalid widths, duplicate identities, prototype keys and un
         const value=M.empty();edit(value);assert.throws(()=>M.validate(value));
     }
 });
+
+test('station view payloads survive validation while nested or unknown station layouts are rejected',()=>{
+    const layout={...M.empty(),views:{container_container:{...M.empty(),order:['seal_1_no'],widths:{seal_1_no:220}}}};
+    assert.equal(M.validate(layout).views.container_container.widths.seal_1_no,220);
+    assert.throws(()=>M.validate({...layout,views:{wrong:M.empty()}}));
+    assert.throws(()=>M.validate({...layout,views:{container_container:{...M.empty(),views:{}}}}));
+    assert.throws(()=>M.validate({...layout,views:{pickup_pickup:{...M.empty(),widths:{leg1_plate:0}}}}));
+});
 function api(){
     const routes={},guards=[],calls=[],users=new Map([[1,{bulk_booking_export:{columnWidths:[300]}}],[2,{}]]);let failure;
     const pool={async query(sql,values){calls.push({sql,values});if(failure)throw Object.assign(Error('internal secret'),{code:failure});
@@ -31,9 +39,10 @@ function api(){
 }
 test('layout reads and writes use the verified session owner, preserve other grid settings and isolate users',async()=>{
     const env=api(),put=env.routes['put /dispatch/column-layout'],get=env.routes['get /dispatch/column-layout'];assert.deepEqual(env.guards,['booking']);
-    const layout={...M.empty(),order:['leg2_plate'],widths:{leg2_plate:240}},saved=env.res();
+    const layout={...M.empty(),order:['leg2_plate'],widths:{leg2_plate:240},views:{container_container:{...M.empty(),widths:{seal_1_no:230}}}},saved=env.res();
     await put({sessionUser:{id:1},body:{layout,userId:2,owner_id:2}},saved);assert.equal(saved.body.success,true);
     assert.equal(env.users.get(1).dispatch_columns_v1.widths.leg2_plate,240);assert.deepEqual(env.users.get(1).bulk_booking_export,{columnWidths:[300]});assert.equal(env.users.get(2).dispatch_columns_v1,undefined);
+    assert.equal(env.users.get(1).dispatch_columns_v1.views.container_container.widths.seal_1_no,230);
     const read=env.res();await get({sessionUser:{id:2},query:{userId:1}},read);assert.equal(read.body.layout,null);assert.equal(read.headers['Cache-Control'],'no-store');
     assert.match(env.calls[0].sql,/WHERE id=\$2/);assert.match(env.calls[0].sql,/jsonb_set/);
     const invalid=env.res(),before=env.calls.length;await put({sessionUser:{id:1},body:{layout:{...layout,widths:{leg2_plate:0}}}},invalid);assert.equal(invalid.code,400);assert.equal(env.calls.length,before);

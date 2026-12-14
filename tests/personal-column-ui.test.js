@@ -21,10 +21,11 @@ async function setup(saved=null){
     window.dispatchEvent(new window.Event('DOMContentLoaded'));const flush=()=>new Promise(r=>setTimeout(r,20));await flush();
     return {window,d:window.document,rows,grid,calls,alerts,opened,flush,fail:()=>failing=true,close:()=>window.happyDOM.abort()};
 }
-test('default grid omits Seal/Tare/Max/container 2, while full export and all existing data remain available',async()=>{
+test('default grid restores editable Seal/Tare/Max while container 2 stays in its modal and existing data remain available',async()=>{
     const env=await setup();try{
         const fields=env.window.workspaceBuildColumns().fields.map(([key])=>key);
-        for(const key of ['seal_1_no','tare_1','max_gross_1','_container2'])assert.ok(!fields.includes(key));
+        for(const key of ['seal_1_no','tare_1','max_gross_1'])assert.ok(fields.includes(key));
+        assert.ok(!fields.includes('_container2'));
         assert.ok(fields.includes('container_1_no'));assert.ok(fields.includes('_container_status'));
         const before=env.window.workspaceColumns.map(([key])=>key).join(',');assert.ok(env.window.workspaceBuildColumns(true).fields.some(([key])=>key==='seal_1_no'));
         assert.equal(env.window.workspaceColumns.map(([key])=>key).join(','),before);assert.equal(env.rows[0].seal_1_no,'KEEP');
@@ -40,6 +41,14 @@ test('the legacy reset control opens the personal layout editor and no longer cl
         let opened=0;w.workspaceOpenColumnLayout=()=>opened++;w.eval(body);w.setupGridControlButtons();
         assert.equal(button.hidden,true);[...host.querySelectorAll('button')].find(item=>item!==button).click();await env.flush();assert.equal(opened,1);
         assert.ok(env.calls.every(call=>call.url==='/api/dispatch/column-layout'));
+    }finally{await env.close();}
+});
+
+test('older saved layouts place restored container fields next to the container number',async()=>{
+    const env=await setup({...M.empty(),order:['container_1_no','_container_status','leg1_plate']});
+    try{
+        const fields=env.window.workspaceBuildColumns().fields.map(([key])=>key),start=fields.indexOf('container_1_no');
+        assert.deepEqual(Array.from(fields.slice(start,start+4)),['container_1_no','seal_1_no','tare_1','max_gross_1']);
     }finally{await env.close();}
 });
 test('account layout survives reload and save, preserves dirty shipment data, and failures retain layout edits',async()=>{
@@ -88,4 +97,36 @@ test('late load or save responses never overwrite a newer layout edit',async()=>
         const save=w.workspaceSaveColumnLayout();await env.flush();w.workspaceRememberColumnWidth({colToProp:()=> 'leg2_plate'},330,4);complete();assert.equal(await save,true);
         assert.equal(w.workspaceLayoutWidth('leg2_plate',110),330);assert.equal(w.layoutTest.state.dirty,true);
     }finally{await env.close();}
+});
+
+test('each station and subsection keeps independent column order visibility and widths after saving and reopening',async()=>{
+    const env=await setup(),{window:w,d}=env;let saved;
+    try{
+        await w.workspaceSelectTab('container');
+        assert.ok(w.workspaceBuildColumns().fields.some(([key])=>key==='seal_1_no'));
+        w.workspaceRememberColumnWidth({colToProp:()=> 'seal_1_no'},235,4);
+        const layout={...M.empty(),order:['max_gross_1','container_1_no','seal_1_no','tare_1'],hidden:['tare_1'],widths:{seal_1_no:235}};
+        await w.workspaceApplyColumnLayout(layout);
+        assert.ok(!w.workspaceBuildColumns().fields.some(([key])=>key==='tare_1'));
+        const order=w.workspaceBuildColumns().fields.map(([key])=>key);assert.ok(order.indexOf('max_gross_1')<order.indexOf('container_1_no'));
+        await w.workspaceSelectTab('pickup');
+        assert.equal(w.workspaceLayoutWidth('seal_1_no',110),110);
+        w.workspaceRememberColumnWidth({colToProp:()=> 'leg1_plate'},280,4);
+        w.workspaceOpenColumnLayout();const dialog=d.getElementById('dispatch-column-dialog');
+        assert.match(dialog.querySelector('h2').textContent,/รับตู้/);
+        assert.ok(![...dialog.querySelectorAll('strong')].some(item=>item.textContent==='SEAL'));
+        dialog.close();
+        await w.workspaceSelectTab('factory','delivery');w.workspaceRememberColumnWidth({colToProp:()=> 'leg2_appointment'},300,4);
+        await w.workspaceSelectTab('factory','crew_delivery');assert.equal(w.workspaceLayoutWidth('leg2_appointment',170),170);
+        await w.workspaceSelectTab('overview');assert.equal(w.workspaceLayoutWidth('leg1_plate',110),110);
+        assert.ok(w.workspaceBuildColumns().fields.some(([key])=>key==='tare_1'));
+        assert.equal(await w.workspaceSaveColumnLayout(),true);
+        saved=JSON.parse(env.calls.find(call=>call.options.method==='PUT').options.body).layout;
+        assert.equal(saved.views.container_container.widths.seal_1_no,235);assert.equal(saved.views.pickup_pickup.widths.leg1_plate,280);
+    }finally{await env.close();}
+    const reopened=await setup(saved);try{
+        await reopened.window.workspaceSelectTab('container');
+        assert.equal(reopened.window.workspaceLayoutWidth('seal_1_no',110),235);
+        assert.ok(!reopened.window.workspaceBuildColumns().fields.some(([key])=>key==='tare_1'));
+    }finally{await reopened.close();}
 });

@@ -1,5 +1,37 @@
 // Column identities, rather than positions, keep personal views safe after schema changes.
 const workspaceLayoutState={data:TmsColumnLayout.empty(),loaded:false,available:false,dirty:false,busy:false,generation:0,loadId:0,message:'กำลังโหลดมุมมองส่วนตัว…'};
+function workspaceColumnScope(){
+    if(typeof workspaceActiveTab==='undefined'||workspaceActiveTab==='overview')return 'overview';
+    const tab=workspaceTabDefinitions.find(item=>item.id===workspaceActiveTab);
+    return tab.id+'_'+(workspaceTabSections[tab.id]||tab.initial||tab.sections[0].id);
+}
+function workspaceCurrentColumnLayout(){
+    const data=workspaceLayoutState.data,scope=workspaceColumnScope();
+    if(scope==='overview')return data;
+    if(!data.views)data.views={};
+    if(!data.views[scope]){const {views,...base}=data;data.views[scope]=JSON.parse(JSON.stringify(base));}
+    return data.views[scope];
+}
+function workspaceColumnScopeLabel(){
+    if(workspaceColumnScope()==='overview')return 'ภาพรวม';
+    const tab=workspaceTabDefinitions.find(item=>item.id===workspaceActiveTab),section=workspaceTabSections[tab.id]||tab.initial||tab.sections[0].id;
+    return tab.label+' · '+tab.sections.find(item=>item.id===section).label;
+}
+function workspaceLayoutDialogSchema(){
+    const schema=workspaceLayoutSchema();if(workspaceColumnScope()==='overview')return schema;
+    return schema.filter(([key])=>TmsColumnLayout.required.includes(key)||workspaceView[workspaceLayoutGroup(key)]===true);
+}
+function workspaceRestoreContainerColumns(layout){
+    // Earlier saved layouts could not include these fields. Put newly restored fields beside the container number.
+    for(const view of [layout,...Object.values(layout.views||{})]){
+        let previous='container_1_no';
+        for(const field of ['seal_1_no','tare_1','max_gross_1']){
+            if(!view.order.includes(field)&&view.order.includes(previous))view.order.splice(view.order.indexOf(previous)+1,0,field);
+            previous=field;
+        }
+    }
+    return layout;
+}
 function workspaceLayoutSchema(){
     return [['_checkbox','เลือก'],['_action','จัดรถ'],['order_id','Order ID'],['booking_no','Booking'],
         ...Object.values(workspaceGroups).flatMap(group=>group.fields).filter(([key])=>!workspaceTableExcluded.has(key))];
@@ -11,7 +43,7 @@ function workspaceLayoutGroup(field){
 }
 function workspaceLayoutLabel(group){return group==='manage'?'จัดการ':group==='reference'?'เลขอ้างอิง':workspaceGroupLabel(group);}
 function workspaceArrangeColumns(fields){
-    const arranged=TmsColumnLayout.arrange(fields,workspaceLayoutState.data,workspaceLayoutSchema(),workspaceLayoutGroup);
+    const arranged=TmsColumnLayout.arrange(fields,workspaceCurrentColumnLayout(),workspaceLayoutSchema(),workspaceLayoutGroup);
     return {fields:arranged,groups:TmsColumnLayout.headers(arranged,workspaceLayoutGroup,workspaceLayoutLabel)};
 }
 function workspaceLayoutStatus(){
@@ -24,10 +56,10 @@ function workspaceLayoutChanged(){
     workspaceLayoutState.dirty=true;workspaceLayoutState.generation++;
     workspaceLayoutState.message='มุมมองเปลี่ยนแล้ว · ยังไม่บันทึก';workspaceLayoutStatus();
 }
-function workspaceLayoutWidth(field,fallback){return workspaceLayoutState.data.widths[field]??fallback;}
+function workspaceLayoutWidth(field,fallback){return workspaceCurrentColumnLayout().widths[field]??fallback;}
 function workspaceRememberColumnWidth(instance,size,column){
     const field=instance.colToProp(column);if(typeof field!=='string'||!Number.isFinite(size))return;
-    workspaceLayoutState.data.widths[field]=Math.max(45,Math.min(1000,Math.round(size)));workspaceLayoutChanged();
+    workspaceCurrentColumnLayout().widths[field]=Math.max(45,Math.min(1000,Math.round(size)));workspaceLayoutChanged();
 }
 function workspaceLayoutGroupsChanged(){
     workspaceLayoutState.data.groups={...workspaceOverviewView};workspaceLayoutChanged();
@@ -44,14 +76,18 @@ function workspaceAfterColumnMove(instance,possible,changed){
     if(!possible||!changed)return;
     const schema=workspaceLayoutSchema(),keys=new Set(schema.map(([key])=>key));
     const visible=Array.from({length:instance.countCols()},(_,i)=>instance.colToProp(i));
-    workspaceLayoutState.data=TmsColumnLayout.moveVisible(workspaceLayoutState.data,visible.filter(key=>keys.has(key)),[...keys]);
+    const moved=TmsColumnLayout.moveVisible(workspaceCurrentColumnLayout(),visible.filter(key=>keys.has(key)),[...keys]);
+    if(workspaceColumnScope()==='overview')workspaceLayoutState.data=moved;else workspaceLayoutState.data.views[workspaceColumnScope()]=moved;
     const labels=new Map(workspaceColumns);workspaceColumns=visible.map(key=>[key,labels.get(key)||key]);workspaceLayoutChanged();
     queueMicrotask(()=>{if(hotGridInstance===instance)workspaceRefresh(false);});
 }
 async function workspaceApplyColumnLayout(layout,reset=false){
     if(!await workspaceFinishEditing()){alert('กรุณาตรวจช่องที่กำลังกรอกก่อนเปลี่ยนมุมมอง');return false;}
-    workspaceLayoutState.data=TmsColumnLayout.validate(layout);
-    workspaceOverviewView={...workspaceDefaultView(),...Object.fromEntries(Object.entries(layout.groups).filter(([key])=>Object.hasOwn(workspaceGroups,key)))};
+    const validated=TmsColumnLayout.validate(layout);
+    if(workspaceColumnScope()==='overview'){
+        workspaceLayoutState.data={...validated,...(workspaceLayoutState.data.views?{views:workspaceLayoutState.data.views}:{})};
+        workspaceOverviewView={...workspaceDefaultView(),...Object.fromEntries(Object.entries(layout.groups).filter(([key])=>Object.hasOwn(workspaceGroups,key)))};
+    }else {workspaceLayoutState.data.views??={};workspaceLayoutState.data.views[workspaceColumnScope()]=validated;}
     if(reset)workspaceActiveTab='overview';
     if(workspaceActiveTab==='overview')workspaceView={...workspaceOverviewView};
     workspaceLayoutChanged();workspaceRefresh(false);return true;
@@ -69,7 +105,7 @@ async function workspaceLoadColumnLayout(){
         state.loaded=true;state.available=result.available;
         if(!state.dirty&&state.generation===generation){
             let layout;
-            try{layout=result.layout?TmsColumnLayout.validate(result.layout):TmsColumnLayout.empty();}catch{
+            try{layout=workspaceRestoreContainerColumns(result.layout?TmsColumnLayout.validate(result.layout):TmsColumnLayout.empty());}catch{
                 state.message='มุมมองเดิมใช้กับรุ่นนี้ไม่ได้ · ใช้ค่าเริ่มต้นหรือจัดและบันทึกใหม่ได้';workspaceLayoutStatus();return;
             }
             if(await workspaceFinishEditing()&&!state.dirty&&state.generation===generation&&loadId===state.loadId){

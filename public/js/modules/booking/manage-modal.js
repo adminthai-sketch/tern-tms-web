@@ -37,6 +37,7 @@ function addDispatchContainer(position) {
         input.className = 'block w-full border rounded px-2 py-1';
         if (field === 'tare' || field === 'max_gross') {
             input.type = 'number'; input.step = 'any'; input.min = '0';
+            if(input.value!==''&&Number.isFinite(Number(input.value)))input.value=String(Number(input.value));
         }
         label.append(input);
         card.append(label);
@@ -264,7 +265,10 @@ window.saveDispatchModal = async function(btnElement) {
             btnElement.disabled = false;
             return;
         }
-        if (input.value !== String(currentDispatchOrder[input.name] ?? '')) updateData[input.name] = input.value;
+        const previous=currentDispatchOrder[input.name];
+        const same=input.type==='number'&&input.value!==''&&previous!=null&&previous!==''
+            ?Number(input.value)===Number(previous):input.value===String(previous??'');
+        if(!same)updateData[input.name]=input.value;
     }
 
     // 3. ยิง API บันทึกรายออร์เดอร์ (สมมติว่า backend รองรับการอัปเดตจาก Array)

@@ -156,7 +156,8 @@ initContainerHandsontable = function(data) {
             }
             if (field === '_checkbox' || field.endsWith('_completed') || field.endsWith('_is_drop') || field === 'is_drop_only') column.type = 'checkbox';
             if (/^leg[123]_completed$/.test(field)) column.renderer = workspaceCompletionRenderer;
-            if (workspaceMoney.includes(field) || /^(tare|max_gross)_/.test(field)) { column.type = 'numeric'; column.numericFormat = {pattern:'0,0.00'}; }
+            if (workspaceMoney.includes(field)) { column.type = 'numeric'; column.numericFormat = {pattern:'0,0.00'}; }
+            if (/^(tare|max_gross)_/.test(field)) { column.type = 'numeric'; column.renderer=workspaceWeightRenderer; }
             if (field.endsWith('_plate') || field.endsWith('_driver')) { column.type = 'autocomplete'; column.source = field.endsWith('_plate') ? globalTruckList : globalDriverList; column.strict = false; }
             if(field==='_stop_pickup'||field==='_stop_delivery') { column.readOnly=true; column.renderer=(instance,td,r)=>{const row=instance.getSourceDataAtRow(instance.toPhysicalRow(r));td.textContent=workspaceStopLabel(row,field==='_stop_pickup'?'after_pickup':'after_delivery');td.title=td.textContent;}; }
             if (field === '_action') {

@@ -1,4 +1,9 @@
 // Station presentation and copy actions use visual-to-physical row mapping after sorting.
+function workspaceWeightRenderer(instance,td,row,col,prop,value,properties){
+    const numeric=Number(String(value??'').replace(/,/g,''));
+    const display=value==null||value===''?'':Number.isFinite(numeric)?numeric.toLocaleString('en-US',{maximumFractionDigits:20}):value;
+    Handsontable.renderers.TextRenderer(instance,td,row,col,prop,display,properties);td.classList.add('htRight');
+}
 function workspaceStopLabel(row,segment) {
     const stops=row.confirmed_stops||row._dynamicStops||[];
     const names=stops.filter(stop=>!segment||stop.segment===segment).sort((a,b)=>(a.segment===b.segment?a.position-b.position:a.segment==='after_pickup'?-1:1)).map(stop=>stop.location||'ยังไม่ระบุลาน');

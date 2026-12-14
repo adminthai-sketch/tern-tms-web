@@ -50,8 +50,9 @@
     async function load(event){
         event?.preventDefault();if(!$('dashboard-filters').reportValidity())return;
         const id=++requestId;loading=true;$('dashboard-content').hidden=true;$('dashboard-status').textContent='กำลังโหลดข้อมูล…';$('dashboard-updated').textContent='';$('dashboard-load').disabled=true;
-        try{const query=new URLSearchParams({month:$('dashboard-month').value,as_of:$('dashboard-date').value});const response=await fetch('/api/analytics/vehicle-types?'+query,{credentials:'same-origin',cache:'no-store'}),result=await response.json();
-            if(id!==requestId)return;if(!response.ok||!result.success)throw Error(result.message||'โหลดข้อมูลไม่สำเร็จ');
+        try{const query=new URLSearchParams({month:$('dashboard-month').value,as_of:$('dashboard-date').value});
+            const result=await tmsAuthenticatedRequest('/api/analytics/vehicle-types?'+query,{cache:'no-store'});
+            if(id!==requestId)return;
             loadedPeriod=result;rawRows=result.data;settings=result.settings;build();$('dashboard-content').hidden=false;$('dashboard-status').textContent=dataset.series.length?'':'ไม่พบเที่ยวถึงวันที่รายงาน';
             $('dashboard-updated').textContent='อัปเดต '+new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}).format(new Date())+' น.';
         }catch(error){if(id===requestId){loadedPeriod=null;$('dashboard-status').textContent=error.message;}}finally{if(id===requestId){loading=false;$('dashboard-load').disabled=false;}}

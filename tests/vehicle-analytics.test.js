@@ -77,12 +77,12 @@ async function dashboard() {
     const html = fs.readFileSync('public/dashboard.html','utf8');
     window.document.write(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'')); window.document.close();
     await new Promise(resolve=>setTimeout(resolve,10));
-    const calls = []; let failing = false;
-    window.fetch = async url => { calls.push(String(url)); return {ok:!failing, json:async()=>failing ? {success:false,message:'เชื่อมต่อไม่ได้'} : {success:true,month:'2026-12',as_of:'2026-12-09',revision:0,settings:reports.defaultSettings(),data:[sample(),sample({vehicle_type:'6W',trips:1,base_cents:'200000',extra_cents:'0',revenue_cents:'200000'}),sample({day:'2026-12-20',trips:99})]}}; };
-    for (const script of ['report-rules','dashboard-model','dashboard-chart','dashboard-report','dashboard']) window.eval(fs.readFileSync('public/js/'+script+'.js','utf8'));
+    const calls = []; let failureStatus = 0;
+    window.fetch = async (url,options) => { calls.push({url:String(url),options}); return {status:failureStatus||200,ok:!failureStatus, json:async()=>failureStatus ? {success:false,message:failureStatus===403?'ไม่มีสิทธิ์ใช้งานส่วนนี้':'เชื่อมต่อไม่ได้'} : {success:true,month:'2026-12',as_of:'2026-12-09',revision:0,settings:reports.defaultSettings(),data:[sample(),sample({vehicle_type:'6W',trips:1,base_cents:'200000',extra_cents:'0',revenue_cents:'200000'}),sample({day:'2026-12-20',trips:99})]}}; };
+    for (const script of ['session-login','report-rules','dashboard-model','dashboard-chart','dashboard-report','dashboard']) window.eval(fs.readFileSync('public/js/'+script+'.js','utf8'));
     window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
     await new Promise(resolve=>setTimeout(resolve,20));
-    return {window,calls,fail:()=>{failing=true;},close:()=>window.happyDOM.abort(),flush:()=>new Promise(resolve=>setTimeout(resolve,20))};
+    return {window,calls,fail:(status=503)=>{failureStatus=status;},close:()=>window.happyDOM.abort(),flush:()=>new Promise(resolve=>setTimeout(resolve,20))};
 }
 
 test('dashboard renders data, switches metrics and filters actual vehicle types without another query', async () => {
@@ -107,6 +107,33 @@ test('dashboard renders data, switches metrics and filters actual vehicle types 
         assert.equal(d.getElementById('kpi-trips').textContent,'1'); // legend only affects graph
         assert.equal(d.querySelectorAll('#dashboard-daily tbody tr').length,31);
     } finally {await env.close();}
+});
+
+test('expired dashboard session provides a login link and reloads the selected period after sign-in',async()=>{
+    const env=await dashboard(),d=env.window.document;
+    try{
+        assert.ok(fs.readFileSync('public/dashboard.html','utf8').indexOf('/js/session-login.js')<fs.readFileSync('public/dashboard.html','utf8').indexOf('/js/dashboard.js'));
+        const month=d.getElementById('dashboard-month').value,date=d.getElementById('dashboard-date').value;
+        env.fail(401);d.getElementById('dashboard-load').click();await env.flush();
+        assert.equal(d.getElementById('dashboard-content').hidden,true);
+        assert.match(d.getElementById('dashboard-status').textContent,/เข้าสู่ระบบอีกครั้ง/);
+        const link=d.querySelector('#tms-login-recovery a');assert.equal(link.getAttribute('href'),'/login.html?reauth=1');assert.equal(link.target,'_blank');
+        assert.equal(d.getElementById('dashboard-load').disabled,false);assert.equal(env.calls.length,2);
+        assert.equal(env.calls[1].options.credentials,'same-origin');assert.equal(env.calls[1].options.cache,'no-store');
+        env.fail(0);d.getElementById('dashboard-load').click();await env.flush();
+        assert.equal(d.getElementById('tms-login-recovery'),null);assert.equal(d.getElementById('dashboard-content').hidden,false);
+        assert.equal(d.getElementById('dashboard-month').value,month);assert.equal(d.getElementById('dashboard-date').value,date);
+        assert.equal(d.getElementById('kpi-trips').textContent,'3');assert.equal(env.calls.length,3);
+    }finally{await env.close();}
+});
+
+test('dashboard access denial stays distinct from an expired session and exposes no stale figures',async()=>{
+    const env=await dashboard(),d=env.window.document;
+    try{
+        env.fail(403);d.getElementById('dashboard-load').click();await env.flush();
+        assert.equal(d.getElementById('dashboard-content').hidden,true);assert.equal(d.getElementById('tms-login-recovery'),null);
+        assert.match(d.getElementById('dashboard-status').textContent,/ไม่มีสิทธิ์/);assert.equal(env.calls.length,2);
+    }finally{await env.close();}
 });
 
 test('report date changes locally; failed refresh hides stale financial figures and reports failure', async () => {

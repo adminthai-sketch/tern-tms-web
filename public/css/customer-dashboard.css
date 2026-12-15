@@ -1,0 +1,34 @@
+.dashboard-tabs {display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.dashboard-tabs button {padding:11px 20px;border:1px solid #cbdde9;border-radius:10px;background:white;color:#527085;font-weight:500}
+.dashboard-tabs button[aria-selected=true] {background:#0f4c81;color:white;border-color:#0f4c81;box-shadow:0 4px 10px #0f4c811c}
+.customer-toolbar {display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-top:20px}
+.customer-toolbar label {display:flex;flex-direction:column;gap:6px;font-size:12px}
+.customer-toolbar select {min-width:210px;max-width:min(90vw,480px)}
+#customer-status,#customer-orders-status {color:#9a3412;font-size:13px;min-height:20px}
+.customer-period {color:#527085;font-size:12px;margin:18px 0}
+.customer-ranking {padding:0 25px 24px;display:grid;gap:13px}
+.customer-ranking-row {display:grid;grid-template-columns:minmax(120px,220px) minmax(80px,1fr) minmax(110px,auto);gap:16px;align-items:center;font-size:12px}
+.customer-name-button {font:inherit;border:0;background:transparent;padding:0;text-align:left;color:#075985;font-weight:500;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
+.customer-track {height:14px;background:#eef5fb;border-radius:30px;overflow:hidden}
+.customer-bar {height:100%;border-radius:30px;background:linear-gradient(90deg,#38bdf8,#10b981);min-width:2px}
+.customer-ranking-row strong {text-align:right;font-variant-numeric:tabular-nums}
+.customer-table td small,.customer-table th small {display:block;font-weight:400;font-size:10px;color:#71899d;margin-top:4px;white-space:normal;max-width:260px}
+.customer-table tbody th:first-child {min-width:190px;max-width:280px;white-space:normal}
+.customer-change {display:block;font-size:10px;color:#71899d}
+.customer-positive {color:#047857}.customer-negative {color:#be123c}
+.customer-cost-panel summary {padding:19px 25px;cursor:pointer;color:#075985;font-size:13px;font-weight:500}
+.customer-note {padding:0 25px;font-size:11px;color:#71899d;line-height:1.9}
+#customer-costs td:nth-last-child(-n+2) {text-align:left;max-width:320px;white-space:normal;min-width:230px;line-height:1.8}
+.customer-dialog {border:1px solid #deebf4;border-radius:17px;padding:0;width:min(1400px,96vw);max-height:88vh;color:#18344e;box-shadow:0 15px 70px #0f172a33}
+.customer-dialog::backdrop {background:#102f4d66}
+.customer-dialog-header {display:flex;align-items:center;justify-content:space-between;padding:20px 24px;background:#eff8ff;position:sticky;top:0;z-index:1}
+.customer-dialog-header p {margin:0}
+.customer-dialog button {background:white;border:1px solid #cbdde9;color:#075985;border-radius:8px;padding:8px 14px;font-size:12px}
+#customer-orders-status {padding:0 24px}
+#customer-orders td {vertical-align:top}
+#customer-orders td:first-child {text-align:left}
+#customer-orders td:nth-child(3) {white-space:normal;min-width:230px}
+#customer-orders small {display:block;margin-top:4px;color:#71899d;font-size:10px}
+.customer-pagination {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 24px;font-size:12px}
+.customer-table-count {font-size:11px}
+@media(max-width:600px) {.customer-ranking-row{grid-template-columns:minmax(80px,140px) 1fr;gap:8px}.customer-ranking-row strong{grid-column:2}.customer-toolbar label{flex:1}.customer-toolbar select{min-width:0;max-width:100%}.customer-dialog-header{padding:14px}.customer-pagination{padding:14px}}

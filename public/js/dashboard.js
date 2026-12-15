@@ -48,7 +48,7 @@
         if($('dashboard-date').value.slice(0,7)!==month||$('dashboard-date').value>$('dashboard-date').max)$('dashboard-date').value=$('dashboard-date').max;
     }
     async function load(event){
-        event?.preventDefault();if(!$('dashboard-filters').reportValidity())return;
+        event?.preventDefault();if($('dashboard-vehicles')?.hidden||!$('dashboard-filters').reportValidity())return;
         const id=++requestId;loading=true;$('dashboard-content').hidden=true;$('dashboard-status').textContent='กำลังโหลดข้อมูล…';$('dashboard-updated').textContent='';$('dashboard-load').disabled=true;
         try{const query=new URLSearchParams({month:$('dashboard-month').value,as_of:$('dashboard-date').value});
             const result=await tmsAuthenticatedRequest('/api/analytics/vehicle-types?'+query,{cache:'no-store'});

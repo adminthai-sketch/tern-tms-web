@@ -7,23 +7,28 @@
     <link rel="stylesheet" href="/css/tms-typography.css">
     <link rel="stylesheet" href="/css/dashboard.css?v=20261210">
     <link rel="stylesheet" href="/css/dashboard-report.css?v=20261210c">
+    <link rel="stylesheet" href="/css/customer-dashboard.css?v=20261215">
     <script src="/js/auth.js?v=20261214" defer></script>
     <script src="/js/session-login.js?v=20261214" defer></script>
     <script src="/js/report-rules.js?v=20261210c" defer></script>
     <script src="/js/dashboard-model.js?v=20261210" defer></script>
     <script src="/js/dashboard-chart.js?v=20261210" defer></script>
     <script src="/js/dashboard-report.js?v=20261210c" defer></script>
-    <script src="/js/dashboard.js?v=20261214a" defer></script>
+    <script src="/js/dashboard.js?v=20261215" defer></script>
+    <script src="/js/customer-dashboard-model.js?v=20261215" defer></script>
+    <script src="/js/customer-dashboard.js?v=20261215" defer></script>
 </head>
 <body>
     <header class="app-header"><a class="brand" href="/index.html">TERN TMS <span>ANALYTICS</span></a><nav><a href="/index.html">หน้าแรก</a><a href="/booking-manage.html">จัดรถ</a><a href="/billing.html">วางบิล</a><a id="report-settings-link" href="/admin-report-settings.html" hidden>ตั้งค่าเป้าและรายงาน</a></nav><span id="user-fullname"></span></header>
     <main>
         <div class="page-heading"><div><p class="eyebrow">FLEET PERFORMANCE</p><h1>ทุกเที่ยว เห็นภาพเดียวกัน</h1><p>แนวโน้มจำนวนเที่ยวและรายได้ แยกตามประเภทรถในระบบ</p></div><span class="pill">ประเภทรถ · vehicle_type</span></div>
+        <div class="dashboard-tabs" role="tablist" aria-label="เลือกรายงาน"><button id="dashboard-tab-vehicles" type="button" role="tab" aria-selected="true" aria-controls="dashboard-vehicles">ประเภทรถและเป้ารายได้</button><button id="dashboard-tab-customers" type="button" role="tab" aria-selected="false" aria-controls="dashboard-customers" tabindex="-1">สรุปลูกค้า</button></div>
         <form id="dashboard-filters" class="filters">
             <label>เดือนวิ่งงาน<input id="dashboard-month" type="month" min="2000-01" max="2099-12" required></label>
             <label>วันที่รายงาน<input id="dashboard-date" type="date" required></label>
             <button id="dashboard-load" class="primary" type="submit">อัปเดตข้อมูล</button><span id="dashboard-updated" class="muted"></span>
         </form>
+        <div id="dashboard-vehicles" role="tabpanel" aria-labelledby="dashboard-tab-vehicles">
         <p id="dashboard-status" role="status" aria-live="polite">กำลังโหลดข้อมูล…</p>
         <section id="dashboard-content" hidden>
             <div class="kpi-grid">
@@ -50,6 +55,27 @@
             </section>
             <aside class="definitions"><strong>วิธีอ่านตัวเลข</strong><p id="dashboard-basis"></p><p>รายได้ = ค่าขนส่งของเที่ยว + รายได้เพิ่ม ถ้าเที่ยวไม่มีค่าขนส่งใช้ราคาเริ่มต้นจากหัว Booking โดยรักษาค่า 0 ที่กรอกไว้ ไม่รวมค่าเที่ยวและต้นทุน ไม่ใช่ยอดรับชำระหรือยอดกำไร และไม่เพิ่มสูตรภาษี</p><p>ประเภทรถอิงรถผู้รับรายได้ที่ไปโรงงานตามข้อมูลจัดรถเดิม ใช้ประเภทที่บันทึกไว้กับเที่ยวก่อน แล้วจึงค้นจากทะเบียนในข้อมูลรถปัจจุบัน ถ้ายังหาไม่ได้จะแสดง “ยังไม่ระบุประเภท”</p></aside>
         </section>
+        </div>
+        <section id="dashboard-customers" role="tabpanel" aria-labelledby="dashboard-tab-customers" hidden>
+            <div class="customer-toolbar"><label>ค้นหาลูกค้า<select id="customer-filter"><option value="">ลูกค้าทั้งหมด</option></select></label><label>เรียงตาม<select id="customer-sort"><option value="revenue_cents">รายได้มากที่สุด</option><option value="trips">จำนวนเที่ยวมากที่สุด</option><option value="pending_cents">ยอดรอวางบิลมากที่สุด</option></select></label><button id="customer-reload" type="button" class="primary">โหลดสรุปลูกค้าใหม่</button></div>
+            <p id="customer-status" role="status" aria-live="polite"></p>
+            <div id="customer-content" hidden>
+                <p id="customer-period" class="customer-period"></p>
+                <div class="kpi-grid">
+                    <article class="kpi sky"><span>ลูกค้าที่มีเที่ยวในช่วงนี้</span><strong id="customer-kpi-count">—</strong><small id="customer-kpi-trips"></small></article>
+                    <article class="kpi mint"><span>รายได้รวมตามข้อมูลเที่ยว</span><strong id="customer-kpi-revenue">—</strong><small id="customer-kpi-components"></small></article>
+                    <article class="kpi violet"><span>เฉลี่ยต่อเที่ยว</span><strong id="customer-kpi-average">—</strong><small>รายได้รวม ÷ จำนวนเที่ยว · บาท</small></article>
+                    <article class="kpi amber"><span>จบงานแล้ว รอออก IV</span><strong id="customer-kpi-pending">—</strong><small id="customer-kpi-pending-trips"></small></article>
+                </div>
+                <section class="panel"><div class="panel-heading"><div><p class="eyebrow">TOP CUSTOMERS</p><h2>รายได้ลูกค้า 10 อันดับ</h2><p class="muted">กดชื่อลูกค้าเพื่อดู Booking และเที่ยวที่ประกอบยอด</p></div></div><div id="customer-ranking" class="customer-ranking"></div></section>
+                <section class="panel"><div class="panel-heading"><div><p class="eyebrow">CUSTOMER PERFORMANCE</p><h2>เปรียบเทียบลูกค้า</h2></div><span id="customer-table-count" class="pill"></span></div>
+                    <div class="table-scroll"><table class="customer-table"><caption class="sr-only">รายได้และสถานะงานตามลูกค้า</caption><thead><tr><th scope="col">ลูกค้า / ชื่อออกบิล</th><th scope="col">เที่ยวทั้งหมด</th><th scope="col">จบแล้ว / กำลังทำ</th><th scope="col">ค่าขนส่ง</th><th scope="col">รายได้เพิ่ม</th><th scope="col">รายได้รวม</th><th scope="col">เฉลี่ย / เที่ยว</th><th scope="col">สัดส่วนรายได้</th><th scope="col">รอออก IV</th><th scope="col">ออก IV แล้ว</th><th scope="col">เทียบเดือนก่อน</th></tr></thead><tbody id="customer-summary"></tbody><tfoot id="customer-total"></tfoot></table></div>
+                </section>
+                <details class="panel customer-cost-panel"><summary>ดูต้นทุนที่บันทึกและเส้นทางที่ใช้บ่อย</summary><p class="customer-note">ต้นทุนรวมค่าเที่ยว ค่าผ่านท่า ค่าชอร์ ค่ายก ค่าฝากตู้ และค่าใช้จ่ายอื่นตามฟิลด์เดิม ไม่นับเงินทดรองจ่ายซ้ำ ระบบยังไม่ได้ยืนยันความครบถ้วนของต้นทุน ส่วนต่างจึงเป็นข้อมูลเบื้องต้น</p><div class="table-scroll"><table><thead><tr><th scope="col">ลูกค้า</th><th scope="col">ต้นทุนที่บันทึก</th><th scope="col">รายได้ − ต้นทุนที่บันทึก</th><th scope="col">เที่ยวที่มีข้อมูลต้นทุน</th><th scope="col">เส้นทางที่ใช้บ่อย</th><th scope="col">ประเภทรถที่ใช้บ่อย</th></tr></thead><tbody id="customer-costs"></tbody></table></div></details>
+                <aside class="definitions"><strong>วิธีอ่านรายงานลูกค้า</strong><p>นับตามวันที่วิ่งของ Booking ตั้งแต่ต้นเดือนถึงวันที่รายงาน 1 Order = 1 เที่ยว แม้มีสองตู้หรือแวะหลายลาน ผูกลูกค้าด้วยรหัสลูกค้า จึงไม่รวมลูกค้าคนละรหัสแม้ชื่อเหมือนกัน</p><p>รายได้ = ค่าขนส่ง + รายได้เพิ่ม ใช้สูตรเดียวกับรายงานประเภทรถ สถานะงานและ IV เป็นค่าล่าสุดที่บันทึกในปัจจุบัน ไม่ใช่ประวัติย้อนหลัง ณ วันที่เลือก ยอดออก IV ใช้ยอดของเที่ยว ไม่ใช่ยอดรับชำระ และไม่ใช่สูตรรวมใบปะหน้า</p><p>รอออก IV = เที่ยวจบงานที่ยังไม่มี IV ที่ใช้งานอยู่ (IV ยกเลิกไม่นับเป็นออกบิลแล้ว) การเทียบเดือนก่อนใช้วันที่ลำดับเดียวกัน หากเดือนก่อนสั้นกว่าจะสิ้นสุดที่วันสุดท้ายของเดือนนั้น</p></aside>
+            </div>
+        </section>
+        <dialog id="customer-orders-dialog" class="customer-dialog" aria-labelledby="customer-orders-title"><div class="customer-dialog-header"><div><p class="eyebrow">CUSTOMER ORDERS</p><h2 id="customer-orders-title">เที่ยวของลูกค้า</h2></div><button id="customer-orders-close" type="button" aria-label="ปิดรายละเอียดลูกค้า">✕</button></div><p id="customer-orders-status" role="status" aria-live="polite"></p><div class="table-scroll"><table><thead><tr><th>Booking / Order</th><th>วันวิ่ง</th><th>เส้นทาง</th><th>ประเภทรถ</th><th>ค่าขนส่ง</th><th>รายได้เพิ่ม</th><th>รายได้รวม</th><th>สถานะงาน</th><th>IV / AR</th></tr></thead><tbody id="customer-orders"></tbody></table></div><div class="customer-pagination"><button id="customer-orders-prev" type="button">← ก่อนหน้า</button><span id="customer-orders-page"></span><button id="customer-orders-next" type="button">ถัดไป →</button></div></dialog>
     </main>
 </body>
 </html>

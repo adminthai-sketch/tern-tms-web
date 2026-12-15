@@ -13,7 +13,7 @@
         host.replaceChildren();
         if (!series.length) {
             const message = document.createElement('p'); message.className = 'empty-chart';
-            message.textContent = data.series.length ? 'เลือกประเภทรถอย่างน้อยหนึ่งประเภทเพื่อแสดงกราฟ' : 'ยังไม่มีเที่ยวในเดือนนี้';
+            message.textContent = data.series.length ? 'เลือกประเภทรถอย่างน้อยหนึ่งประเภทเพื่อแสดงกราฟ' : 'ยังไม่มีเที่ยวในช่วงรายงานที่เลือก';
             host.append(message); return;
         }
         const width = 1120, height = 340, left = 76, right = 24, top = 30, bottom = 46;
@@ -33,7 +33,7 @@
         }
         chart.append(svgElement('text', {x: left, y: 16, class: 'axis-label'}, metric === 'revenue' ? 'บาท' : 'เที่ยว'));
         data.days.forEach((day, i) => {
-            if (i % 2 === 0 || i === data.days.length - 1) chart.append(svgElement('text', {x: x(i), y: height - 15, 'text-anchor': 'middle', class: 'axis-label'}, `${Number(day.slice(8))}/${Number(day.slice(5,7))}`));
+            if (i % Math.max(2,Math.ceil(data.days.length/16)) === 0 || i === data.days.length - 1) chart.append(svgElement('text', {x: x(i), y: height - 15, 'text-anchor': 'middle', class: 'axis-label'}, `${Number(day.slice(8))}/${Number(day.slice(5,7))}`));
         });
         for (const item of series) {
             let points = [];

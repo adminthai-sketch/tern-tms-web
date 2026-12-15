@@ -11,13 +11,13 @@
     <script src="/js/auth.js?v=20261214" defer></script>
     <script src="/js/session-login.js?v=20261214" defer></script>
     <script src="/js/report-rules.js?v=20261215b" defer></script>
-    <script src="/js/dashboard-date.js?v=20261215b" defer></script>
-    <script src="/js/dashboard-model.js?v=20261210" defer></script>
-    <script src="/js/dashboard-chart.js?v=20261210" defer></script>
+    <script src="/js/dashboard-date.js?v=20261215c" defer></script>
+    <script src="/js/dashboard-model.js?v=20261215c" defer></script>
+    <script src="/js/dashboard-chart.js?v=20261215c" defer></script>
     <script src="/js/dashboard-report.js?v=20261215b" defer></script>
-    <script src="/js/dashboard.js?v=20261215b" defer></script>
+    <script src="/js/dashboard.js?v=20261215c" defer></script>
     <script src="/js/customer-dashboard-model.js?v=20261215" defer></script>
-    <script src="/js/customer-dashboard.js?v=20261215b" defer></script>
+    <script src="/js/customer-dashboard.js?v=20261215c" defer></script>
 </head>
 <body>
     <header class="app-header"><a class="brand" href="/index.html">TERN TMS <span>ANALYTICS</span></a><nav><a href="/index.html">หน้าแรก</a><a href="/booking-manage.html">จัดรถ</a><a href="/billing.html">วางบิล</a><a id="report-settings-link" href="/admin-report-settings.html" hidden>ตั้งเป้ารายเดือน</a></nav><span id="user-fullname"></span></header>
@@ -25,8 +25,11 @@
         <div class="page-heading"><div><p class="eyebrow">FLEET PERFORMANCE</p><h1>ทุกเที่ยว เห็นภาพเดียวกัน</h1><p>แนวโน้มจำนวนเที่ยวและรายได้ แยกตามประเภทรถในระบบ</p></div><span class="pill">ประเภทรถ · vehicle_type</span></div>
         <div class="dashboard-tabs" role="tablist" aria-label="เลือกรายงาน"><button id="dashboard-tab-vehicles" type="button" role="tab" aria-selected="true" aria-controls="dashboard-vehicles">ประเภทรถและเป้ารายได้</button><button id="dashboard-tab-customers" type="button" role="tab" aria-selected="false" aria-controls="dashboard-customers" tabindex="-1">สรุปลูกค้า</button></div>
         <form id="dashboard-filters" class="filters">
+            <label>ช่วงรายงาน<select id="dashboard-period-mode"><option value="month">รายเดือน</option><option value="range">เลือกช่วงวันที่</option></select></label>
             <label>เดือนวิ่งงาน<input id="dashboard-month" type="month" min="2000-01" max="2099-12" required></label>
             <label>วันที่รายงาน<input id="dashboard-date" type="date" required></label>
+            <label hidden>วันที่เริ่มต้น<input id="dashboard-from" type="date" min="2000-01-01" disabled></label>
+            <label hidden>วันที่สิ้นสุด<input id="dashboard-to" type="date" min="2000-01-01" disabled></label>
             <button id="dashboard-load" class="primary" type="submit">อัปเดตข้อมูล</button><span id="dashboard-updated" class="muted"></span>
         </form>
         <p id="dashboard-date-hint" class="muted">เปิดรายงานด้วยวันล่าสุดที่มีเที่ยว · เลือกวันย้อนหลังเองได้</p>
@@ -34,7 +37,7 @@
         <p id="dashboard-status" role="status" aria-live="polite">กำลังโหลดข้อมูล…</p>
         <section id="dashboard-content" hidden>
             <div class="kpi-grid">
-                <article class="kpi sky"><span>เที่ยวสะสมถึงวันที่รายงาน</span><strong id="kpi-trips">—</strong><small>1 Order = 1 เที่ยว</small></article>
+                <article class="kpi sky"><span>จำนวนเที่ยวตามช่วงรายงาน</span><strong id="kpi-trips">—</strong><small>1 Order = 1 เที่ยว</small></article>
                 <article class="kpi violet"><span>ประเภทรถที่มีงาน</span><strong id="kpi-types">—</strong><small id="kpi-unknown">—</small></article>
                 <article class="kpi mint"><span>รายได้ตามข้อมูลที่บันทึก</span><strong id="kpi-revenue">—</strong><small>ค่าขนส่ง + รายได้เพิ่ม · บาท</small></article>
                 <article class="kpi amber"><span>รายได้เฉลี่ยต่อวัน</span><strong id="kpi-average">—</strong><small id="kpi-average-days">ตามปฏิทินที่ตั้งไว้ · บาท</small></article>
@@ -46,10 +49,11 @@
                 <div id="dashboard-chart" class="chart-scroll"></div>
             </section>
             <section class="panel"><div class="panel-heading"><div><p class="eyebrow">BY VEHICLE TYPE</p><h2>สรุปประเภทรถ</h2></div><label class="type-filter">กรองประเภท<select id="dashboard-type"><option value="">ทุกประเภท</option></select></label></div>
-                <div class="table-scroll"><table><caption class="sr-only">ยอดสะสมตั้งแต่ต้นเดือนถึงวันที่รายงาน</caption><thead><tr><th scope="col">ประเภทรถ</th><th scope="col">จำนวนเที่ยว</th><th scope="col">สัดส่วนเที่ยว</th><th scope="col">ค่าขนส่ง</th><th scope="col">รายได้เพิ่ม</th><th scope="col">รายได้รวม</th><th scope="col">เฉลี่ย / วัน</th></tr></thead><tbody id="dashboard-summary"></tbody><tfoot id="dashboard-total"></tfoot></table></div>
+                <div class="table-scroll"><table><caption class="sr-only">ยอดรวมตามช่วงรายงานที่เลือก</caption><thead><tr><th scope="col">ประเภทรถ</th><th scope="col">จำนวนเที่ยว</th><th scope="col">สัดส่วนเที่ยว</th><th scope="col">ค่าขนส่ง</th><th scope="col">รายได้เพิ่ม</th><th scope="col">รายได้รวม</th><th scope="col">เฉลี่ย / วัน</th></tr></thead><tbody id="dashboard-summary"></tbody><tfoot id="dashboard-total"></tfoot></table></div>
                 <details class="daily-detail"><summary>ดูตัวเลขรายวันตามเส้นที่แสดง</summary><div id="dashboard-daily" class="table-scroll"></div></details>
             </section>
-            <section class="panel report-panel"><div class="panel-heading"><div><p class="eyebrow">TERN REPORT</p><h2>รายงานประจำวันและเป้ารายเดือน</h2><p id="report-range" class="muted"></p></div><button id="report-copy" type="button" class="primary">คัดลอกรายงาน</button></div>
+            <p id="dashboard-range-note" class="muted" hidden>กำลังดูช่วงวันที่ที่เลือก · ค่าเฉลี่ยหารทุกวันในช่วง รวมวันไม่มีเที่ยว · เป้ารายเดือนและข้อความ TERN REPORT ดูได้เมื่อเลือก “รายเดือน”</p>
+            <section id="dashboard-monthly-report" class="panel report-panel"><div class="panel-heading"><div><p class="eyebrow">TERN REPORT</p><h2>รายงานประจำวันและเป้ารายเดือน</h2><p id="report-range" class="muted"></p></div><button id="report-copy" type="button" class="primary">คัดลอกรายงาน</button></div>
                 <p class="muted report-note">รายงานส่วนนี้รวมทุกประเภท ไม่เปลี่ยนตามตัวกรองประเภทรถของกราฟ</p><p id="report-config-status" class="report-note"></p>
                 <div class="report-totals"><article><span>ยอดเฉพาะวันที่เลือก</span><strong id="report-daily-total">—</strong></article><article><span>รายได้สะสม</span><strong id="report-month-total">—</strong></article><article><span>เฉลี่ยสะสม / วัน</span><strong id="report-daily-average">—</strong></article></div>
                 <p id="report-comparison"></p><div class="table-scroll"><table><thead><tr><th>กลุ่มรายงาน</th><th>เที่ยววันที่เลือก</th><th>รายได้วันที่เลือก</th><th>รายได้สะสม</th><th>เฉลี่ย / วัน</th><th>สัดส่วนรายได้</th></tr></thead><tbody id="report-groups"></tbody></table></div>
@@ -71,10 +75,10 @@
                 </div>
                 <section class="panel"><div class="panel-heading"><div><p class="eyebrow">TOP CUSTOMERS</p><h2>รายได้ลูกค้า 10 อันดับ</h2><p class="muted">กดชื่อลูกค้าเพื่อดู Booking และเที่ยวที่ประกอบยอด</p></div></div><div id="customer-ranking" class="customer-ranking"></div></section>
                 <section class="panel"><div class="panel-heading"><div><p class="eyebrow">CUSTOMER PERFORMANCE</p><h2>เปรียบเทียบลูกค้า</h2></div><span id="customer-table-count" class="pill"></span></div>
-                    <div class="table-scroll"><table class="customer-table"><caption class="sr-only">รายได้และสถานะงานตามลูกค้า</caption><thead><tr><th scope="col">ลูกค้า / ชื่อออกบิล</th><th scope="col">เที่ยวทั้งหมด</th><th scope="col">จบแล้ว / กำลังทำ</th><th scope="col">ค่าขนส่ง</th><th scope="col">รายได้เพิ่ม</th><th scope="col">รายได้รวม</th><th scope="col">เฉลี่ย / เที่ยว</th><th scope="col">สัดส่วนรายได้</th><th scope="col">รอออก IV</th><th scope="col">ออก IV แล้ว</th><th scope="col">เทียบเดือนก่อน</th></tr></thead><tbody id="customer-summary"></tbody><tfoot id="customer-total"></tfoot></table></div>
+                    <div class="table-scroll"><table class="customer-table"><caption class="sr-only">รายได้และสถานะงานตามลูกค้า</caption><thead><tr><th scope="col">ลูกค้า / ชื่อออกบิล</th><th scope="col">เที่ยวทั้งหมด</th><th scope="col">จบแล้ว / กำลังทำ</th><th scope="col">ค่าขนส่ง</th><th scope="col">รายได้เพิ่ม</th><th scope="col">รายได้รวม</th><th scope="col">เฉลี่ย / เที่ยว</th><th scope="col">สัดส่วนรายได้</th><th scope="col">รอออก IV</th><th scope="col">ออก IV แล้ว</th><th scope="col">เทียบช่วงก่อนหน้า</th></tr></thead><tbody id="customer-summary"></tbody><tfoot id="customer-total"></tfoot></table></div>
                 </section>
                 <details class="panel customer-cost-panel"><summary>ดูต้นทุนที่บันทึกและเส้นทางที่ใช้บ่อย</summary><p class="customer-note">ต้นทุนรวมค่าเที่ยว ค่าผ่านท่า ค่าชอร์ ค่ายก ค่าฝากตู้ และค่าใช้จ่ายอื่นตามฟิลด์เดิม ไม่นับเงินทดรองจ่ายซ้ำ ระบบยังไม่ได้ยืนยันความครบถ้วนของต้นทุน ส่วนต่างจึงเป็นข้อมูลเบื้องต้น</p><div class="table-scroll"><table><thead><tr><th scope="col">ลูกค้า</th><th scope="col">ต้นทุนที่บันทึก</th><th scope="col">รายได้ − ต้นทุนที่บันทึก</th><th scope="col">เที่ยวที่มีข้อมูลต้นทุน</th><th scope="col">เส้นทางที่ใช้บ่อย</th><th scope="col">ประเภทรถที่ใช้บ่อย</th></tr></thead><tbody id="customer-costs"></tbody></table></div></details>
-                <aside class="definitions"><strong>วิธีอ่านรายงานลูกค้า</strong><p>นับตามวันที่วิ่งของ Booking ตั้งแต่ต้นเดือนถึงวันที่รายงาน 1 Order = 1 เที่ยว แม้มีสองตู้หรือแวะหลายลาน ผูกลูกค้าด้วยรหัสลูกค้า จึงไม่รวมลูกค้าคนละรหัสแม้ชื่อเหมือนกัน</p><p>รายได้ = ค่าขนส่ง + รายได้เพิ่ม ใช้สูตรเดียวกับรายงานประเภทรถ สถานะงานและ IV เป็นค่าล่าสุดที่บันทึกในปัจจุบัน ไม่ใช่ประวัติย้อนหลัง ณ วันที่เลือก ยอดออก IV ใช้ยอดของเที่ยว ไม่ใช่ยอดรับชำระ และไม่ใช่สูตรรวมใบปะหน้า</p><p>รอออก IV = เที่ยวจบงานที่ยังไม่มี IV ที่ใช้งานอยู่ (IV ยกเลิกไม่นับเป็นออกบิลแล้ว) การเทียบเดือนก่อนใช้วันที่ลำดับเดียวกัน หากเดือนก่อนสั้นกว่าจะสิ้นสุดที่วันสุดท้ายของเดือนนั้น</p></aside>
+                <aside class="definitions"><strong>วิธีอ่านรายงานลูกค้า</strong><p>นับตามวันที่วิ่งของ Booking ในช่วงรายงานที่เลือก 1 Order = 1 เที่ยว แม้มีสองตู้หรือแวะหลายลาน ผูกลูกค้าด้วยรหัสลูกค้า จึงไม่รวมลูกค้าคนละรหัสแม้ชื่อเหมือนกัน</p><p>รายได้ = ค่าขนส่ง + รายได้เพิ่ม ใช้สูตรเดียวกับรายงานประเภทรถ สถานะงานและ IV เป็นค่าล่าสุดที่บันทึกในปัจจุบัน ไม่ใช่ประวัติย้อนหลัง ณ วันที่เลือก ยอดออก IV ใช้ยอดของเที่ยว ไม่ใช่ยอดรับชำระ และไม่ใช่สูตรรวมใบปะหน้า</p><p>รอออก IV = เที่ยวจบงานที่ยังไม่มี IV ที่ใช้งานอยู่ (IV ยกเลิกไม่นับเป็นออกบิลแล้ว) มุมมองรายเดือนเทียบเดือนก่อนตามวันที่ลำดับเดียวกัน หากสั้นกว่าใช้วันสุดท้ายของเดือน ส่วนช่วงวันที่เทียบช่วงก่อนหน้าติดกันที่มีจำนวนวันเท่ากัน</p></aside>
             </div>
         </section>
         <dialog id="customer-orders-dialog" class="customer-dialog" aria-labelledby="customer-orders-title"><div class="customer-dialog-header"><div><p class="eyebrow">CUSTOMER ORDERS</p><h2 id="customer-orders-title">เที่ยวของลูกค้า</h2></div><button id="customer-orders-close" type="button" aria-label="ปิดรายละเอียดลูกค้า">✕</button></div><p id="customer-orders-status" role="status" aria-live="polite"></p><div class="table-scroll"><table><thead><tr><th>Booking / Order</th><th>วันวิ่ง</th><th>เส้นทาง</th><th>ประเภทรถ</th><th>ค่าขนส่ง</th><th>รายได้เพิ่ม</th><th>รายได้รวม</th><th>สถานะงาน</th><th>IV / AR</th></tr></thead><tbody id="customer-orders"></tbody></table></div><div class="customer-pagination"><button id="customer-orders-prev" type="button">← ก่อนหน้า</button><span id="customer-orders-page"></span><button id="customer-orders-next" type="button">ถัดไป →</button></div></dialog>

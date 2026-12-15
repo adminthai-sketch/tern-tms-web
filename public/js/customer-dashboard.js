@@ -6,10 +6,10 @@
     let data,period,requestId=0,orderRequest=0,selectedCustomer,orderPage=1,returnFocus;
     const active=()=>$('dashboard-tab-customers').getAttribute('aria-selected')==='true';
     const node=(tag,text,className)=>{const element=document.createElement(tag);if(text!==undefined)element.textContent=text;if(className)element.className=className;return element;};
-    const currentQuery=()=>({month:$('dashboard-month').value,as_of:$('dashboard-date').value});
+    const currentQuery=()=>window.TmsDashboardDate?.query()||({month:$('dashboard-month').value,as_of:$('dashboard-date').value});
     function customerButton(customer){const button=node('button',customer.name,'customer-name-button');button.type='button';button.onclick=()=>openOrders(customer,button);return button;}
     function hasPermission(permission){let user;try{user=JSON.parse(localStorage.getItem('tms_user')||'null');}catch{}return user?.permissions?.[permission]===true||user?.permissions?.admin===true||String(user?.role).toUpperCase()==='ADMIN';}
-    function changeText(current,previous){const value=report().growth(current,previous);return value===null?(current>0?'ไม่มีฐานเดือนก่อน':'—'):`${value>0?'+':''}${value.toFixed(1)}%`;}
+    function changeText(current,previous){const value=report().growth(current,previous);return value===null?(current>0?'ไม่มีฐานช่วงก่อนหน้า':'—'):`${value>0?'+':''}${value.toFixed(1)}%`;}
     function comparison(current,previous){const host=node('td');host.append(node('span',changeText(current.revenue_cents,previous.revenue_cents),current.revenue_cents>=previous.revenue_cents?'customer-positive':'customer-negative'));
         host.append(node('small',`เที่ยว ${changeText(current.trips,previous.trips)} · เดิม ${number(previous.trips)} เที่ยว`,'customer-change'));return host;}
     function selectedRows(){const key=$('customer-filter').value,sort=$('customer-sort').value;
@@ -68,13 +68,13 @@
         const id=++orderRequest;orderPage=page;$('customer-orders').replaceChildren();$('customer-orders-page').textContent='';$('customer-orders-status').textContent='กำลังโหลดเที่ยว…';
         $('customer-orders-prev').disabled=true;$('customer-orders-next').disabled=true;
         try{
-            const query=new URLSearchParams({month:period.month,as_of:period.as_of,customer_id:selectedCustomer.key,page:String(page)});
+            const query=new URLSearchParams({...period.kind==='range'?{from:period.start,to:period.as_of}:{month:period.month,as_of:period.as_of},customer_id:selectedCustomer.key,page:String(page)});
             const result=await tmsAuthenticatedRequest('/api/analytics/customer-orders?'+query,{cache:'no-store'});if(id!==orderRequest)return;
             for(const order of result.data){
                 const tr=node('tr'),first=node('td'),booking=node(hasPermission('booking')?'a':'span',order.booking_no);
-                if(booking.tagName==='A'){booking.href='/booking-manage.html?'+new URLSearchParams({select:order.booking_no,month:period.month});booking.target='_blank';booking.rel='noopener';}
+                if(booking.tagName==='A'){booking.href='/booking-manage.html?'+new URLSearchParams({select:order.booking_no,month:order.day.slice(0,7)});booking.target='_blank';booking.rel='noopener';}
                 first.append(booking,node('small',order.order_id));
-                if(hasPermission('billing')){const billing=node('a','ดูวางบิล');billing.href='/billing-detail.html?'+new URLSearchParams({booking:order.booking_no,month:period.month});billing.target='_blank';billing.rel='noopener';const line=node('small');line.append(billing);first.append(line);}
+                if(hasPermission('billing')){const billing=node('a','ดูวางบิล');billing.href='/billing-detail.html?'+new URLSearchParams({booking:order.booking_no,month:order.day.slice(0,7)});billing.target='_blank';billing.rel='noopener';const line=node('small');line.append(billing);first.append(line);}
                 tr.append(first);
                 for(const value of [date(order.day),[order.origin,order.factory,order.destination].filter(Boolean).join(' → ')||'—',order.vehicle_type,money(Number(order.base_cents)),money(Number(order.extra_cents)),money(Number(order.revenue_cents)),order.completed?'จบงานแล้ว':'กำลังดำเนินการ'])tr.append(node('td',value));
                 const documents=node('td',order.billed?'IV: '+order.iv_no:'ยังไม่ออก IV ที่ใช้งานอยู่');documents.append(node('small','AR: '+(order.ar_no||'—')));tr.append(documents);$('customer-orders').append(tr);
@@ -101,7 +101,7 @@
         }
         $('customer-filter').onchange=render;$('customer-sort').onchange=render;$('customer-reload').onclick=load;
         $('dashboard-filters').addEventListener('submit',event=>{if(active()){event.preventDefault();load();}});
-        for(const id of ['dashboard-month','dashboard-date'])$(id).addEventListener('change',()=>{if(active())load();});
+        for(const id of ['dashboard-month','dashboard-date','dashboard-period-mode','dashboard-from','dashboard-to'])$(id).addEventListener('change',()=>{if(active())load();});
         document.addEventListener('tms:report-date-default',()=>{if(active())load();});
         $('customer-orders-close').onclick=closeOrders;$('customer-orders-dialog').addEventListener('cancel',event=>{event.preventDefault();closeOrders();});
         $('customer-orders-prev').onclick=()=>loadOrders(orderPage-1);$('customer-orders-next').onclick=()=>loadOrders(orderPage+1);

@@ -11,7 +11,7 @@ router.get('/analytics/vehicle-types', requirePermission('dashboard'), async (re
     catch (error) { return res.status(400).json({success: false, message: error.message}); }
     try {
         const result = await pool.query(vehicleAnalyticsSql(), [period.start, period.end]);
-        const settings=await loadReportSettings(pool,period.month);
+        const settings=period.kind==='range'?{settings:null,revision:0}:await loadReportSettings(pool,period.month);
         res.json({success: true, ...period, data: result.rows,...settings});
     } catch (error) {
         console.error('Vehicle analytics failed', {code: error.code || 'unknown'});

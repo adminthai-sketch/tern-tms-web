@@ -12,7 +12,7 @@
         $('kpi-trips').textContent=number(totals.trips);$('kpi-types').textContent=number(all.filter(item=>item.type!=='ยังไม่ระบุประเภท').length);
         const unknown=all.find(item=>item.type==='ยังไม่ระบุประเภท');$('kpi-unknown').textContent=`ยังไม่ระบุประเภท ${number(unknown?.trips||0)} เที่ยว`;
         $('kpi-revenue').textContent=money(totals.cents/100);$('kpi-average').textContent=money(reportDays.elapsed?totals.cents/100/reportDays.elapsed:null);
-        $('kpi-average-days').textContent=`หาร ${reportDays.elapsed} วัน ตามปฏิทินที่ตั้งไว้ · บาท`;
+        $('kpi-average-days').textContent=`หาร ${reportDays.elapsed} วัน ${loadedPeriod.kind==='range'?'รวมวันไม่มีเที่ยว':'ตามปฏิทินที่ตั้งไว้'} · บาท`;
         $('dashboard-summary').replaceChildren();$('dashboard-total').replaceChildren();
         const addRow=(parent,item,total)=>{
             const tr=node('tr'),heading=node('th',total?'รวมที่แสดง':item.type);heading.scope='row';
@@ -27,7 +27,7 @@
         $('chart-heading').textContent=`${metric==='revenue'?'รายได้':'จำนวนเที่ยว'}รายวัน แยกตามประเภทรถ`;
         document.querySelectorAll('[data-metric]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.metric===metric)));
         TmsDashboardChart.draw($('dashboard-chart'),dataset,visible,metric);renderDaily(visible);
-        $('dashboard-basis').textContent=`ยอดสะสม 1–${Number(loadedPeriod.as_of.slice(8))} ของเดือน ${loadedPeriod.month} นับ 1 Order ครั้งเดียว ค่าเฉลี่ยหารด้วย ${reportDays.elapsed} วัน รวมวันที่ไม่มีงานตามปฏิทินที่ตั้งไว้`;
+        $('dashboard-basis').textContent=loadedPeriod.kind==='range'?`ช่วง ${loadedPeriod.start.split('-').reverse().join('/')} – ${loadedPeriod.as_of.split('-').reverse().join('/')} นับ 1 Order ครั้งเดียว ค่าเฉลี่ยหารด้วย ${reportDays.elapsed} วัน รวมวันที่ไม่มีเที่ยว`:`ยอดสะสม 1–${Number(loadedPeriod.as_of.slice(8))} ของเดือน ${loadedPeriod.month} นับ 1 Order ครั้งเดียว ค่าเฉลี่ยหารด้วย ${reportDays.elapsed} วัน รวมวันที่ไม่มีงานตามปฏิทินที่ตั้งไว้`;
     }
     function renderDaily(series){
         const table=node('table'),head=node('thead'),header=node('tr'),first=node('th','วันวิ่งงาน');first.scope='col';header.append(first);
@@ -36,11 +36,12 @@
             for(const item of series){const value=dataset.point(item,day,metric);tr.append(node('td',value===null?'—':metric==='revenue'?money(value):number(value)));}body.append(tr);}table.append(body);$('dashboard-daily').replaceChildren(table);
     }
     function build(){
-        const previousType=$('dashboard-type').value;dataset=TmsDashboard.model(rawRows.filter(row=>row.day<=loadedPeriod.as_of),loadedPeriod.month,loadedPeriod.as_of);
-        reportDays=TmsReport.calendar(loadedPeriod.month,loadedPeriod.as_of,settings);
+        const range=loadedPeriod.kind==='range',previousType=$('dashboard-type').value;dataset=TmsDashboard.model(rawRows.filter(row=>row.day<=loadedPeriod.as_of),loadedPeriod.month,loadedPeriod.as_of,range?loadedPeriod:null);
+        reportDays=range?{elapsed:dataset.days.length}:TmsReport.calendar(loadedPeriod.month,loadedPeriod.as_of,settings);
         $('dashboard-type').replaceChildren(new Option('ทุกประเภท',''));dataset.series.forEach(item=>$('dashboard-type').append(new Option(item.type,item.type)));
         if(dataset.series.some(item=>item.type===previousType))$('dashboard-type').value=previousType;
-        hiddenTypes.clear();render();TmsDashboardReport.render(TmsReport.reportModel(rawRows,loadedPeriod.month,loadedPeriod.as_of,settings),loadedPeriod.revision>0);
+        hiddenTypes.clear();render();$('dashboard-monthly-report').hidden=range;$('dashboard-range-note').hidden=!range;
+        if(!range)TmsDashboardReport.render(TmsReport.reportModel(rawRows,loadedPeriod.month,loadedPeriod.as_of,settings),loadedPeriod.revision>0);
     }
     function syncDate(){
         const month=$('dashboard-month').value,today=TmsDashboard.thaiToday();if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))return;
@@ -50,7 +51,7 @@
     async function load(event){
         event?.preventDefault();if($('dashboard-vehicles')?.hidden||!$('dashboard-filters').reportValidity())return;
         const id=++requestId;loading=true;$('dashboard-content').hidden=true;$('dashboard-status').textContent='กำลังโหลดข้อมูล…';$('dashboard-updated').textContent='';$('dashboard-load').disabled=true;
-        try{const query=new URLSearchParams({month:$('dashboard-month').value,as_of:$('dashboard-date').value});
+        try{const query=new URLSearchParams(window.TmsDashboardDate?.query()||{month:$('dashboard-month').value,as_of:$('dashboard-date').value});
             const result=await tmsAuthenticatedRequest('/api/analytics/vehicle-types?'+query,{cache:'no-store'});
             if(id!==requestId)return;
             if(window.TmsDashboardDate?.apply(result.data,result.month))result.as_of=$('dashboard-date').value;
@@ -63,6 +64,7 @@
         const month=TmsDashboard.thaiToday().slice(0,7);$('dashboard-month').value=month;$('dashboard-month').max=month;syncDate();
         $('dashboard-filters').addEventListener('submit',load);$('dashboard-month').addEventListener('change',()=>{syncDate();load();});
         $('dashboard-date').addEventListener('change',()=>{if(!loading&&loadedPeriod&&$('dashboard-filters').reportValidity()&&loadedPeriod.month===$('dashboard-month').value){loadedPeriod.as_of=$('dashboard-date').value;build();}else load();});
+        for(const id of ['dashboard-period-mode','dashboard-from','dashboard-to'])$(id).addEventListener('change',()=>load());
         $('dashboard-type').addEventListener('change',render);document.querySelectorAll('[data-metric]').forEach(btn=>btn.addEventListener('click',()=>{metric=btn.dataset.metric;render();}));load();
     });
 })();

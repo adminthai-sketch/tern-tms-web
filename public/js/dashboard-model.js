@@ -12,15 +12,20 @@
         const value = Object.fromEntries(parts.map(p => [p.type, p.value]));
         return `${value.year}-${value.month}-${value.day}`;
     }
-    function model(rows, month, today = thaiToday()) {
+    function model(rows, month, today = thaiToday(), range = null) {
         const [year, m] = month.split('-').map(Number);
-        const days = Array.from({length: new Date(Date.UTC(year, m, 0)).getUTCDate()}, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+        const days = range ? [] : Array.from({length: new Date(Date.UTC(year, m, 0)).getUTCDate()}, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+        if(range){
+            const cursor=new Date(range.start+'T00:00:00Z');
+            while(cursor.toISOString().slice(0,10)<=range.as_of){days.push(cursor.toISOString().slice(0,10));cursor.setUTCDate(cursor.getUTCDate()+1);}
+        }
+        const allowedDays=new Set(days);
         const map = new Map();
         for (const row of rows) {
             const type = row.vehicle_type || 'ยังไม่ระบุประเภท';
             if (!map.has(type)) map.set(type, {type, color: color(type), byDay: new Map(), trips: 0, cents: 0, baseCents: 0, extraCents: 0});
             const item = map.get(type), day = String(row.day).slice(0, 10);
-            if (!days.includes(day)) continue;
+            if (!allowedDays.has(day)) continue;
             const value = {trips: Number(row.trips), cents: Number(row.revenue_cents), baseCents: Number(row.base_cents), extraCents: Number(row.extra_cents)};
             if (Object.values(value).some(n => !Number.isSafeInteger(n))) throw new Error('ข้อมูลยอดรวมไม่ถูกต้อง');
             const existing = item.byDay.get(day) || {trips: 0, cents: 0, baseCents: 0, extraCents: 0};

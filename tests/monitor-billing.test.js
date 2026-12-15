@@ -5,11 +5,18 @@ const order=(id,extra={})=>({order_id:id,booking_no:'BK&01',run_date:'2026-12-09
     operation:{leg3_completed:true},container_numbers:['ตู้1','ตู้2'],...extra});
 const response=()=>({code:200,headers:{},setHeader(k,v){this.headers[k]=v;},status(v){this.code=v;return this;},json(v){this.body=v;return this;}});
 
-test('closed Booking counts partial billing by unique Orders, never by physical containers',()=>{
+test('closed Booking requires all unique Orders completed and retains partial invoice counts',()=>{
     const rows=Array.from({length:15},(_,i)=>order('ORD'+i,{operation:{leg3_completed:i<8},iv_no:i<3?'IV1':null}));
+    assert.equal(model.closedBookings([...rows,rows[0]],period).length,0);
+    for(let i=0;i<14;i++)rows[i].operation.leg3_completed=true;
+    assert.equal(model.closedBookings(rows,period).length,0);
+    rows[14].operation.leg3_completed=true;
     const [b]=model.closedBookings([...rows,rows[0]],period);
-    assert.deepEqual([b.total,b.completed,b.pending,b.billed],[15,8,5,3]);
+    assert.deepEqual([b.total,b.completed,b.pending,b.billed],[15,15,12,3]);
     assert.equal(b.orders.length,15);
+    rows[0].operation.leg3_completed=false;
+    assert.equal(model.closedBookings(rows,period).length,0);
+    assert.deepEqual(model.closedBookings([],period),[]);
 });
 test('closed list carries only earlier completed unbilled jobs and honors actual mode completion rules',()=>{
     const rows=[order('old',{booking_no:'OLD',run_date:'2026-11-30',iv_no:' รอออก IV '}),
@@ -18,6 +25,8 @@ test('closed list carries only earlier completed unbilled jobs and honors actual
         order('planned',{booking_no:'PLANNED',operation:{leg3_completed:false,leg3_plate:'C',overall_status:'ปิดงาน'}}),
         order('transfer',{booking_no:'TRANSFER',mode:'TRANSFER',operation:{leg2_completed:true}}),
         order('im',{booking_no:'IM',mode:'IMPORT',operation:{leg2_completed:true,leg3_completed:false}}),
+        order('old-done',{booking_no:'OLD-PARTIAL',run_date:'2026-11-01'}),
+        order('old-not-done',{booking_no:'OLD-PARTIAL',run_date:'2026-11-01',operation:{leg3_completed:false}}),
         order('null',{booking_no:'NULL',iv_no:' NULL '}),order('cancel',{booking_no:'CANCEL',iv_no:'IV1',billing_status:'ยกเลิก'})];
     const data=model.closedBookings(rows,period);
     assert.deepEqual(data.map(b=>b.booking_no),['OLD','TRANSFER','NULL','CANCEL']);assert.equal(data[0].carryover,true);

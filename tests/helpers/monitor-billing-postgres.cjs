@@ -17,12 +17,18 @@ module.exports=async function verify(db){
         INSERT INTO shipment_containers VALUES('ORDER1','ตู้1'),('ORDER1','ตู้2');`);
     const period=monitorPeriod({year:'2026',month:'12'});
     async function load(){return closedBookings((await db.query(monitorBillingSql(),[period.start,period.end])).rows,period);}
-    let data=await load();assert.deepEqual(data.map(b=>b.booking_no),['CURRENT','OLD']);
-    assert.deepEqual([data[0].total,data[0].completed,data[0].pending,data[0].billed],[15,8,5,3]);
+    let data=await load();assert.deepEqual(data.map(b=>b.booking_no),['OLD']);
+    await db.exec(`UPDATE shipment_operations SET leg3_completed=true WHERE booking_no='CURRENT' AND order_id<>'ORDER15';`);
+    assert.deepEqual((await load()).map(b=>b.booking_no),['OLD']);
+    await db.exec(`UPDATE shipment_operations SET leg3_completed=true WHERE order_id='ORDER15';`);
+    data=await load();assert.deepEqual(data.map(b=>b.booking_no),['CURRENT','OLD']);
+    assert.deepEqual([data[0].total,data[0].completed,data[0].pending,data[0].billed],[15,15,12,3]);
     // Child legs are authoritative, exactly as on Dispatch/Monitor, even if the parent is stale.
     await db.exec(`INSERT INTO shipment_legs VALUES('ORDER8',5,false),('ORDER15',5,true);`);
-    data=await load();assert.equal(data[0].completed,8);assert.equal(data[0].pending,5);
+    data=await load();assert.deepEqual(data.map(b=>b.booking_no),['OLD']);
+    await db.exec(`UPDATE shipment_legs SET completed=true WHERE order_id='ORDER8';`);
+    assert.deepEqual((await load()).map(b=>b.booking_no),['CURRENT','OLD']);
     await db.exec(`INSERT INTO financials VALUES('OLD1','IV-OLD','ยกเลิก');`);assert.equal((await load()).length,2);
     await db.exec(`UPDATE financials SET billing_status='วางบิลแล้ว' WHERE order_id='OLD1';`);assert.equal((await load()).length,1);
-    return {passed:4};
+    return {passed:6};
 };

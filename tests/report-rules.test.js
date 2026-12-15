@@ -17,7 +17,7 @@ test('December 9 report reproduces supplied monthly figures, remaining pace and 
     near(tern.goal.daily/100,6000000/31);assert.notEqual(tern.goal.dailyPercent,tern.goal.requiredPercent);
     near(tern.share,32.092625);near(tern.goal.progress,23.031767);
     const text=R.reportText(result);assert.match(text,/ยอดเฉพาะวันที่เลือก: 2,924,087 บาท/);assert.match(text,/ยอดรวมขนส่งสะสม = 4,305,993/);
-    assert.match(text,/478,444 บาท \(9 วัน\)/);assert.match(text,/209,913 บาท\/วัน/);assert.match(text,/73.15%/);
+    assert.match(text,/478,444 บาท \(9 วัน\)/);assert.match(text,/209,913 บ\.\/วัน/);assert.match(text,/73.15%/);
 });
 
 test('overlapping types, job categories and unknown types enter only the first matching group',()=>{

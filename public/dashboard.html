@@ -3,23 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>แดชบอร์ดประเภทรถ · TERN TMS</title>
+    <title>แดชบอร์ดรายได้และลูกค้า · TERN TMS</title>
     <link rel="stylesheet" href="/css/tms-typography.css">
     <link rel="stylesheet" href="/css/dashboard.css?v=20261210">
-    <link rel="stylesheet" href="/css/dashboard-report.css?v=20261210c">
+    <link rel="stylesheet" href="/css/dashboard-report.css?v=20261215b">
     <link rel="stylesheet" href="/css/customer-dashboard.css?v=20261215">
     <script src="/js/auth.js?v=20261214" defer></script>
     <script src="/js/session-login.js?v=20261214" defer></script>
-    <script src="/js/report-rules.js?v=20261210c" defer></script>
+    <script src="/js/report-rules.js?v=20261215b" defer></script>
+    <script src="/js/dashboard-date.js?v=20261215b" defer></script>
     <script src="/js/dashboard-model.js?v=20261210" defer></script>
     <script src="/js/dashboard-chart.js?v=20261210" defer></script>
-    <script src="/js/dashboard-report.js?v=20261210c" defer></script>
-    <script src="/js/dashboard.js?v=20261215" defer></script>
+    <script src="/js/dashboard-report.js?v=20261215b" defer></script>
+    <script src="/js/dashboard.js?v=20261215b" defer></script>
     <script src="/js/customer-dashboard-model.js?v=20261215" defer></script>
-    <script src="/js/customer-dashboard.js?v=20261215" defer></script>
+    <script src="/js/customer-dashboard.js?v=20261215b" defer></script>
 </head>
 <body>
-    <header class="app-header"><a class="brand" href="/index.html">TERN TMS <span>ANALYTICS</span></a><nav><a href="/index.html">หน้าแรก</a><a href="/booking-manage.html">จัดรถ</a><a href="/billing.html">วางบิล</a><a id="report-settings-link" href="/admin-report-settings.html" hidden>ตั้งค่าเป้าและรายงาน</a></nav><span id="user-fullname"></span></header>
+    <header class="app-header"><a class="brand" href="/index.html">TERN TMS <span>ANALYTICS</span></a><nav><a href="/index.html">หน้าแรก</a><a href="/booking-manage.html">จัดรถ</a><a href="/billing.html">วางบิล</a><a id="report-settings-link" href="/admin-report-settings.html" hidden>ตั้งเป้ารายเดือน</a></nav><span id="user-fullname"></span></header>
     <main>
         <div class="page-heading"><div><p class="eyebrow">FLEET PERFORMANCE</p><h1>ทุกเที่ยว เห็นภาพเดียวกัน</h1><p>แนวโน้มจำนวนเที่ยวและรายได้ แยกตามประเภทรถในระบบ</p></div><span class="pill">ประเภทรถ · vehicle_type</span></div>
         <div class="dashboard-tabs" role="tablist" aria-label="เลือกรายงาน"><button id="dashboard-tab-vehicles" type="button" role="tab" aria-selected="true" aria-controls="dashboard-vehicles">ประเภทรถและเป้ารายได้</button><button id="dashboard-tab-customers" type="button" role="tab" aria-selected="false" aria-controls="dashboard-customers" tabindex="-1">สรุปลูกค้า</button></div>
@@ -28,6 +29,7 @@
             <label>วันที่รายงาน<input id="dashboard-date" type="date" required></label>
             <button id="dashboard-load" class="primary" type="submit">อัปเดตข้อมูล</button><span id="dashboard-updated" class="muted"></span>
         </form>
+        <p id="dashboard-date-hint" class="muted">เปิดรายงานด้วยวันล่าสุดที่มีเที่ยว · เลือกวันย้อนหลังเองได้</p>
         <div id="dashboard-vehicles" role="tabpanel" aria-labelledby="dashboard-tab-vehicles">
         <p id="dashboard-status" role="status" aria-live="polite">กำลังโหลดข้อมูล…</p>
         <section id="dashboard-content" hidden>

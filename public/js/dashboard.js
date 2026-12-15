@@ -53,6 +53,7 @@
         try{const query=new URLSearchParams({month:$('dashboard-month').value,as_of:$('dashboard-date').value});
             const result=await tmsAuthenticatedRequest('/api/analytics/vehicle-types?'+query,{cache:'no-store'});
             if(id!==requestId)return;
+            if(window.TmsDashboardDate?.apply(result.data,result.month))result.as_of=$('dashboard-date').value;
             loadedPeriod=result;rawRows=result.data;settings=result.settings;build();$('dashboard-content').hidden=false;$('dashboard-status').textContent=dataset.series.length?'':'ไม่พบเที่ยวถึงวันที่รายงาน';
             $('dashboard-updated').textContent='อัปเดต '+new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}).format(new Date())+' น.';
         }catch(error){if(id===requestId){loadedPeriod=null;$('dashboard-status').textContent=error.message;}}finally{if(id===requestId){loading=false;$('dashboard-load').disabled=false;}}

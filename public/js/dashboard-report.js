@@ -26,10 +26,14 @@
             const card=node('article',undefined,'goal-card');card.append(node('h3',label));
             if(!goal.targetCents&&goal.daily===null){card.append(node('p','ยังไม่ได้ตั้งเป้ารายเดือนหรือรายวัน','muted'));$('report-goals').append(card);return;}
             card.append(node('p',goal.targetCents?'เป้ารายเดือน '+money(goal.targetCents)+' บาท':'ยังไม่ได้ตั้งเป้ารายเดือน','muted'));
+            if(goal.targetCents){
+                card.append(node('p',report.days.remaining>0?`เหลือ ${report.days.remaining} วันในรอบรายงาน`:'สิ้นรอบรายงานแล้ว','goal-countdown'));
+                card.append(node('p',goal.remainingCents===0?'ถึงเป้ารายเดือนแล้ว 🎉':`ยังขาด ${money(goal.remainingCents)} บาท · ${Math.max(0,100-(goal.progress||0)).toFixed(2)}% ของเป้า`,'goal-remaining'));
+            }
             const percentage=goal.progress??0,progress=node('div',undefined,'goal-progress'),bar=node('span');bar.style.width=Math.max(0,Math.min(100,percentage))+'%';progress.append(bar);
             progress.setAttribute('role','progressbar');progress.setAttribute('aria-label','ความคืบหน้า '+label);progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax','100');progress.setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,percentage))));if(goal.targetCents)card.append(progress,node('strong',percentage.toFixed(2)+'% ของเป้ารายเดือน'));
             const list=node('dl');
-            for(const [name,value] of [['ทำได้สะสม',money(goal.cents)+' บาท'],['ยังขาด',goal.targetCents?money(goal.remainingCents)+' บาท':'—'],['เฉลี่ยทำได้ / วัน',money(goal.average)+' บาท'],['เป้ารายวันตั้งต้น',money(goal.daily)+' บาท'],['ต้องทำต่อวันใน '+report.days.remaining+' วันที่เหลือ',!goal.targetCents?'—':goal.required===null?'สิ้นรอบแล้ว':money(goal.required)+' บาท'],['เทียบเป้ารายวันตั้งต้น',goal.dailyPercent===null?'—':goal.dailyPercent.toFixed(2)+'%']])list.append(node('dt',name),node('dd',value));
+            for(const [name,value] of [['ทำได้สะสม',money(goal.cents)+' บาท'],['ยังขาด',goal.targetCents?money(goal.remainingCents)+' บาท':'—'],['เฉลี่ยทำได้ / วัน',money(goal.average)+' บาท'],['ต้องทำต่อวันใน '+report.days.remaining+' วันที่เหลือ',!goal.targetCents?'—':goal.required===null?'สิ้นรอบแล้ว':money(goal.required)+' บาท'],['เทียบยอดที่ต้องทำต่อวัน (สูตรรายงานเดิม)',goal.requiredPercent===null?'—':goal.requiredPercent.toFixed(2)+'%'],['เป้ารายวันตั้งต้น',money(goal.daily)+' บาท'],['เทียบเป้ารายวันตั้งต้น',goal.dailyPercent===null?'—':goal.dailyPercent.toFixed(2)+'%']])list.append(node('dt',name),node('dd',value));
             if(share!==undefined)list.append(node('dt','สัดส่วนต่อรายได้รวม'),node('dd',share.toFixed(2)+'%'+(shareTarget!==null?' / เป้า '+shareTarget+'%':'')));
             card.append(list);$('report-goals').append(card);
         };

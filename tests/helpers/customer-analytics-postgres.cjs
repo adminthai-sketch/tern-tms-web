@@ -41,7 +41,7 @@ module.exports=async function verifyCustomerAnalytics(db){
     const values=['2026-12-01','2026-12-16','2026-11-01','2026-11-16'];
     const result=await db.query(customerSummarySql(),values);
     const current=result.rows.find(row=>row.customer_id==='1'&&row.period==='current');
-    assert.equal(current.trips,4);assert.equal(current.completed_trips,3);assert.equal(current.billed_trips,1);assert.equal(current.pending_trips,2);
+    assert.equal(current.trips,4);assert.equal(current.latest_day,'2026-12-10');assert.equal(current.completed_trips,3);assert.equal(current.billed_trips,1);assert.equal(current.pending_trips,2);
     assert.equal(current.base_cents,'800000');assert.equal(current.extra_cents,'40000');assert.equal(current.revenue_cents,'840000');
     assert.equal(current.pending_cents,'240000');assert.equal(current.billed_cents,'100000');assert.equal(current.cost_cents,'12000');assert.equal(current.cost_recorded_trips,2);
     assert.equal(current.routes[0].trips,4);assert.ok(current.vehicle_types.some(row=>row.vehicle_type==='HISTORICAL TYPE'));

@@ -4,7 +4,7 @@
     const text=value=>String(value??'').trim();
     function defaultSettings(){
         const rule=(field,value,operator='equals')=>({field,operator,value});
-        const group=(id,label,section,rules)=>({id,label,section,rules,target:0,daily_target:null,share_target:null});
+        const group=(id,label,section,rules)=>({id,label,section,rules,target:0,daily_target:null,share_target:id==='tern'?20:null});
         return {day_basis:'calendar',weekdays:[1,2,3,4,5,6],holidays:[],target:0,daily_target:null,groups:[
             group('domestic','Domestic','domestic',[rule('job_type','DOMESTIC'),rule('mode','DOMESTIC')]),
             group('crossborder','Crossborder','crossborder',[rule('job_type','CROSSBORDER'),rule('mode','CROSSBORDER')]),
@@ -107,14 +107,21 @@
                     `✨ เฉลี่ยทำได้: ${money(goal.average)} บาท/วัน · ${percent(goal.dailyPercent)} ของเป้ารายวัน`);
                 return;
             }
-            lines.push('',`🎯 เป้า ${label} ${money(goal.targetCents)} บาท | ผ่านมา ${report.days.elapsed} วัน`,
-                `💰 ยอดทำได้: ${money(goal.cents)} บาท`,
-                `🔥 ค้างอีก: ${money(goal.remainingCents)} บาท`,
-                `💪 ต้องทำเพิ่ม: ${goal.required===null?'สิ้นรอบแล้ว':money(goal.required)+' บาท/วัน'} (${report.days.remaining} วันที่เหลือ)`,
-                `✨ เฉลี่ยทำได้: ${money(goal.average)} บาท/วัน · ${percent(goal.requiredPercent)} ของยอดที่ต้องทำต่อวัน`,
-                `📍 เป้ารายวันตั้งต้น: ${money(goal.daily)} บาท/วัน · ทำได้ ${percent(goal.dailyPercent)}`,
-                `📈 ความคืบหน้า: ${percent(goal.progress)}`);
-            if(share!==undefined)lines.push(`📊 สัดส่วนต่อรายได้รวม: ${percent(share)}${shareTarget!==null?' · เป้าสัดส่วน '+shareTarget+'%':''}`);
+            const target=goal.targetCents>=100000000?(goal.targetCents/100000000).toLocaleString('en-US',{maximumFractionDigits:2,useGrouping:false})+'M':money(goal.targetCents)+' บ.';
+            const pace=goal.remainingCents===0?' (ถึงเป้าแล้ว 🎉)':goal.requiredPercent===null?'':goal.requiredPercent<100?
+                ` (ทำได้ ${percent(goal.requiredPercent)} ของเป้าวิ่งรายวัน สู้ๆ อีกนิด! ✌️)`:
+                ` (สูงกว่าเป้ารายวัน +${percent(goal.requiredPercent-100)} สุดยอดเลย! 🎉)`;
+            lines.push('',`🎯 เป้า ${label} ${target} | 🏃‍♂️ ลุยมา ${report.days.elapsed} วัน`,
+                `💰 ยอดทำได้: ${money(goal.cents)} บ.`,
+                `🔥 ค้างอีก: ${money(goal.remainingCents)} บ.`,
+                `💪 ต้องวิ่งเพิ่ม: ${goal.required===null?'สิ้นรอบแล้ว':money(goal.required)+' บ./วัน'}`,
+                `✨ เฉลี่ยทำได้: ${money(goal.average)} บ./วัน${pace}`,
+                `📈 ความคืบหน้าเป้า ${target}: ทำได้ ${percent(goal.progress)} (เหลืออีก ${percent(Math.max(0,100-(goal.progress||0)))})`);
+            if(share!==undefined){
+                // Match the old sheet's four-decimal ratio rounding at the share threshold.
+                const reached=shareTarget!==null&&Math.round(share*100)/100>=shareTarget;
+                lines.push(`📊 ${label}/รายได้รวม: ${percent(share)}${shareTarget===null?'':reached?` (เก่งมาก! ถึง ${shareTarget}% แล้ว 🎉👏)`:` (ฮึบๆ ให้ถึง ${shareTarget}% ✌️)`}`);
+            }
         };
         for(const group of report.groups)goalLines(group.label,group.goal,group.share,group.share_target);
         goalLines('รายได้รวม',report.goal);

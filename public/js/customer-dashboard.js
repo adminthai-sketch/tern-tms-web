@@ -55,6 +55,7 @@
         $('customer-status').textContent='กำลังโหลดสรุปลูกค้า…';$('customer-reload').disabled=true;
         try{
             const result=await tmsAuthenticatedRequest('/api/analytics/customers?'+new URLSearchParams(query),{cache:'no-store'});if(id!==requestId)return;
+            if(window.TmsDashboardDate?.apply(result.data,result.month))return;
             data=report().model(result.data);period=result;const selected=$('customer-filter').value;
             $('customer-filter').replaceChildren(new Option('ลูกค้าทั้งหมด',''));
             for(const row of [...data.customers].sort((a,b)=>String(a.name).localeCompare(String(b.name),'th')))$('customer-filter').append(new Option(`${row.name} · ${row.key==='unassigned'?'ยังไม่ผูกลูกค้า':'#'+row.key}`,row.key));
@@ -101,6 +102,7 @@
         $('customer-filter').onchange=render;$('customer-sort').onchange=render;$('customer-reload').onclick=load;
         $('dashboard-filters').addEventListener('submit',event=>{if(active()){event.preventDefault();load();}});
         for(const id of ['dashboard-month','dashboard-date'])$(id).addEventListener('change',()=>{if(active())load();});
+        document.addEventListener('tms:report-date-default',()=>{if(active())load();});
         $('customer-orders-close').onclick=closeOrders;$('customer-orders-dialog').addEventListener('cancel',event=>{event.preventDefault();closeOrders();});
         $('customer-orders-prev').onclick=()=>loadOrders(orderPage-1);$('customer-orders-next').onclick=()=>loadOrders(orderPage+1);
     });

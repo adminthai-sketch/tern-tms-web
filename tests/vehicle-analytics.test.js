@@ -78,8 +78,8 @@ async function dashboard() {
     window.document.write(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'')); window.document.close();
     await new Promise(resolve=>setTimeout(resolve,10));
     const calls = []; let failureStatus = 0;
-    window.fetch = async (url,options) => { calls.push({url:String(url),options}); return {status:failureStatus||200,ok:!failureStatus, json:async()=>failureStatus ? {success:false,message:failureStatus===403?'ไม่มีสิทธิ์ใช้งานส่วนนี้':'เชื่อมต่อไม่ได้'} : {success:true,month:'2026-12',as_of:'2026-12-09',revision:0,settings:reports.defaultSettings(),data:[sample(),sample({vehicle_type:'6W',trips:1,base_cents:'200000',extra_cents:'0',revenue_cents:'200000'}),sample({day:'2026-12-20',trips:99})]}}; };
-    for (const script of ['session-login','report-rules','dashboard-model','dashboard-chart','dashboard-report','dashboard']) window.eval(fs.readFileSync('public/js/'+script+'.js','utf8'));
+    window.fetch = async (url,options) => { calls.push({url:String(url),options}); return {status:failureStatus||200,ok:!failureStatus, json:async()=>failureStatus ? {success:false,message:failureStatus===403?'ไม่มีสิทธิ์ใช้งานส่วนนี้':'เชื่อมต่อไม่ได้'} : {success:true,month:'2026-12',as_of:'2026-12-09',revision:0,settings:reports.defaultSettings(),data:[sample(),sample({day:'2026-12-09',vehicle_type:'6W',trips:1,base_cents:'200000',extra_cents:'0',revenue_cents:'200000'}),sample({day:'2026-12-20',trips:99})]}}; };
+    for (const script of ['session-login','report-rules','dashboard-date','dashboard-model','dashboard-chart','dashboard-report','dashboard']) window.eval(fs.readFileSync('public/js/'+script+'.js','utf8'));
     window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
     await new Promise(resolve=>setTimeout(resolve,20));
     return {window,calls,fail:(status=503)=>{failureStatus=status;},close:()=>window.happyDOM.abort(),flush:()=>new Promise(resolve=>setTimeout(resolve,20))};
@@ -141,7 +141,7 @@ test('report date changes locally; failed refresh hides stale financial figures 
     try {
         const date = d.getElementById('dashboard-date'); date.value='2026-12-05'; date.dispatchEvent(new env.window.Event('change')); await env.flush();
         assert.equal(env.calls.length,1);
-        assert.equal(d.getElementById('kpi-average').textContent,'2,500.00');
+        assert.equal(d.getElementById('kpi-average').textContent,'2,100.00'); // Dec 9 revenue is outside the selected Dec 5 date
         assert.match(d.getElementById('dashboard-basis').textContent,/5 วัน/);
         env.fail(); d.getElementById('dashboard-load').click(); await env.flush();
         assert.equal(d.getElementById('dashboard-content').hidden,true);

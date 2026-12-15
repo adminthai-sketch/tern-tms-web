@@ -16,6 +16,7 @@
         .transition-all { transition: all 0.3s ease; }
         .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
         #monitor-controls[hidden] { display: none !important; }
+        #monitor-kpis[hidden], #monitor-operational-table[hidden], #monitor-billing-panel[hidden], #btn-scope-active[hidden], #btn-scope-all[hidden] { display: none !important; }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 h-screen flex flex-col">
@@ -43,7 +44,7 @@
         
         <section id="monitor-controls" class="flex flex-col gap-3 shrink-0" aria-label="สรุปงานและตัวกรอง">
         <!-- 📊 KPI CARDS -->
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 shrink-0">
+        <div id="monitor-kpis" class="grid grid-cols-2 md:grid-cols-5 gap-3 shrink-0">
             <div onclick="setKpiFilter('today')" class="glass-card p-3 rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:border-blue-400 hover:shadow-md transition-all">
                 <div class="text-[11px] font-bold text-slate-500 mb-1"><i class="fa-solid fa-calendar-day text-blue-500"></i> งานวิ่งวันนี้ (เที่ยว)</div>
                 <div class="text-2xl font-bold text-slate-800" id="kpi-today">0</div>
@@ -75,6 +76,7 @@
                 <button type="button" id="btn-scope-all" onclick="setViewScope('all')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all">
                     ทั้งหมดในเดือน
                 </button>
+                <button type="button" id="btn-scope-billing" onclick="setViewScope('billing')" class="px-2.5 py-1 rounded-md text-slate-600">งานปิดแล้ว / วางบิล</button>
             </div>
 
             <div class="flex items-center gap-1.5 bg-blue-50 px-2.5 py-1.5 rounded-lg border border-blue-200" id="month-filter-container">
@@ -116,7 +118,7 @@
                 <i class="fa-solid fa-circle-notch fa-spin text-4xl text-blue-600 mb-3"></i>
                 <p class="font-bold text-slate-600 text-sm">กำลังประมวลผลข้อมูล...</p>
             </div>
-            <div class="overflow-y-auto flex-1 p-0">
+            <div id="monitor-operational-table" class="overflow-auto flex-1 p-0">
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-slate-800 text-white sticky top-0 z-10 shadow-sm">
                         <tr>
@@ -138,6 +140,19 @@
                     </tbody>
                 </table>
             </div>
+            <section id="monitor-billing-panel" hidden class="overflow-auto flex-1">
+                <div class="p-3 bg-purple-50 border-b border-purple-100 text-xs text-purple-900">
+                    <strong id="monitor-billing-summary" role="status" aria-live="polite"></strong>
+                    <p class="mt-1">แสดง Booking ที่ปิดแล้วอย่างน้อย 1 เที่ยวในเดือนที่เลือก รวมงานเดือนก่อนที่ปิดแล้วและยังรอออก IV · วางบิลบางเที่ยวได้</p>
+                </div>
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-purple-800 text-white sticky top-0 text-xs"><tr>
+                        <th class="p-3">Booking / MODE</th><th class="p-3">วันที่วิ่งงาน</th><th class="p-3">ลูกค้า</th><th class="p-3">ชื่องาน</th>
+                        <th class="p-3 text-center">ปิดแล้ว / ทั้งหมด</th><th class="p-3 text-center">ปิดแล้ว รอออก IV</th>
+                        <th class="p-3 text-center">สถานะวางบิล</th><th class="p-3">ดำเนินการ</th>
+                    </tr></thead><tbody id="monitor-billing-body" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </section>
         </div>
     </main>
 
@@ -145,21 +160,35 @@
     <script src="/js/modules/booking/monitor-stations.js?v=20261211i"></script>
     <script src="/js/modules/booking/monitor-controls.js?v=20261210"></script>
     <script src="/js/modules/booking/monitor-crew.js?v=20261208"></script>
+    <script src="/js/session-login.js?v=20261215"></script>
+    <script src="/js/modules/booking/monitor-billing.js?v=20261215"></script>
     <script>
         let rawShipments = [];
         let groupedBookings = [];
         let activeKpi = null;
         let currentScope = 'active'; 
+        let monitorLoadVersion = 0;
 
         window.addEventListener('DOMContentLoaded', () => {
             const date = new Date();
             const yy = date.getFullYear();
             const mm = String(date.getMonth() + 1).padStart(2, '0');
             document.getElementById('filter-month').value = `${yy}-${mm}`;
+            if(window.TmsMonitorBilling){
+                const rights=TmsMonitorBilling.setup();
+                if(!rights.monitor&&!rights.billing)return;
+                if(!rights.monitor||new URLSearchParams(location.search).get('view')==='billing')currentScope='billing';
+                TmsMonitorBilling.view(currentScope);
+            }
             loadMonitorData();
         });
 
         function setViewScope(scope) {
+            if(window.TmsMonitorBilling){
+                const rights=TmsMonitorBilling.access();
+                if(!rights.monitor)scope='billing';
+                activeKpi=null;currentScope=scope;TmsMonitorBilling.view(scope);loadMonitorData();return;
+            }
             currentScope = scope;
             const btnActive = document.getElementById('btn-scope-active');
             const btnAll = document.getElementById('btn-scope-all');
@@ -179,6 +208,16 @@
         function getOrderStage(o) { return tmsOperationStage(o); }
 
         async function loadMonitorData() {
+            const version=++monitorLoadVersion;
+            const isCurrent=()=>version===monitorLoadVersion;
+            if(window.TmsMonitorBilling){
+                const rights=TmsMonitorBilling.access();
+                if(!rights.monitor){if(!rights.billing)return;currentScope='billing';TmsMonitorBilling.view(currentScope);}
+                if(currentScope==='billing'){
+                    document.getElementById('loading-overlay').classList.add('hidden');
+                    await TmsMonitorBilling.load(document.getElementById('filter-month').value,isCurrent);return;
+                }
+            }
             document.getElementById('loading-overlay').classList.remove('hidden');
             const monthVal = document.getElementById('filter-month').value;
             
@@ -194,10 +233,12 @@
             try {
                 const res = await fetch(apiUrl);
                 const result = await res.json();
+                if(!isCurrent())return;
                 if (result.success) {
                     rawShipments = result.data || [];
                     const handoffResponse=await fetch('/api/dispatch/handoffs?'+new URLSearchParams({year,month}));
                     const handoffs=await handoffResponse.json();
+                    if(!isCurrent())return;
                     if(handoffResponse.ok&&handoffs.success){
                         const map=new Map(handoffs.data.map(item=>[item.order_id,item]));
                         for(const order of rawShipments)order._confirmedCrew=map.get(order.order_id)||null;
@@ -209,7 +250,7 @@
             } catch (e) {
                 console.error(e);
             } finally {
-                document.getElementById('loading-overlay').classList.add('hidden');
+                if(isCurrent())document.getElementById('loading-overlay').classList.add('hidden');
             }
         }
 
@@ -349,6 +390,7 @@
             activeKpi = null;
             document.querySelectorAll('.glass-card').forEach(el => el.classList.remove('ring-2', 'ring-offset-2', 'ring-blue-500'));
             
+            if(currentScope==='billing'){renderTable();return;}
             if (currentScope !== 'active') setViewScope('active');
             else renderTable();
         }
@@ -372,6 +414,7 @@
         }
 
         function renderTable() {
+            if(currentScope==='billing'&&window.TmsMonitorBilling){TmsMonitorBilling.render();return;}
             updateFilterStatus();
             const fDate = document.getElementById('filter-run-date').value;
             const fMode = document.getElementById('filter-mode').value;
@@ -525,7 +568,7 @@
         }
     </script>
     
-    <script src="/js/auth.js?v=20261208"></script>
+    <script src="/js/auth.js?v=20261215"></script>
     <script src="/js/password.js?v=20261208"></script>
 </body>
 </html>

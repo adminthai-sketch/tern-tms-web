@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const menuConfig = [
         { id: 'menu-dashboard', allowed: (p.dashboard??p.billing) || isAdmin },
         { id: 'menu-admin', allowed: isAdmin },
-        { id: 'menu-monitor', allowed: p.monitor || isAdmin },
+        { id: 'menu-monitor', allowed: p.monitor || p.billing || isAdmin },
         { id: 'menu-booking', allowed: p.booking || isAdmin },
         { id: 'menu-dispatch', allowed: p.dispatch || isAdmin },
         { id: 'menu-billing', allowed: p.billing || isAdmin }
@@ -52,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (el) {
             if (menu.allowed) {
                 el.classList.remove('hidden');
+                if(menu.id==='menu-monitor'&&p.billing&&!p.monitor&&!isAdmin)el.href='/booking-monitor.html?view=billing';
                 // ให้แสดงผลตามโครงสร้างเดิม (เช่น flex)
                 el.style.display = el.classList.contains('flex') ? 'flex' : 'block';
             } else {
@@ -73,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
         isAllowed = isAdmin;
         pageName = "จัดการข้อมูลหลังบ้าน";
     } else if (currentPath === '/booking-monitor.html' || currentPath.includes('/monitor')) {
-        isAllowed = p.monitor || isAdmin;
+        isAllowed = p.monitor || p.billing || isAdmin;
         pageName = 'มอนิเตอร์';
     } else if (currentPath.includes('/booking')) {
         isAllowed = p.booking || isAdmin;

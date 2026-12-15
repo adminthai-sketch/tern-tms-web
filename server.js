@@ -26,6 +26,7 @@ const billingRoutes = require('./routes/billing');
 app.use('/api/billing', billingRoutes);
 app.use('/api', require('./routes/analytics'));
 app.use('/api', require('./routes/customer-analytics'));
+app.use('/api', require('./routes/monitor-billing'));
 
 app.use('/api', authRoutes);
 app.use('/api', require('./routes/container-sizes'));

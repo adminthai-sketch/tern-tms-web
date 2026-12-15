@@ -10,6 +10,8 @@ body.admin-shell{background:#f3f7fc;font-family:Prompt,sans-serif;color:#1e293b}
 .admin-navigation .sidebar-item.bg-emerald-50,.admin-navigation .sidebar-item.is-current{background:#e9f2ff;color:#1d4ed8;font-weight:600}
 .admin-navigation .sidebar-item.bg-emerald-50 i,.admin-navigation .sidebar-item.is-current i{background:#dbeafe;color:#1d4ed8}
 .admin-home{font-size:12px;padding:12px;color:#475569;border-top:1px solid #e2e8f0;margin-top:auto}
+.admin-navigation .sidebar-item.admin-line-link{color:#047857;background:#f0fdf7}
+.admin-navigation .sidebar-item.admin-line-link i{color:#059669;background:#d1fae5}
 .admin-layout{display:flex;min-height:calc(100vh - 64px)}
 .admin-layout main{flex:1;min-width:0;max-width:none;margin:0;padding:24px;overflow:auto}
 .admin-shell main>div,.admin-shell form{border-color:#e2e8f0;border-radius:12px}

@@ -1,8 +1,9 @@
 (() => {
-    const pages={'container-sizes':'/admin-container-sizes.html','report-settings':'/admin-report-settings.html'};
+    const pages={'container-sizes':'/admin-container-sizes.html','report-settings':'/admin-report-settings.html','line-settings':'/admin-line.html','line-sharing':'/line-share.html'};
     const dedicated=Object.keys(pages).find(key=>location.pathname===pages[key]);
     const groups=[
         ['บัญชีและสิทธิ์',[['users','ผู้ใช้งาน','fa-users'],['roles','กลุ่มสิทธิ์','fa-user-shield']]],
+        ['LINE และลูกค้า',[['line-settings','เชื่อมต่อ LINE / จับคู่ลูกค้า','fa-brands fa-line'],['line-sharing','ส่งสรุปให้ลูกค้า','fa-paper-plane']]],
         ['รถและคนขับ',[['trucks','ข้อมูลรถ','fa-truck'],['driver_info','พนักงานขับรถ','fa-id-card'],['truck_assignments','จับคู่รถ–คนขับ','fa-link']]],
         ['ข้อมูลหลัก',[['customers','ลูกค้าและชื่อออกบิล','fa-building'],['rates','เรทราคา','fa-tags'],['container-sizes','ขนาด / ประเภทตู้','fa-box']]],
         ['แดชบอร์ดและรายงาน',[['report-settings','เป้าหมายและเงื่อนไขรายงาน','fa-chart-line']]]
@@ -22,7 +23,8 @@
         for(const [key,text,icon] of items){
             const link=document.createElement('a');link.className='sidebar-item';link.id='menu-'+key;
             link.href=pages[key]||'/admin.html#'+key;
-            const symbol=document.createElement('i');symbol.className='fa-solid '+icon;symbol.setAttribute('aria-hidden','true');
+            const symbol=document.createElement('i');symbol.className=icon.startsWith('fa-brands ')?icon:'fa-solid '+icon;symbol.setAttribute('aria-hidden','true');
+            if(key.startsWith('line-'))link.classList.add('admin-line-link');
             const name=document.createElement('span');name.textContent=text;link.append(symbol,name);
             if(dedicated===key){link.classList.add('is-current');link.setAttribute('aria-current','page');}
             if(!dedicated&&!pages[key])link.onclick=event=>{event.preventDefault();switchMasterTab(key);};

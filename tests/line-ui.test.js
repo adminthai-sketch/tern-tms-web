@@ -8,6 +8,21 @@ async function page(path,scripts,fetcher){
     const flush=()=>new Promise(r=>setTimeout(r,20));await flush();return {w,d:w.document,calls,flush,close:()=>w.happyDOM.abort()};
 }
 const booking={booking_no:'BK-A',mode:'EXPORT',run_date:'2026-12-15',total:2,completed:1,stations:{pickup:{done:2,total:2},delivery:{done:1,total:2},return:{done:1,total:2}},orders:[{order_id:'O1',containers:['CONT1'],status:'ลงตู้เสร็จ'}]};
+test('rebuilt admin navigation retains LINE settings and sharing on every backoffice page',async()=>{
+    const {Window}=await import('happy-dom');
+    for(const path of ['admin.html','admin-container-sizes.html','admin-report-settings.html']){
+        const w=new Window({url:'http://tms.local/'+path,settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
+        try{
+            w.document.write(fs.readFileSync('public/'+path,'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,''));w.document.close();await new Promise(r=>setTimeout(r,10));
+            const switched=[];w.switchMasterTab=key=>switched.push(key);w.eval(fs.readFileSync('public/js/admin-shell.js','utf8'));
+            const nav=w.document.querySelector('.admin-navigation'),settings=nav.querySelector('#menu-line-settings'),sharing=nav.querySelector('#menu-line-sharing');
+            assert.ok(nav.textContent.includes('LINE และลูกค้า'),path);assert.equal(settings.getAttribute('href'),'/admin-line.html');assert.equal(sharing.getAttribute('href'),'/line-share.html');
+            assert.equal(nav.querySelectorAll('a[href="/admin-line.html"]').length,1);assert.ok(settings.querySelector('i.fa-brands.fa-line'));assert.equal(settings.onclick,null);
+            if(path==='admin.html'){nav.querySelector('#menu-users').click();assert.deepEqual(switched,['users']);}
+            else assert.equal(nav.querySelector('[aria-current="page"]').href,'http://tms.local/'+path);
+        }finally{await w.happyDOM.abort();}
+    }
+});
 test('LINE admin masks saved credentials, preserves blank values and never sends a message on load/save',async()=>{
     const state={success:true,configured:true,channels:[{id:'1',channel_id:'123',name:'OA TERN',basic_id:'@test',bot_user_id:'U'+'a'.repeat(32),is_active:true,has_token:true,has_secret:true,receive_enabled:true,send_enabled:false,webhook_url:'https://example.com/api/line/webhook/fake'}],recipients:[],customers:[]};
     const env=await page('admin-line.html',['session-login','line-admin'],async url=>url==='/api/line/admin'?state:{success:true});

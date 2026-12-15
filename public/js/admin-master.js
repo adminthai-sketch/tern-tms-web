@@ -9,13 +9,13 @@ window.addEventListener('DOMContentLoaded', () => {
         let masterStore=null,masterSaving=false,masterLoading=false,masterReloadRequired=false;
         let currentMasterType = 'users';
         let hotMasterInstance = null;
-        let originalTableData = []; 
-        let deletedIdsList = []; 
-        let globalRolesList = ['Admin', 'User', 'Operation']; 
+        let originalTableData = [];
+        let deletedIdsList = [];
+        let globalRolesList = ['Admin', 'User', 'Operation'];
         let globalTruckList = [];
         let globalDriverList = [];
         let globalTruckTypes = {};
-        let globalCustomersList = []; 
+        let globalCustomersList = [];
         let customerEditingKey=null;
         const operationsMaster=typeof document!=='undefined'&&document.body?.dataset.masterWorkspace==='operations';
         const operationsTypes=['trucks','driver_info','truck_assignments','customers','rates'];
@@ -25,17 +25,17 @@ window.addEventListener('DOMContentLoaded', () => {
                 title: 'จัดการผู้ใช้งานระบบ (Users)', icon: 'fa-users', endpoint: '/api/users',
                 headers: ['ID', 'Username', 'ชื่อ-นามสกุล', 'อีเมล', 'กลุ่มสิทธิ์ (Role)', 'สถานะ'],
                 columns: [
-                    { readOnly: true, className: 'bg-slate-50 htCenter' }, { type: 'text' }, { type: 'text' }, { type: 'text' }, 
-                    { type: 'dropdown', source: function(query, process) { process(globalRolesList); } }, 
+                    { readOnly: true, className: 'bg-slate-50 htCenter' }, { type: 'text' }, { type: 'text' }, { type: 'text' },
+                    { type: 'dropdown', source: function(query, process) { process(globalRolesList); } },
                     { type: 'dropdown', source: ['ACTIVE', 'INACTIVE'] }
                 ]
             },
             roles: {
                 title: 'จัดการกลุ่มสิทธิ์ (Roles)', icon: 'fa-user-shield', endpoint: '/api/roles',
                 headers: ['ID', 'ชื่อกลุ่มสิทธิ์', 'มอนิเตอร์', 'บุคกิ้ง', 'จัดรถ', 'วางบิล', 'แอดมิน', 'แดชบอร์ด', 'ข้อมูลหลัก / รถและคนขับ', 'จับคู่ลูกค้า LINE'],
-                columns: [ 
-                    { readOnly: true, className: 'bg-slate-50 htCenter' }, { type: 'text' }, { type: 'checkbox', className: 'htCenter htMiddle' }, 
-                    { type: 'checkbox', className: 'htCenter htMiddle' }, { type: 'checkbox', className: 'htCenter htMiddle' }, 
+                columns: [
+                    { readOnly: true, className: 'bg-slate-50 htCenter' }, { type: 'text' }, { type: 'checkbox', className: 'htCenter htMiddle' },
+                    { type: 'checkbox', className: 'htCenter htMiddle' }, { type: 'checkbox', className: 'htCenter htMiddle' },
                     { type: 'checkbox', className: 'htCenter htMiddle' }, { type: 'checkbox', className: 'htCenter htMiddle' },
                     { type: 'checkbox', className: 'htCenter htMiddle' },
                     { type: 'checkbox', className: 'htCenter htMiddle' }, { type: 'checkbox', className: 'htCenter htMiddle' }
@@ -47,8 +47,8 @@ window.addEventListener('DOMContentLoaded', () => {
                     'ID', 'ป้ายทะเบียน', 'ประเภทรถ', 'สถานะ', 'ยี่ห้อรถ (Brand)', 'รุ่น (Model)'
                 ],
                 columns: [
-                    { readOnly: true, className: 'bg-slate-50 htCenter' }, 
-                    { type: 'text', className: 'font-bold text-primary' }, 
+                    { readOnly: true, className: 'bg-slate-50 htCenter' },
+                    { type: 'text', className: 'font-bold text-primary' },
                     { type: 'text', className: 'htCenter' },
                     { type: 'dropdown', source: ['ACTIVE', 'INACTIVE', 'MAINTENANCE'], className: 'htCenter font-bold' },
                     { type: 'text' }, { type: 'text' }
@@ -58,7 +58,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 title: 'จัดการพนักงานขับรถ (Drivers)', icon: 'fa-id-card', endpoint: '/api/driver_info',
                 headers: ['ID', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'เบอร์โทรศัพท์', 'สถานะ'],
                 columns: [
-                    { readOnly: true, className: 'bg-slate-50 htCenter' }, { type: 'text' }, { type: 'text' }, { type: 'text' }, 
+                    { readOnly: true, className: 'bg-slate-50 htCenter' }, { type: 'text' }, { type: 'text' }, { type: 'text' },
                     { type: 'dropdown', source: ['ACTIVE', 'INACTIVE', 'RESIGNED'] }
                 ]
             },
@@ -66,41 +66,41 @@ window.addEventListener('DOMContentLoaded', () => {
                 title: 'จับคู่รถและคนขับประจำคัน (Assignments)', icon: 'fa-link', endpoint: '/api/truck_assignments',
                 headers: ['ID', 'ป้ายทะเบียนรถ', 'ประเภทรถ', 'คนขับประจำคัน'],
                 columns: [
-                    { readOnly: true, className: 'bg-slate-50 htCenter' }, 
-                    { type: 'dropdown', strict: true, source: function(query, process) { process(globalTruckList); }, className: 'font-bold text-primary' }, 
-                    { type: 'text', readOnly: true, className: 'htMiddle bg-slate-50' }, 
-                    { type: 'dropdown', strict: true, source: function(query, process) { process(globalDriverList); } }  
+                    { readOnly: true, className: 'bg-slate-50 htCenter' },
+                    { type: 'dropdown', strict: true, source: function(query, process) { process(globalTruckList); }, className: 'font-bold text-primary' },
+                    { type: 'text', readOnly: true, className: 'htMiddle bg-slate-50' },
+                    { type: 'dropdown', strict: true, source: function(query, process) { process(globalDriverList); } }
                 ]
             },
             customers: {
                 title: 'ลูกค้าและชื่อออกบิล', icon: 'fa-building', endpoint: '/api/customers',
                 headers: ['ID', 'รหัสลูกค้า (No.)', 'ชื่อบริษัทเต็ม', 'ชื่อย่อ (ใช้ค้นหา)', 'ชื่อเปิดบิล (Billing)', 'เบอร์ติดต่อ', 'ที่อยู่', 'เลขผู้เสียภาษี', 'เครดิต (วัน)'],
                 columns: [
-                    { readOnly: true, className: 'bg-slate-50 htCenter' }, { type: 'text' }, { type: 'text' }, { type: 'text', className: 'font-bold text-primary' }, 
+                    { readOnly: true, className: 'bg-slate-50 htCenter' }, { type: 'text' }, { type: 'text' }, { type: 'text', className: 'font-bold text-primary' },
                     { type: 'text' }, { type: 'text' }, { type: 'text' }, { type: 'text' }, { type: 'numeric', className: 'htCenter font-bold text-emerald-700' }
                 ]
             },
             rates: {
                 title: 'จัดการเรทราคา (Rates)', icon: 'fa-hand-holding-dollar', endpoint: '/api/rates',
                 headers: [
-                    "ID", "ลูกค้า", "ชื่องาน", "ต้นทาง", "ปลายทาง", "รูปแบบวิ่ง", "จำนวนตู้", 
+                    "ID", "ลูกค้า", "ชื่องาน", "ต้นทาง", "ปลายทาง", "รูปแบบวิ่ง", "จำนวนตู้",
                     "ประเภทงาน",
-                    "ค่าเที่ยว 6W", "ค่าเที่ยว 10W", "ค่าเที่ยว 12W", "ค่าเที่ยว(สด)", 
+                    "ค่าเที่ยว 6W", "ค่าเที่ยว 10W", "ค่าเที่ยว 12W", "ค่าเที่ยว(สด)",
                     "ค่าขนส่ง 6W", "ค่าขนส่ง 10W", "ค่าขนส่ง 12W", "ค่าขนส่ง(สด)"
                 ],
                 columns: [
-                    { readOnly: true, className: 'bg-slate-50 htCenter' }, 
-                    { type: 'autocomplete', strict: true, filter: true, source: function(query, process) { process(globalCustomersList); }, className: 'font-bold text-primary' }, 
+                    { readOnly: true, className: 'bg-slate-50 htCenter' },
+                    { type: 'autocomplete', strict: true, filter: true, source: function(query, process) { process(globalCustomersList); }, className: 'font-bold text-primary' },
                     { type: 'text', className: 'font-bold' }, { type: 'text' }, { type: 'text' }, { type: 'text' }, { type: 'numeric', className: 'htCenter' },
-                    { type: 'dropdown', source: ['Domestic', 'CONTAINER'], className: 'htCenter' }, 
-                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-orange-700' }, 
-                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-orange-700' }, 
-                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-orange-700' }, 
-                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-orange-700' }, 
-                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-blue-700 font-bold' }, 
-                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-blue-700 font-bold' }, 
-                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-blue-700 font-bold' }, 
-                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-blue-700 font-bold' }  
+                    { type: 'dropdown', source: ['Domestic', 'CONTAINER'], className: 'htCenter' },
+                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-orange-700' },
+                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-orange-700' },
+                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-orange-700' },
+                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-orange-700' },
+                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-blue-700 font-bold' },
+                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-blue-700 font-bold' },
+                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-blue-700 font-bold' },
+                    { type: 'numeric', numericFormat: { pattern: '0,0.00' }, className: 'text-blue-700 font-bold' }
                 ]
             }
         };
@@ -133,7 +133,7 @@ window.addEventListener('DOMContentLoaded', () => {
             const cfg = masterConfigs[type];
 
             document.getElementById('table-title').innerHTML = `<i class="fa-solid ${cfg.icon}"></i> ${cfg.title}`;
-            document.getElementById('global-search').value = ''; 
+            document.getElementById('global-search').value = '';
 
             document.querySelectorAll('.sidebar-item').forEach(b => {
                 b.classList.remove('bg-emerald-50', 'text-emerald-700', 'border-r-4', 'border-emerald-600', 'font-semibold');
@@ -147,7 +147,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     const custRes = await fetch(operationsMaster?'/api/master-data/customers':'/api/customers',{cache:'no-store'});
                     const custResult = await custRes.json();
                     if (custResult.success && custResult.data) {
-                        globalCustomersList = custResult.data.map(c => c[3]).filter(Boolean); 
+                        globalCustomersList = custResult.data.map(c => c[3]).filter(Boolean);
                     }
                 } catch(e) {}
             }
@@ -182,8 +182,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 }
 
                 let dynamicHeaders = [...cfg.headers, 'จัดการ'];
-                let dynamicColumns = [...cfg.columns, { 
-                    readOnly: true, 
+                let dynamicColumns = [...cfg.columns, {
+                    readOnly: true,
                     renderer: function(instance, td, row) {
                         td.innerHTML = (type==='customers'?`<button class="btn-action-edit" onclick="editMasterCustomer(${row})" title="แก้ไขข้อมูลลูกค้า">แก้ไข</button>`:'')+`<button class="btn-action-delete" onclick="deleteSingleRow(${row})" title="ลบรายการนี้"><i class="fa-solid fa-trash"></i> ลบ</button>`;
                         td.className = 'htCenter htMiddle';
@@ -191,7 +191,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     }
                 }];
 
-                originalTableData = JSON.parse(JSON.stringify(safeData)); 
+                originalTableData = JSON.parse(JSON.stringify(safeData));
                 const uiState = getUIState('master_' + type);
 
                 document.body.classList.toggle('admin-roles-view',type==='roles');
@@ -268,13 +268,13 @@ window.addEventListener('DOMContentLoaded', () => {
             let html = '';
             cfg.headers.forEach((h, index) => {
                 let colCfg = cfg.columns[index];
-                if (colCfg.readOnly) return; 
+                if (colCfg.readOnly) return;
                 html += `<div><label class="block text-sm font-semibold text-slate-700 mb-1">${h}</label>`;
                 if (colCfg.type === 'dropdown' || colCfg.type === 'autocomplete') {
-                    let sourceList = typeof colCfg.source === 'function' ? 
-                                     (index === 1 && currentMasterType === 'truck_assignments' ? globalTruckList : 
-                                      index === 3 && currentMasterType === 'truck_assignments' ? globalDriverList : 
-                                      index === 1 && currentMasterType === 'rates' ? globalCustomersList : globalRolesList) 
+                    let sourceList = typeof colCfg.source === 'function' ?
+                                     (index === 1 && currentMasterType === 'truck_assignments' ? globalTruckList :
+                                      index === 3 && currentMasterType === 'truck_assignments' ? globalDriverList :
+                                      index === 1 && currentMasterType === 'rates' ? globalCustomersList : globalRolesList)
                                      : colCfg.source;
                     let opts = sourceList ? sourceList.map(o => `<option value="${escape(o)}">${escape(o)}</option>`).join('') : '';
                     html += `<select id="add-input-${index}" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"><option value="">-- เลือก --</option>${opts}</select>`;
@@ -339,7 +339,7 @@ window.addEventListener('DOMContentLoaded', () => {
             if (confirm(`⚠️ ยืนยันการลบ${caption}ใช่หรือไม่?\n\nระบบจะลบเมื่อกด "บันทึกตาราง" · ลูกค้าที่มีงานอ้างอิงจะลบไม่ได้`)) {
                 const source=hotMasterInstance.getSourceDataAtRow(hotMasterInstance.toPhysicalRow(row));
                 const idVal=masterStore.remove(source[masterConfigs[currentMasterType].headers.length]);
-                if (idVal && String(idVal).trim() !== '') deletedIdsList.push(idVal); 
+                if (idVal && String(idVal).trim() !== '') deletedIdsList.push(idVal);
 
                 hotMasterInstance.alter('remove_row', row, 1);
                 originalTableData=masterStore.rows();
@@ -349,7 +349,7 @@ window.addEventListener('DOMContentLoaded', () => {
         function deleteSelectedRow() {
             if (!hotMasterInstance||masterSaving||masterLoading||masterReloadRequired) return;
             captureMasterRows();
-            const selected = hotMasterInstance.getSelected(); 
+            const selected = hotMasterInstance.getSelected();
             if (selected && selected.length > 0) {
                 const startRow = Math.max(0,Math.min(selected[0][0], selected[0][2]));
                 const endRow = Math.min(hotMasterInstance.countRows()-1,Math.max(selected[0][0], selected[0][2]));

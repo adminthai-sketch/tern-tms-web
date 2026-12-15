@@ -12,6 +12,11 @@ body.admin-shell{background:#f3f7fc;font-family:Prompt,sans-serif;color:#1e293b}
 .admin-home{font-size:12px;padding:12px;color:#475569;border-top:1px solid #e2e8f0;margin-top:auto}
 .admin-navigation .sidebar-item.admin-line-link{color:#047857;background:#f0fdf7}
 .admin-navigation .sidebar-item.admin-line-link i{color:#059669;background:#d1fae5}
+.master-workspace-tabs{display:flex;gap:8px;margin-bottom:12px;flex-shrink:0}
+.master-workspace-tabs a{padding:9px 18px;border:1px solid #d6e3ed;background:white;border-radius:9px;color:#475569;text-decoration:none;font-size:13px;font-weight:500}
+.master-workspace-tabs a[aria-selected=true]{background:#0f4c81;color:white;border-color:#0f4c81}
+body[data-master-workspace] main>div.h-full{height:auto;flex:1;min-height:0}
+.btn-action-edit{font-size:11px;padding:2px 8px;background:#e0f2fe;color:#075985;border:1px solid #bae6fd;border-radius:5px;cursor:pointer;margin-bottom:3px;width:100%}
 .admin-layout{display:flex;min-height:calc(100vh - 64px)}
 .admin-layout main{flex:1;min-width:0;max-width:none;margin:0;padding:24px;overflow:auto}
 .admin-shell main>div,.admin-shell form{border-color:#e2e8f0;border-radius:12px}

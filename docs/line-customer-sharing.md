@@ -2,16 +2,16 @@
 
 ## สิ่งที่ทำได้
 
-1. **หลังบ้าน → เชื่อมต่อ LINE / จับคู่ลูกค้า** (`admin-line.html`)
+1. **หลังบ้าน → เชื่อมต่อ LINE / ตั้งค่า OA** (`admin-line.html`)
    - เพิ่ม OA ตามจริง กรอกชื่อ, Channel ID, access token, Channel secret
    - บันทึกแล้วตรวจบัญชีด้วย LINE Bot Info ไม่ส่งข้อความทดสอบ
    - แสดงบัญชีที่ตรวจได้, Webhook URL และปุ่มคัดลอก
    - แยกเปิด/ปิดช่องทาง, รับผู้ติดต่อใหม่, และส่งข้อความ
    - ค่าลับเข้ารหัส AES-256-GCM ในฐานข้อมูล เว้นช่องว่างใช้ค่าเดิม ไม่แสดงค่าลับเดิมกลับหน้าเว็บ
-2. **จับคู่ลูกค้า / กลุ่มภายใน** ในหน้าเดียวกัน
+2. **หน้าแรก → จับคู่ลูกค้า LINE** (`line-customers.html`) แยกสำหรับพนักงานที่ได้รับสิทธิ์ `line_customers`
    - ลูกค้าเพิ่มเพื่อน OA หรือเชิญ OA เข้ากลุ่มแล้วส่งข้อความ
    - Webhook ตรวจลายเซ็นจาก bytes เดิมก่อนอ่าน JSON เก็บเพียง metadata ไม่เก็บข้อความหรือ reply token
-   - ผู้รับใหม่เริ่มเป็น “ยังไม่จับคู่” และปิดใช้งาน แอดมินตั้งชื่อ เลือกลูกค้า แล้วเปิดใช้งาน
+   - ผู้รับใหม่เริ่มเป็น “ยังไม่จับคู่” และปิดใช้งาน ผู้ได้รับสิทธิ์ตั้งชื่อ เลือกลูกค้า แล้วเปิดใช้งาน หน้านี้ไม่เห็นค่าลับ OA และไม่แก้ผู้รับประเภทกลุ่มภายใน
    - ผู้รับ LINE หนึ่งรายผูกได้หนึ่งลูกค้า ลูกค้าหนึ่งรายมีผู้รับส่วนตัว/กลุ่มหลายรายได้
    - ปุ่มดึงชื่อจาก LINE ช่วยระบุผู้ใช้หรือกลุ่ม ไม่ต้องเดา external ID
 3. **จัดรถ → ส่งสรุปให้ลูกค้า** (`line-share.html`)
@@ -53,7 +53,7 @@ node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('b
 
 จากนั้น:
 
-1. ล็อกอินแอดมิน → ตั้งค่า LINE → เพิ่ม OA และบันทึก
+1. ล็อกอินแอดมิน → ตั้งค่า LINE → เพิ่ม OA และบันทึก; ให้สิทธิ์ “จับคู่ลูกค้า LINE” ในกลุ่มสิทธิ์แก่พนักงานที่ดูแล
 2. คัดลอก Webhook URL ไปที่ Messaging API ของ Channel ใน LINE Developers เปิด Use webhook และกด Verify
 3. เปิด Allow bot to join group chats หากส่งเข้ากลุ่ม
 4. ให้ผู้รับเพิ่มเพื่อน/เชิญเข้ากลุ่มและทัก → กลับมาดึงรายชื่อ/ชื่อ → จับคู่ลูกค้าและเปิดผู้รับ
@@ -76,7 +76,8 @@ node tests/run-line-sharing.cjs <path-to-installed-@electric-sql/pglite>
 
 ## ไฟล์หลัก
 
-- `routes/line-admin.js`, `public/admin-line.html`, `public/js/line-admin.js`: ตั้งค่าช่องทางและจับคู่ผู้รับ
+- `routes/line-admin.js`, `public/admin-line.html`, `public/js/line-admin.js`: ตั้งค่าช่องทาง OA สำหรับแอดมิน
+- `routes/line-recipients.js`, `lib/line-recipients.js`, `public/line-customers.html`, `public/js/line-customers.js`: จับคู่ลูกค้า LINE สำหรับพนักงานที่ได้รับสิทธิ์
 - `routes/line-webhook.js`: รับเหตุการณ์ LINE ก่อน JSON parser
 - `routes/line-sharing.js`, `lib/line-shares.js`: กำหนดขอบเขตลิงก์และการหมดอายุ
 - `lib/line-monitor.js`: SQL และข้อมูลสรุปที่เปิดเผยให้ลูกค้าเท่านั้น

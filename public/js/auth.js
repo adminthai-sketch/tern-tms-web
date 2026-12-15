@@ -41,6 +41,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const menuConfig = [
         { id: 'menu-dashboard', allowed: (p.dashboard??p.billing) || isAdmin },
         { id: 'menu-admin', allowed: isAdmin },
+        { id: 'menu-master-data', allowed: p.master_data || isAdmin },
+        { id: 'menu-line-customers', allowed: p.line_customers || isAdmin },
         { id: 'menu-monitor', allowed: p.monitor || p.billing || isAdmin },
         { id: 'menu-booking', allowed: p.booking || isAdmin },
         { id: 'menu-dispatch', allowed: p.dispatch || isAdmin },
@@ -70,6 +72,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentPath === '/dashboard.html') {
         isAllowed=(p.dashboard??p.billing)||isAdmin;
         pageName='แดชบอร์ด';
+    } else if (currentPath==='/master-data.html'||currentPath==='/master-container-sizes.html') {
+        isAllowed=p.master_data||isAdmin;pageName='ข้อมูลหลัก / รถและคนขับ';
+    } else if (currentPath==='/line-customers.html') {
+        isAllowed=p.line_customers||isAdmin;pageName='จับคู่ลูกค้า LINE';
     } else if (currentPath.includes('/admin')) {
         isAllowed = isAdmin;
         pageName = "จัดการข้อมูลหลังบ้าน";

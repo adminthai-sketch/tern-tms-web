@@ -88,6 +88,6 @@ test('master read failures no longer masquerade as a successful empty vehicle or
     const routes={},router={};for(const method of ['get','post'])router[method]=(path,handler)=>routes[method+' '+path]=handler;
     const pool={query:async()=>{throw Error('offline');}};
     vm.runInNewContext(fs.readFileSync('routes/admin.js','utf8'),{module:{exports:{}},require:name=>
-        name==='express'?{Router:()=>router}:name==='crypto'?require('crypto'):name.includes('session')?{}:name.includes('admin-master-writers')?register:pool});
+        name==='express'?{Router:()=>router}:name==='crypto'?require('crypto'):name.includes('session')?{requirePermission:()=>()=>{}}:name.includes('admin-master-writers')?register:pool});
     for(const path of ['/trucks','/driver_info','/customers']){const res=response();await routes['get '+path]({},res);assert.equal(res.code,503);assert.equal(res.body.success,false);}
 });

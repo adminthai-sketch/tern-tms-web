@@ -7,7 +7,7 @@ const fields="size_name,description,is_active,to_jsonb(master_container_sizes)->
 router.post('/admin/master-setup',requirePermission('admin'),async(req,res)=>{
     try{await setupMasters();res.json({success:true});}catch{res.status(503).json({success:false,message:'เตรียมข้อมูลไม่สำเร็จ ไม่มีการบันทึกบางส่วน กรุณาตรวจฐาน TMS'});}
 });
-router.get('/admin/container-sizes',requirePermission('admin'),async(req,res)=>{
+router.get('/admin/container-sizes',requirePermission('master_data'),async(req,res)=>{
     try {
         const result=await pool.query(`SELECT size_name,COALESCE(to_jsonb(m)->>'description','') AS description,
             COALESCE((to_jsonb(m)->>'is_active')::boolean,true) AS is_active,to_jsonb(m)->>'updated_at' AS revision FROM master_container_sizes m ORDER BY size_name`);
@@ -45,8 +45,8 @@ async function saveSize(req,res) {
         res.status(e.status||500).json({success:false,message:e.status?e.message:e.code==='42703'?'กรุณารัน SQL 009-container-size-master.sql ก่อนใช้งาน':'บันทึกประเภทตู้ไม่สำเร็จ'});
     }finally{if(client)client.release();}
 }
-router.post('/admin/container-sizes',requirePermission('admin'),saveSize);
-router.put('/admin/container-sizes/:code',requirePermission('admin'),saveSize);
+router.post('/admin/container-sizes',requirePermission('master_data'),saveSize);
+router.put('/admin/container-sizes/:code',requirePermission('master_data'),saveSize);
 // Legacy write URL now uses the same admin permission and validation.
-router.post('/container-sizes',requirePermission('admin'),saveSize);
+router.post('/container-sizes',requirePermission('master_data'),saveSize);
 module.exports=router;

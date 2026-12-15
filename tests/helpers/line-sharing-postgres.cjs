@@ -1,5 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const core=require('../../lib/line-core'),monitor=require('../../lib/line-monitor'),shares=require('../../lib/line-shares'),{sendShare}=require('../../lib/line-send');
+const recipientService=require('../../lib/line-recipients');
 module.exports=async function verify(db){
     const savedKey=process.env.LINE_CREDENTIALS_KEY,originalFetch=global.fetch;process.env.LINE_CREDENTIALS_KEY=Buffer.alloc(32,7).toString('base64');
     let released=0;const query=async(sql,args)=>{const result=await db.query(sql,args);return {...result,rowCount:result.affectedRows??result.rows.length};},pool={query,connect:async()=>({query,release(){released++;}})};
@@ -19,7 +20,7 @@ module.exports=async function verify(db){
         const channel=(await query("INSERT INTO line_channels(channel_id,name,bot_user_id,is_active) VALUES('123','OA test',$1,true) RETURNING *",['U'+'a'.repeat(32)])).rows[0];
         await query('INSERT INTO line_connections(channel_id,token_ciphertext,secret_ciphertext,send_enabled) VALUES($1,$2,$3,true)',[channel.id,core.encrypt('fake-token','123:token'),core.encrypt('a'.repeat(32),'123:secret')]);
         const recipient=(await query("INSERT INTO line_recipients(channel_id,recipient_type,external_id,audience,customer_id,connection_status,is_enabled,approved_by,approved_at) VALUES($1,'user',$2,'customer',1,'active',true,1,now()) RETURNING *",[channel.id,'U'+'b'.repeat(32)])).rows[0];
-        const handlers={},adminContext={module:{exports:{}},require:name=>name==='express'?{Router:()=>({get:(p,...fn)=>handlers['GET '+p]=fn.at(-1),post:(p,...fn)=>handlers['POST '+p]=fn.at(-1),put:(p,...fn)=>handlers['PUT '+p]=fn.at(-1)})}:name==='../config/db'?pool:name==='../lib/session'?{requirePermission:()=>()=>{}}:core};
+        const handlers={},adminContext={module:{exports:{}},require:name=>name==='express'?{Router:()=>({get:(p,...fn)=>handlers['GET '+p]=fn.at(-1),post:(p,...fn)=>handlers['POST '+p]=fn.at(-1),put:(p,...fn)=>handlers['PUT '+p]=fn.at(-1)})}:name==='../config/db'?pool:name==='../lib/session'?{requirePermission:()=>()=>{}}:name==='../lib/line-recipients'?recipientService:core};
         vm.runInNewContext(fs.readFileSync('routes/line-admin.js','utf8'),adminContext);
         const response=()=>({code:200,setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;return this;}});
         global.fetch=async()=>({ok:true,status:200,json:async()=>({userId:'U'+'e'.repeat(32),basicId:'@new-test',displayName:'OA second test'})});
@@ -52,6 +53,11 @@ module.exports=async function verify(db){
         global.fetch=async(url,options)=>{assert.equal(options.headers['X-Line-Retry-Key'],firstKey);return {ok:false,status:409,headers:new Headers({'x-line-accepted-request-id':'first-request'})};};assert.equal((await sendShare(pool,uncertain.id,1)).accepted,true);
         await query('UPDATE line_customer_shares SET revoked_at=now() WHERE id=$1',[sendable.id]);await assert.rejects(core.transaction(pool,c=>shares.readShare(c,sendable.id)),e=>e.status===410);
         await query("UPDATE line_recipients SET audience='customer',customer_id=2 WHERE id=$1",[recipient.id]);await assert.rejects(core.transaction(pool,c=>shares.readShare(c,uncertain.id)),e=>e.status===410);
+        await recipientService.bindRecipient(pool,recipient.id,{audience:'customer',customer_id:'1',label:'ABC',is_enabled:true},1,true);
+        assert.ok((await query('SELECT revoked_at FROM line_customer_shares WHERE id=$1',[uncertain.id])).rows[0].revoked_at);
+        const internal=(await query("INSERT INTO line_recipients(channel_id,recipient_type,external_id,audience,connection_status,is_enabled,approved_by,approved_at) VALUES($1,'user',$2,'internal','active',true,1,now()) RETURNING id",[channel.id,'U'+'c'.repeat(32)])).rows[0];
+        await assert.rejects(recipientService.bindRecipient(pool,internal.id,{audience:'customer',customer_id:'1',label:'Denied',is_enabled:true},1,true),e=>e.status===403);
+        assert.equal((await query('SELECT audience FROM line_recipients WHERE id=$1',[internal.id])).rows[0].audience,'internal');
         // Verified webhook metadata is idempotent, defaults unassigned, ignores stale unblock events.
         const context={module:{exports:{}},Date,require:name=>name==='node:crypto'?require('node:crypto'):name==='express'?{Router:()=>({post(){}})}:name==='../config/db'?pool:core};
         vm.runInNewContext(fs.readFileSync('routes/line-webhook.js','utf8'),context);const receive=context.module.exports.receive;
@@ -60,6 +66,6 @@ module.exports=async function verify(db){
         await core.transaction(pool,c=>receive(c,channel,[{...event,type:'leave',timestamp:event.timestamp+100,webhookEventId:'event2'},{...event,webhookEventId:'event3'}]));
         found=(await query('SELECT * FROM line_recipients WHERE external_id=$1',[event.source.groupId])).rows[0];assert.equal(found.connection_status,'left');
         assert.equal((await query('SELECT count(*)::int AS n FROM line_webhook_events')).rows[0].n,3);assert.ok(released>=15);
-        return {passed:12};
+        return {passed:14};
     }finally{global.fetch=originalFetch;if(savedKey===undefined)delete process.env.LINE_CREDENTIALS_KEY;else process.env.LINE_CREDENTIALS_KEY=savedKey;}
 };

@@ -30,7 +30,7 @@ function submit(env){
 test('admin menu opens the dedicated monthly editor, saves zero/null with revision and preserves failed drafts',async()=>{
     const env=await setup(),{d}=env;
     try{
-        assert.equal(d.querySelector('#menu-report-settings').getAttribute('aria-current'),'page');assert.equal(d.querySelector('#menu-trucks').getAttribute('href'),'/admin.html#trucks');
+        assert.equal(d.querySelector('#menu-report-settings').getAttribute('aria-current'),'page');assert.equal(d.querySelector('#menu-trucks'),null);assert.equal(d.querySelector('#menu-line-settings').getAttribute('href'),'/admin-line.html');
         assert.equal(d.getElementById('plan-target').value,'30000000');assert.equal(d.getElementById('plan-editor').disabled,false);
         assert.equal(d.querySelectorAll('#plan-types option').length,2);assert.equal(d.querySelectorAll('.report-group').length,7);
         edit(env,'plan-target','0');edit(env,'plan-daily','');submit(env);await env.flush();

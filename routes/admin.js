@@ -2,7 +2,14 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const crypto = require('crypto');
-const {setSessionCookie} = require('../lib/session');
+const {setSessionCookie,requirePermission} = require('../lib/session');
+// Exact routes only: login and Booking customer/rate lookups remain independent.
+router.get(['/users','/roles'],requirePermission('admin'));
+router.post(['/users','/roles','/customers','/rates'],(req,res,next)=>{
+    const operational=req.baseUrl==='/api/master-data'&&['/customers','/rates'].includes(req.path);
+    return requirePermission(operational?'master_data':'admin')(req,res,next);
+});
+router.post(['/trucks','/driver_info','/truck_assignments'],requirePermission('master_data'));
 
 // ==========================================
 // 🔑 Login
@@ -49,7 +56,7 @@ router.get('/roles', async (req, res) => {
         const result = await pool.query('SELECT id, role_name, permissions FROM roles ORDER BY id ASC');
         const data = result.rows.map(r => {
             const p = r.permissions || {};
-            return [r.id, r.role_name, p.monitor || false, p.booking || false, p.dispatch || false, p.billing || false, p.admin || false, p.dashboard??p.billing??false];
+            return [r.id, r.role_name, p.monitor || false, p.booking || false, p.dispatch || false, p.billing || false, p.admin || false, p.dashboard??p.billing??false,p.master_data===true,p.line_customers===true];
         });
         res.json({ success: true, data: data });
     } catch (err) { res.status(500).json({ success: false, message: err.message }); }

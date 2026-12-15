@@ -44,7 +44,7 @@
         try{const result=await request('/api/line/share-preview',{customer_id:$('line-share-customer').value,bookings:values});
             if(version!==selectionVersion)return;TmsLineMonitorView.render($('line-share-monitor-preview'),result.data);card(result.data);previewed=result.data.length>0;$('line-share-create').disabled=!previewed||!$('line-share-recipient').value;
             $('line-share-recipient-summary').textContent='ผู้รับ: '+($('line-share-recipient').selectedOptions[0]?.textContent||'ยังไม่เลือกผู้รับ');
-            status($('line-share-recipient').value?'ตรวจตัวอย่างแล้วกดสร้างลิงก์ได้เลย':'ยังไม่มีผู้รับ เลือกผู้รับหรือให้แอดมินจับคู่ในเมนูเชื่อมต่อ LINE',!$('line-share-recipient').value);
+            status($('line-share-recipient').value?'ตรวจตัวอย่างแล้วกดสร้างลิงก์ได้เลย':'ยังไม่มีผู้รับ ให้ผู้มีสิทธิ์ผูกลูกค้าในเมนูจับคู่ลูกค้า LINE ก่อน',!$('line-share-recipient').value);
         }catch(e){status(e.message,true);}
     }
     async function create(){
@@ -54,6 +54,7 @@
     }
     document.addEventListener('DOMContentLoaded',async()=>{
         const user=JSON.parse(localStorage.getItem('tms_user')||'{}');admin=user.permissions?.admin===true||String(user.role).toUpperCase()==='ADMIN';$('line-admin-link').hidden=!admin;$('line-share-revoke').hidden=!admin;
+        $('line-customers-link').hidden=!(admin||user.permissions?.line_customers===true);
         $('line-share-customer').onchange=loadBookings;$('line-share-recipient').onchange=reset;$('line-share-reload').onclick=loadBookings;
         for(const [name,checked]of [['all',true],['none',false]])$('line-share-'+name).onclick=()=>{document.querySelectorAll('#line-share-bookings input').forEach(e=>e.checked=checked);reset();};
         $('line-share-preview').onclick=preview;$('line-share-create').onclick=create;

@@ -30,7 +30,12 @@ function sizeRender() {
     }
 }
 async function sizeLoad(){
-    try {const result=await tmsAuthenticatedRequest('/api/admin/container-sizes');sizeMasterRows=result.data;sizeRender();sizeEl('size-setup').hidden=result.schema_ready;sizeEl('size-save').disabled=!result.schema_ready;sizeEl('size-message').textContent=result.schema_ready?`ทั้งหมด ${sizeMasterRows.length} รายการ`:'กดเปิดใช้งานครั้งแรกเพื่อเพิ่มคำอธิบาย สถานะ และประวัติรับช่วง ข้อมูลใบงานเดิมจะไม่ถูกเปลี่ยน';}
+    try {
+        const result=await tmsAuthenticatedRequest('/api/admin/container-sizes'),user=JSON.parse(localStorage.getItem('tms_user')||'{}');
+        const admin=user.permissions?.admin===true||String(user.role).toUpperCase()==='ADMIN';
+        sizeMasterRows=result.data;sizeRender();sizeEl('size-setup').hidden=result.schema_ready||!admin;sizeEl('size-save').disabled=!result.schema_ready;
+        sizeEl('size-message').textContent=result.schema_ready?`ทั้งหมด ${sizeMasterRows.length} รายการ`:admin?'กดเปิดใช้งานครั้งแรกเพื่อเพิ่มคำอธิบาย สถานะ และประวัติรับช่วง ข้อมูลใบงานเดิมจะไม่ถูกเปลี่ยน':'ข้อมูลหลักยังไม่พร้อม กรุณาให้แอดมินเปิดใช้งานครั้งแรก';
+    }
     catch(e){sizeEl('size-message').textContent=e.message;}
 }
 sizeEl('size-form').onsubmit=async event=>{

@@ -84,8 +84,16 @@
             </a>
         </div>
 
-        <!-- เมนู Admin -->
-        <div id="admin-section" class="hidden mt-12 w-full max-w-7xl px-4 border-t border-slate-200 pt-8 flex flex-col items-center">
+        <div class="mt-8 w-full max-w-7xl px-4 border-t border-slate-200 pt-6 grid md:grid-cols-3 gap-4">
+            <a href="/master-data.html" id="menu-master-data" class="hidden bg-white p-5 rounded-xl shadow-sm border border-blue-200 hover:border-blue-500 flex items-center gap-4">
+                <span class="w-12 h-12 bg-blue-50 text-blue-700 rounded-xl flex items-center justify-center text-xl"><i class="fa-solid fa-truck-fast"></i></span>
+                <div><h4 class="font-bold text-slate-800">ข้อมูลหลัก / รถและคนขับ</h4><p class="text-xs text-slate-500">ลูกค้า เรท ขนาดตู้ รถ และคนขับ</p></div>
+            </a>
+            <a href="/line-customers.html" id="menu-line-customers" class="hidden bg-white p-5 rounded-xl shadow-sm border border-emerald-200 hover:border-emerald-500 flex items-center gap-4">
+                <span class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl"><i class="fa-brands fa-line"></i></span>
+                <div><h4 class="font-bold text-slate-800">จับคู่ลูกค้า LINE</h4><p class="text-xs text-slate-500">เลือกผู้รับและผูกลูกค้าสำหรับส่งงาน</p></div>
+            </a>
+        <div id="admin-section" class="hidden w-full flex flex-col items-center">
             <a href="/admin.html" class="w-full max-w-sm bg-white p-5 rounded-xl shadow-sm border border-emerald-200 hover:shadow-lg hover:border-emerald-500 transition-all flex items-center gap-4 group">
                 <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-emerald-600 group-hover:text-white transition-colors"><i class="fa-solid fa-database"></i></div>
                 <div>
@@ -93,6 +101,7 @@
                     <p class="text-xs text-slate-500">Admin Only</p>
                 </div>
             </a>
+        </div>
         </div>
     </main>
 
@@ -120,7 +129,7 @@
 
         function logout() { localStorage.removeItem('tms_user'); window.location.href = '/login.html'; }
     </script>
-    <script src="/js/auth.js?v=20261215"></script>
+    <script src="/js/auth.js?v=20261215-workspaces"></script>
     <script src="/js/password.js"></script>
 </body>
 </html>

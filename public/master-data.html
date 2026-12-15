@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ข้อมูลหลัก / รถและคนขับ · TERN TMS</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Prompt', 'sans-serif'] }, colors: { primary: '#0f4c81', bglight: '#f8fafc' } } } }
+    </script>
+
+    <script src="/vendor/ag-grid-community-36.3.0/ag-grid-community.min.js"></script>
+    <link rel="stylesheet" href="/css/ag-grid-tms.css?v=20261208">
+    <script src="/js/grid/tms-grid.js?v=20261208"></script>
+    <script src="/js/grid/tms-grid-sizing.js?v=20261208"></script>
+    <script src="/js/grid/tms-grid-columns.js?v=20261208"></script>
+    <script src="/js/grid/tms-grid-plugins.js?v=20261208"></script>
+    <script src="/js/grid/tms-grid-clipboard.js?v=20261208"></script>
+
+    <style>
+        .ht-row-selected { background-color: #e0f2fe !important; transition: 0.2s; }
+        .ht-unsaved { background-color: #fef08a !important; }
+        .handsontable th { font-weight: bold !important; font-size: 13px !important; }
+        .handsontable td { font-size: 13px !important; }
+        
+        div.handsontable.listbox, .handsontable.listbox { 
+            height: auto !important; 
+            min-height: 150px !important; 
+            max-height: 320px !important; 
+            width: 240px !important; 
+            max-width: 300px !important;
+            border-radius: 8px !important; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15) !important; 
+            border: 1px solid #cbd5e1 !important; 
+            z-index: 10000 !important; 
+        }
+        div.handsontable.listbox .ht_master, div.handsontable.listbox .wtHolder { 
+            height: auto !important; 
+            min-height: 140px !important; 
+            max-height: 300px !important; 
+            overflow-y: auto !important; 
+        }
+        .handsontable.listbox td { 
+            padding: 8px 12px !important; 
+            font-size: 13px !important; 
+            color: #334155 !important; 
+            border-bottom: 1px solid #f1f5f9 !important; 
+            cursor: pointer !important; 
+        }
+        .handsontable.listbox tr:hover td, .handsontable.listbox tr td.current { 
+            background-color: #e0f2fe !important; 
+            color: #0369a1 !important; 
+            font-weight: 600 !important; 
+        }
+
+        .btn-action-delete {
+            background-color: #fee2e2;
+            color: #ef4444;
+            border: 1px solid #fca5a5;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+        }
+        .btn-action-delete:hover { background-color: #fecaca; color: #b91c1c; }
+    </style>
+<link rel="stylesheet" href="/css/admin-shell.css?v=20261215-workspaces">
+<link rel="stylesheet" href="/css/admin-roles.css?v=20261214">
+</head>
+<body data-master-workspace="operations" class="bg-bglight text-slate-800 h-screen overflow-hidden flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-6 shrink-0 z-20 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-blue-700 text-white rounded-lg flex items-center justify-center text-sm"><i class="fa-solid fa-database"></i></div>
+            <span class="font-bold text-xl text-slate-800 tracking-wide">TERN TMS <span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold ml-1">MASTER DATA</span></span>
+        </div>
+        <div class="flex items-center gap-4">
+            <a href="/index.html" class="text-slate-500 hover:text-primary font-medium text-sm flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg transition-colors border border-slate-200">
+                <i class="fa-solid fa-arrow-left"></i> กลับหน้าแรก
+            </a>
+            <div class="text-right hidden sm:block">
+                <div id="user-fullname" class="text-sm font-bold text-slate-700">Admin</div>
+                <div id="user-role-badge" class="inline-block px-2 py-0.5 mt-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700">ADMIN</div>
+            </div>
+            <button onclick="logout()" class="text-slate-400 hover:text-red-500 transition-colors p-2" title="ออกจากระบบ"><i class="fa-solid fa-power-off text-lg"></i></button>
+        </div>
+    </header>
+
+    <div class="flex-1 flex overflow-hidden">
+        
+        <!-- SIDEBAR -->
+        <nav aria-label="ข้อมูลรถและคนขับ"></nav>
+
+        <!-- MAIN WORKSPACE -->
+        <main class="flex-1 p-6 overflow-hidden flex flex-col relative bg-bglight">
+            <div class="h-full flex flex-col bg-white rounded-xl shadow-sm border border-slate-200">
+                <div class="flex justify-between items-center p-5 border-b border-slate-100">
+                    <div>
+                        <h2 id="table-title" class="text-xl font-bold text-emerald-600 flex items-center gap-2"><i class="fa-solid fa-database"></i> จัดการข้อมูล</h2>
+                        <p class="text-xs text-slate-400 mt-1">ใช้ตัวกรองเพื่อค้นหา หรือดับเบิ้ลคลิกในตารางเพื่อแก้ไขข้อมูล</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="openColToggleModal()" class="bg-white hover:bg-slate-50 text-slate-600 font-bold py-2 px-4 rounded-lg flex items-center gap-2 text-sm transition-colors border border-slate-200 shadow-sm"><i class="fa-solid fa-eye"></i> ซ่อนคอลัมน์</button>
+                        <button onclick="saveCurrentMaster()" id="btn-save-master" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors"><i class="fa-solid fa-floppy-disk"></i> บันทึกตาราง</button>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center bg-slate-50 px-5 py-3 border-b border-slate-200">
+                    <div class="relative w-72">
+                        <i class="fa-solid fa-search absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+                        <input type="search" readonly onfocus="this.readOnly = false" onblur="this.readOnly = true" autocomplete="off" id="global-search" placeholder="ค้นหาข้อมูลแบบรวดเร็ว..." class="pl-9 pr-3 py-1.5 w-full border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="addNewRow()" class="bg-blue-600 text-white hover:bg-blue-700 font-bold py-2 px-4 rounded-lg flex items-center gap-2 text-sm transition-colors shadow-sm"><i class="fa-solid fa-plus"></i> เพิ่มแถวว่าง (ในตาราง)</button>
+                        <button onclick="openAddModal()" class="bg-indigo-600 text-white hover:bg-indigo-700 font-bold py-2 px-4 rounded-lg flex items-center gap-2 text-sm transition-colors shadow-sm"><i class="fa-solid fa-plus-circle"></i> เพิ่มข้อมูล (Popup)</button>
+                        <button onclick="deleteSelectedRow()" class="bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 font-bold py-2 px-4 rounded-lg flex items-center gap-2 text-sm transition-colors shadow-sm"><i class="fa-solid fa-trash-can"></i> ลบที่ลากคลุม</button>
+                    </div>
+                </div>
+
+                <div class="flex-1 relative w-full overflow-hidden bg-white">
+                    <div id="hot-master-container" class="w-full h-full z-0 relative"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- POPUP MODAL: ADD ROW -->
+    <div id="add-modal" class="hidden absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-primary text-white">
+                <h3 class="font-bold text-lg"><i class="fa-solid fa-plus-circle mr-2"></i> เพิ่มข้อมูลใหม่</h3>
+                <button onclick="closeAddModal()" class="hover:text-red-300"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[60vh]">
+                <form id="add-form-inputs" class="space-y-4"></form>
+            </div>
+            <div class="p-5 border-t border-slate-200 bg-slate-50 flex justify-end gap-3">
+                <button onclick="closeAddModal()" class="px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+                <button onclick="submitAddForm()" class="px-4 py-2 bg-primary hover:bg-blue-900 text-white rounded-lg text-sm font-bold shadow-sm">➕ ยืนยันการเพิ่ม</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal ซ่อน/แสดงคอลัมน์ -->
+    <div id="col-toggle-modal" class="hidden absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                <h3 class="font-bold text-slate-800 text-lg"><i class="fa-solid fa-eye mr-2 text-emerald-600"></i> ซ่อน/แสดงคอลัมน์</h3>
+                <button onclick="closeColToggleModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="col-toggle-container" class="p-6 grid grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto bg-white"></div>
+        </div>
+    </div>
+
+    <script src="/js/admin-master-store.js?v=20261211j"></script>
+    <script src="/js/admin-master.js?v=20261215-workspaces"></script>
+
+    <!-- 1. ใส่สคริปต์ควบคุมสิทธิ์และเมนูตัวกลาง (Auth & Sidebar) -->
+    <script src="/js/admin-roles.js?v=20261214"></script>
+    <script src="/js/auth.js?v=20261215-workspaces"></script>
+    
+    <!-- 2. ใส่สคริปต์เปลี่ยนรหัสผ่าน (เพิ่มกุญแจมุมขวาบน) -->
+    <script src="/js/password.js"></script>
+<script src="/js/admin-shell.js?v=20261215-workspaces"></script>
+</body>
+</html>

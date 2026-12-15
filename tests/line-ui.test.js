@@ -8,15 +8,15 @@ async function page(path,scripts,fetcher){
     const flush=()=>new Promise(r=>setTimeout(r,20));await flush();return {w,d:w.document,calls,flush,close:()=>w.happyDOM.abort()};
 }
 const booking={booking_no:'BK-A',mode:'EXPORT',run_date:'2026-12-15',total:2,completed:1,stations:{pickup:{done:2,total:2},delivery:{done:1,total:2},return:{done:1,total:2}},orders:[{order_id:'O1',containers:['CONT1'],status:'ลงตู้เสร็จ'}]};
-test('rebuilt admin navigation retains LINE settings and sharing on every backoffice page',async()=>{
+test('rebuilt backoffice navigation retains OA settings and leaves employee data tools in their own workspace',async()=>{
     const {Window}=await import('happy-dom');
-    for(const path of ['admin.html','admin-container-sizes.html','admin-report-settings.html']){
+    for(const path of ['admin.html','admin-report-settings.html']){
         const w=new Window({url:'http://tms.local/'+path,settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
         try{
             w.document.write(fs.readFileSync('public/'+path,'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,''));w.document.close();await new Promise(r=>setTimeout(r,10));
             const switched=[];w.switchMasterTab=key=>switched.push(key);w.eval(fs.readFileSync('public/js/admin-shell.js','utf8'));
-            const nav=w.document.querySelector('.admin-navigation'),settings=nav.querySelector('#menu-line-settings'),sharing=nav.querySelector('#menu-line-sharing');
-            assert.ok(nav.textContent.includes('LINE และลูกค้า'),path);assert.equal(settings.getAttribute('href'),'/admin-line.html');assert.equal(sharing.getAttribute('href'),'/line-share.html');
+            const nav=w.document.querySelector('.admin-navigation'),settings=nav.querySelector('#menu-line-settings');
+            assert.ok(nav.textContent.includes('เชื่อมต่อ LINE'),path);assert.equal(settings.getAttribute('href'),'/admin-line.html');assert.equal(nav.querySelector('#menu-line-sharing'),null);assert.equal(nav.querySelector('#menu-trucks'),null);
             assert.equal(nav.querySelectorAll('a[href="/admin-line.html"]').length,1);assert.ok(settings.querySelector('i.fa-brands.fa-line'));assert.equal(settings.onclick,null);
             if(path==='admin.html'){nav.querySelector('#menu-users').click();assert.deepEqual(switched,['users']);}
             else assert.equal(nav.querySelector('[aria-current="page"]').href,'http://tms.local/'+path);
@@ -30,7 +30,7 @@ test('LINE admin masks saved credentials, preserves blank values and never sends
         const form=env.d.querySelector('#line-channel-cards form');assert.equal(form.querySelector('[name=token]').value,'');assert.match(form.querySelector('[name=token]').placeholder,/เว้นว่าง/);
         form.dispatchEvent(new env.w.Event('submit',{cancelable:true}));await env.flush();
         const saved=env.calls.find(c=>c.url==='/api/line/channels');assert.ok(saved);assert.equal(JSON.parse(saved.options.body).token,'');assert.equal(JSON.parse(saved.options.body).send_enabled,false);
-        assert.ok(env.calls.every(c=>!c.url.endsWith('/send')));env.d.getElementById('line-tab-recipients').click();assert.equal(env.d.getElementById('line-channels-panel').hidden,true);
+        assert.ok(env.calls.every(c=>!c.url.endsWith('/send')));assert.equal(env.d.getElementById('line-recipients-panel'),null);assert.ok(env.d.querySelector('a[href="/line-customers.html"]'));
     }finally{await env.close();}
 });
 test('customer share uses selected Booking, requires preview, and sends only on the explicit send button',async()=>{

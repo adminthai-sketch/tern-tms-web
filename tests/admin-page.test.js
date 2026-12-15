@@ -1,12 +1,12 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
-async function fixture(){
+async function fixture(path='admin.html'){
     const {Window}=await import('happy-dom');
-    const window=new Window({url:'http://tms.local/admin.html',settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
-    const html=fs.readFileSync('public/admin.html','utf8');
+    const window=new Window({url:'http://tms.local/'+path,settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
+    const html=fs.readFileSync('public/'+path,'utf8');
     window.document.write(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,''));window.document.close();
     await new Promise(resolve=>setTimeout(resolve,10));
     const rows={trucks:[[1,'A','OLD','ACTIVE','BRAND','MODEL'],[2,'B','TYPE B','ACTIVE','','']],roles:[[1,'Admin',true,true,true,true,true]],
-        truck_assignments:[[1,'A','OLD','Driver']],driver_info:[],customers:[],rates:[],users:[]};
+        truck_assignments:[[1,'A','OLD','Driver']],driver_info:[],customers:[[1,'C1','Company A','A','Bill A','01','Address A','',30],[2,'C2','Company B','B','Bill B','02','Address B','',30]],rates:[],users:[]};
     const posts=[],alerts=[],actions=[];let failSave=false,failRead=false,nextId=10;
     window.confirm=()=>true;window.alert=message=>alerts.push(message);window.localStorage.setItem('tms_user','{"username":"admin"}');
     class Grid {
@@ -14,6 +14,7 @@ async function fixture(){
         getSourceData(){return structuredClone(this.data);}
         getSourceDataAtRow(physical){return structuredClone(this.data[physical]);}
         toPhysicalRow(visual){return visual;}
+        toVisualRow(physical){return physical;}
         propToCol(prop){return prop;}
         getActiveEditor(){return this.editor;}
         getSelected(){return [[0,1,0,1]];}
@@ -35,7 +36,7 @@ async function fixture(){
         countRows(){return this.data.length;}
         selectCell(){} render(){} destroy(){}
     }
-    window.Handsontable=Grid;
+    window.TmsGrid=Grid;
     window.fetch=async(url,options={})=>{
         const key=url.split('/').at(-1);
         if(options.method==='POST'){
@@ -48,7 +49,7 @@ async function fixture(){
         return {ok:!failRead,json:async()=>({success:!failRead,data:structuredClone(rows[key]||[]),truckList:['A','B'],driverList:['Driver'],truckTypes:{A:'OLD',B:'TYPE B'}})};
     };
     window.eval(fs.readFileSync('public/js/admin-master-store.js','utf8'));
-    const script=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('const masterConfigs'));
+    const script=fs.readFileSync('public/js/admin-master.js','utf8');
     window.eval(script+'\nwindow.adminTest={get grid(){return hotMasterInstance},get store(){return masterStore},get reload(){return masterReloadRequired}};');
     const search=async query=>{const input=window.document.getElementById('global-search');input.value=query;input.dispatchEvent(new window.Event('input'));await new Promise(resolve=>setImmediate(resolve));};
     return {window,rows,posts,alerts,actions,search,set failSave(value){failSave=value;},set failRead(value){failRead=value;},close:()=>window.happyDOM.abort()};
@@ -62,6 +63,18 @@ test('Admin add-row and Popup work with the pinned grid API and save all new veh
         w.openAddModal();for(const [index,value]of [[1,'POPUP'],[2,'CUSTOM'],[3,'ACTIVE'],[4,'BRAND'],[5,'MODEL']])d.getElementById('add-input-'+index).value=value;
         w.submitAddForm();await w.saveCurrentMaster();assert.equal(f.rows.trucks.find(row=>row[1]==='POPUP')[2],'CUSTOM');
         assert.deepEqual(f.actions,['insert_row','insert_row']);assert.equal(w.adminTest.store.dirty,false);
+    }finally{await f.close();}
+});
+
+test('staff master workspace keeps two data groups separate from accounts and edits the filtered customer by its stable ID',async()=>{
+    const f=await fixture('master-data.html'),w=f.window,d=w.document;
+    try{
+        await w.switchMasterTab('customers');await f.search('Company B');await w.editMasterCustomer(0);
+        assert.equal(d.getElementById('add-input-3').value,'B');d.getElementById('add-input-4').value='New Bill B';w.submitAddForm();await w.saveCurrentMaster();
+        assert.equal(f.rows.customers.find(row=>row[0]===2)[4],'New Bill B');assert.equal(f.rows.customers.find(row=>row[0]===1)[4],'Bill A');
+        assert.equal(f.posts.at(-1).body.data.length,1);assert.equal(f.posts.at(-1).body.data[0][0],2);
+        const count=f.posts.length;await w.switchMasterTab('roles');await w.saveCurrentMaster();assert.equal(f.posts.length,count);
+        await w.switchMasterTab('customers');w.openAddModal();d.getElementById('add-input-2').value='';d.getElementById('add-input-3').value='';w.submitAddForm();assert.equal(d.getElementById('add-modal').classList.contains('hidden'),false);
     }finally{await f.close();}
 });
 test('search/add keep edited hidden trucks, and filtered deletes save only the selected ID',async()=>{

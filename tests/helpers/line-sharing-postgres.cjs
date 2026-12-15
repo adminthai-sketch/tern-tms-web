@@ -1,0 +1,65 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const core=require('../../lib/line-core'),monitor=require('../../lib/line-monitor'),shares=require('../../lib/line-shares'),{sendShare}=require('../../lib/line-send');
+module.exports=async function verify(db){
+    const savedKey=process.env.LINE_CREDENTIALS_KEY,originalFetch=global.fetch;process.env.LINE_CREDENTIALS_KEY=Buffer.alloc(32,7).toString('base64');
+    let released=0;const query=async(sql,args)=>{const result=await db.query(sql,args);return {...result,rowCount:result.affectedRows??result.rows.length};},pool={query,connect:async()=>({query,release(){released++;}})};
+    try{
+        await db.exec(`CREATE TABLE users(id integer PRIMARY KEY);INSERT INTO users VALUES(1);
+            CREATE TABLE customers(id integer PRIMARY KEY,short_name text,customer_name text);INSERT INTO customers VALUES(1,'ABC','ลูกค้า A'),(2,'OTHER','ลูกค้า B');
+            CREATE TABLE bookings(booking_no varchar(50) PRIMARY KEY,customer_id integer,mode text,job_type text,run_date date,origin text,factory text,destination text);
+            INSERT INTO bookings VALUES('BK-A',1,'EXPORT','CONTAINER','2026-12-15','ลาน','โรงงาน','ท่า'),('BK-B',1,'IMPORT','CONTAINER','2026-12-15','ท่า','โรงงาน','ลาน'),('BK-OTHER',2,'EXPORT','CONTAINER','2026-12-15','X','Y','Z');
+            CREATE TABLE shipment_operations(order_id text PRIMARY KEY,booking_no text,leg1_completed boolean,leg2_completed boolean,leg3_completed boolean,actual_return_date timestamp);
+            INSERT INTO shipment_operations VALUES('A1','BK-A',true,true,true,NULL),('A2','BK-A',true,true,false,NULL),('B1','BK-B',true,false,false,NULL),('X1','BK-OTHER',false,false,false,NULL);
+            CREATE TABLE shipment_legs(order_id text,step_no integer,completed boolean,activity_status text,PRIMARY KEY(order_id,step_no));
+            CREATE TABLE shipment_containers(order_id text,container_position integer,container_no text);INSERT INTO shipment_containers VALUES('A1',1,'CONT1'),('A1',2,'CONT2');
+            CREATE TABLE shipment_stops(order_id text,position integer,segment text,completed boolean,location text);
+            CREATE TABLE financials(order_id text PRIMARY KEY,trans_fee numeric);INSERT INTO financials VALUES('A1',999999);`);
+        await db.exec(fs.readFileSync('sql/015-line-messaging.sql','utf8'));await db.exec(fs.readFileSync('sql/016-line-customer-sharing.sql','utf8'));
+        await db.exec(fs.readFileSync('sql/016-line-customer-sharing.sql','utf8'));
+        const channel=(await query("INSERT INTO line_channels(channel_id,name,bot_user_id,is_active) VALUES('123','OA test',$1,true) RETURNING *",['U'+'a'.repeat(32)])).rows[0];
+        await query('INSERT INTO line_connections(channel_id,token_ciphertext,secret_ciphertext,send_enabled) VALUES($1,$2,$3,true)',[channel.id,core.encrypt('fake-token','123:token'),core.encrypt('a'.repeat(32),'123:secret')]);
+        const recipient=(await query("INSERT INTO line_recipients(channel_id,recipient_type,external_id,audience,customer_id,connection_status,is_enabled,approved_by,approved_at) VALUES($1,'user',$2,'customer',1,'active',true,1,now()) RETURNING *",[channel.id,'U'+'b'.repeat(32)])).rows[0];
+        const handlers={},adminContext={module:{exports:{}},require:name=>name==='express'?{Router:()=>({get:(p,...fn)=>handlers['GET '+p]=fn.at(-1),post:(p,...fn)=>handlers['POST '+p]=fn.at(-1),put:(p,...fn)=>handlers['PUT '+p]=fn.at(-1)})}:name==='../config/db'?pool:name==='../lib/session'?{requirePermission:()=>()=>{}}:core};
+        vm.runInNewContext(fs.readFileSync('routes/line-admin.js','utf8'),adminContext);
+        const response=()=>({code:200,setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;return this;}});
+        global.fetch=async()=>({ok:true,status:200,json:async()=>({userId:'U'+'e'.repeat(32),basicId:'@new-test',displayName:'OA second test'})});
+        const newChannel={channel_id:'456',name:'OA second',token:'fake-new-token',secret:'b'.repeat(32),receive_enabled:true,send_enabled:false,is_active:true};
+        const saved=response();await handlers['POST /line/channels']({body:newChannel,sessionUser:{id:1}},saved);assert.equal(saved.body.success,true);
+        const blank=response();await handlers['POST /line/channels']({body:{...newChannel,id:saved.body.id,token:'',secret:''},sessionUser:{id:1}},blank);assert.equal(blank.body.success,true);
+        const safe=response();await handlers['GET /line/admin']({},safe);assert.equal(safe.body.success,true);assert.equal(safe.body.channels.length,2);assert.doesNotMatch(JSON.stringify(safe.body),/fake-new-token|token_ciphertext|secret_ciphertext/);
+        const make=()=>core.transaction(pool,c=>shares.createShare(c,'1',recipient.id,['BK-A','BK-B'],1));
+        await assert.rejects(core.transaction(pool,c=>shares.createShare(c,'1',recipient.id,['BK-A','BK-OTHER'],1)),e=>e.status===409);
+        assert.equal((await query('SELECT count(*)::int AS n FROM line_customer_shares')).rows[0].n,0);
+        const created=await make(),token=new URL(created.url).hash.slice(1),tokenHash=core.hashToken(token);
+        let data=await core.transaction(pool,c=>shares.readShare(c,tokenHash,true));assert.equal(data.bookings.length,2);assert.deepEqual([data.bookings[0].total,data.bookings[0].completed],[2,1]);
+        assert.doesNotMatch(JSON.stringify(data.bookings),/999999|trans_fee|financial|secret|token|ciphertext/);
+        assert.equal(data.bookings[0].orders[0].containers.length,2);
+        // Fully closed Booking vanishes; another open Booking keeps the link alive.
+        await query("UPDATE shipment_operations SET leg3_completed=true WHERE order_id='A2'");
+        data=await core.transaction(pool,c=>shares.readShare(c,tokenHash,true));assert.deepEqual(data.bookings.map(b=>b.booking_no),['BK-B']);
+        await query("UPDATE shipment_operations SET leg3_completed=false WHERE order_id='A2'");
+        data=await core.transaction(pool,c=>shares.readShare(c,tokenHash,true));assert.deepEqual(data.bookings.map(b=>b.booking_no),['BK-B']);
+        await query("UPDATE shipment_operations SET leg3_completed=true WHERE order_id='B1'");
+        data=await core.transaction(pool,c=>shares.readShare(c,tokenHash,true));assert.equal(data.expired,true);
+        await query("UPDATE shipment_operations SET leg3_completed=false WHERE order_id='B1'");
+        assert.equal((await core.transaction(pool,c=>shares.readShare(c,tokenHash,true))).expired,true);
+        const sendable=await make();let pushes=0,body,lastKey;
+        global.fetch=async(url,options)=>{pushes++;body=JSON.parse(options.body);lastKey=options.headers['X-Line-Retry-Key'];assert.equal(url,'https://api.line.me/v2/bot/message/push');return {ok:true,status:200,headers:new Headers({'x-line-request-id':'fixture'})};};
+        assert.equal((await sendShare(pool,sendable.id,1)).accepted,true);assert.equal((await sendShare(pool,sendable.id,1)).already_sent,true);assert.equal(pushes,1);
+        assert.equal(body.to,recipient.external_id);assert.equal(body.messages[0].type,'flex');assert.ok(lastKey);assert.doesNotMatch(JSON.stringify(body),/999999|token_ciphertext/);
+        const uncertain=await make();let firstKey;
+        global.fetch=async(url,options)=>{firstKey=options.headers['X-Line-Retry-Key'];throw Error('simulated timeout');};assert.equal((await sendShare(pool,uncertain.id,1)).accepted,false);
+        global.fetch=async(url,options)=>{assert.equal(options.headers['X-Line-Retry-Key'],firstKey);return {ok:false,status:409,headers:new Headers({'x-line-accepted-request-id':'first-request'})};};assert.equal((await sendShare(pool,uncertain.id,1)).accepted,true);
+        await query('UPDATE line_customer_shares SET revoked_at=now() WHERE id=$1',[sendable.id]);await assert.rejects(core.transaction(pool,c=>shares.readShare(c,sendable.id)),e=>e.status===410);
+        await query("UPDATE line_recipients SET audience='customer',customer_id=2 WHERE id=$1",[recipient.id]);await assert.rejects(core.transaction(pool,c=>shares.readShare(c,uncertain.id)),e=>e.status===410);
+        // Verified webhook metadata is idempotent, defaults unassigned, ignores stale unblock events.
+        const context={module:{exports:{}},Date,require:name=>name==='node:crypto'?require('node:crypto'):name==='express'?{Router:()=>({post(){}})}:name==='../config/db'?pool:core};
+        vm.runInNewContext(fs.readFileSync('routes/line-webhook.js','utf8'),context);const receive=context.module.exports.receive;
+        const event={source:{type:'group',groupId:'C'+'d'.repeat(32)},webhookEventId:'event1',timestamp:Date.now(),type:'join'};
+        await core.transaction(pool,c=>receive(c,channel,[event,event]));let found=(await query('SELECT * FROM line_recipients WHERE external_id=$1',[event.source.groupId])).rows[0];assert.equal(found.audience,'unassigned');assert.equal(found.is_enabled,false);
+        await core.transaction(pool,c=>receive(c,channel,[{...event,type:'leave',timestamp:event.timestamp+100,webhookEventId:'event2'},{...event,webhookEventId:'event3'}]));
+        found=(await query('SELECT * FROM line_recipients WHERE external_id=$1',[event.source.groupId])).rows[0];assert.equal(found.connection_status,'left');
+        assert.equal((await query('SELECT count(*)::int AS n FROM line_webhook_events')).rows[0].n,3);assert.ok(released>=15);
+        return {passed:12};
+    }finally{global.fetch=originalFetch;if(savedKey===undefined)delete process.env.LINE_CREDENTIALS_KEY;else process.env.LINE_CREDENTIALS_KEY=savedKey;}
+};

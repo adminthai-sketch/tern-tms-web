@@ -73,6 +73,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (currentPath.includes('/admin')) {
         isAllowed = isAdmin;
         pageName = "จัดการข้อมูลหลังบ้าน";
+    } else if (currentPath === '/line-share.html') {
+        isAllowed=p.dispatch||p.monitor||p.billing||isAdmin;
+        pageName='ส่งสรุปให้ลูกค้า';
     } else if (currentPath === '/booking-monitor.html' || currentPath.includes('/monitor')) {
         isAllowed = p.monitor || p.billing || isAdmin;
         pageName = 'มอนิเตอร์';

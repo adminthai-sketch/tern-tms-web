@@ -9,6 +9,8 @@ const app = express();
 
 // Middlewares
 app.use(cors());
+// LINE signatures must use the exact original bytes, before JSON parsing.
+app.use('/api/line/webhook',express.raw({type:'application/json',limit:'1mb'}),require('./routes/line-webhook'));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
@@ -27,6 +29,8 @@ app.use('/api/billing', billingRoutes);
 app.use('/api', require('./routes/analytics'));
 app.use('/api', require('./routes/customer-analytics'));
 app.use('/api', require('./routes/monitor-billing'));
+app.use('/api', require('./routes/line-admin'));
+app.use('/api', require('./routes/line-sharing'));
 
 app.use('/api', authRoutes);
 app.use('/api', require('./routes/container-sizes'));

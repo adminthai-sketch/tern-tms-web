@@ -1,9 +1,10 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
-async function page(path,scripts,fetcher){
+async function page(path,scripts,fetcher,setup){
     const {Window}=await import('happy-dom'),w=new Window({url:'http://tms.local/'+path,settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
     w.document.write(fs.readFileSync('public/'+path.split(/[?#]/)[0],'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,''));w.document.close();await new Promise(r=>setTimeout(r,10));
     w.localStorage.setItem('tms_user','{"role":"ADMIN"}');w.Option=function(text,value){const e=w.document.createElement('option');e.textContent=text;e.value=value;return e;};
     const calls=[];w.fetch=async(url,options)=>{calls.push({url:String(url),options});const result=await fetcher(String(url),options);return {ok:result.status===undefined||result.status===200,status:result.status||200,json:async()=>result};};
+    if(setup)setup(w);
     for(const script of scripts)w.eval(fs.readFileSync('public/js/'+script+'.js','utf8'));w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
     const flush=()=>new Promise(r=>setTimeout(r,20));await flush();return {w,d:w.document,calls,flush,close:()=>w.happyDOM.abort()};
 }
@@ -59,5 +60,21 @@ test('customer page sends only opaque token, hides stale work after expiry and k
     try{
         assert.equal(env.d.querySelectorAll('#customer-monitor-bookings article').length,1);assert.equal(env.d.querySelector('#customer-monitor-name img'),null);
         expired=true;env.d.getElementById('customer-monitor-refresh').click();await env.flush();assert.equal(env.d.querySelectorAll('#customer-monitor-bookings article').length,0);assert.match(env.d.getElementById('customer-monitor-status').textContent,/หมดอายุ/);assert.equal(env.d.getElementById('customer-monitor-refresh').disabled,true);
+    }finally{await env.close();}
+});
+test('embedded share uses the same explicit preview and send flow, reports busy state to its own origin, and Escape returns to dispatch',async()=>{
+    const messages=[];let finishPreview;
+    const env=await page('line-share.html?customer_id=1&booking=BK-A&embed=dispatch',['session-login','line-monitor-view','line-share'],async url=>{
+        if(url.endsWith('sharing-options'))return {success:true,customers:[{id:1,short_name:'ABC'}],recipients:[{id:'7',customer_id:1,name:'กลุ่ม ABC',channel_name:'OA',recipient_type:'group',send_enabled:true}],shares:[]};
+        if(url.includes('customer-bookings'))return {success:true,data:[booking]};
+        if(url.endsWith('share-preview'))return new Promise(resolve=>finishPreview=()=>resolve({success:true,data:[booking]}));
+        throw Error('unexpected '+url);
+    },w=>Object.defineProperty(w,'parent',{configurable:true,value:{postMessage:(data,origin)=>messages.push({data:JSON.parse(JSON.stringify(data)),origin})}}));
+    try{
+        assert.equal(env.d.documentElement.classList.contains('line-share-embedded'),true);assert.equal(env.calls.some(c=>c.options?.method==='POST'),false);
+        env.d.getElementById('line-share-preview').click();await env.flush();assert.deepEqual(messages.at(-1),{data:{type:'tms:line-share-busy',busy:true},origin:'http://tms.local'});
+        finishPreview();await env.flush();assert.deepEqual(messages.at(-1),{data:{type:'tms:line-share-busy',busy:false},origin:'http://tms.local'});assert.equal(env.d.getElementById('line-share-create').disabled,false);
+        env.d.dispatchEvent(new env.w.KeyboardEvent('keydown',{key:'Escape'}));assert.deepEqual(messages.at(-1),{data:{type:'tms:line-share-close'},origin:'http://tms.local'});
+        assert.equal(env.calls.some(c=>c.url.endsWith('/send')),false);
     }finally{await env.close();}
 });

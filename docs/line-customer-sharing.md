@@ -15,6 +15,8 @@
    - ผู้รับ LINE หนึ่งรายผูกได้หนึ่งลูกค้า ลูกค้าหนึ่งรายมีผู้รับส่วนตัว/กลุ่มหลายรายได้
    - ปุ่มดึงชื่อจาก LINE ช่วยระบุผู้ใช้หรือกลุ่ม ไม่ต้องเดา external ID
 3. **จัดรถ → ส่งสรุปให้ลูกค้า** (`line-share.html`)
+   - เปิดเป็นป๊อปอัปในหน้าจัดรถ ไม่เปลี่ยนหน้าหลัก ปิดด้วยปุ่ม “ปิด” หรือ Escape แล้วกลับไปตารางตำแหน่งเดิม
+   - ใช้หน้าส่งสรุปเดิมภายในป๊อปอัป มี “เปิดหน้าเต็ม” หากต้องการใช้แยกแท็บ
    - บันทึกข้อมูลที่กำลังแก้ก่อนเปิดหน้าส่ง
    - ถ้ามีแถวติ๊ก ใช้แถวที่ติ๊ก มิฉะนั้นใช้แถวตามตัวกรอง ต้องเป็นลูกค้าเดียว
    - เติมลูกค้าและ Booking ให้ เลือกผู้รับที่จับคู่ไว้ ดูตัวอย่าง แล้วสร้างลิงก์
@@ -84,6 +86,7 @@ node tests/run-line-sharing.cjs <path-to-installed-@electric-sql/pglite>
 - `lib/line-core.js`: เข้ารหัส/ถอดรหัส, transaction และคำขอไป LINE
 - `lib/line-send.js`: จองงานส่ง, ใช้ retry key และเก็บผล
 - `public/line-share.html`, `public/js/line-share.js`: เลือก Booking / preview / ส่ง
+- `public/js/modules/booking/workspace-line-share.js`, `public/css/dispatch-line-share.css`: ป๊อปอัปจากหน้าจัดรถ เก็บตัวกรอง/ตำแหน่งตาราง และคงคำขอที่กำลังส่งไว้เมื่อปิดหน้าต่าง
 - `public/customer-monitor.html`, `public/js/customer-monitor.js`, `public/js/line-monitor-view.js`: หน้าที่ลูกค้าเห็น
 - `sql/016-line-customer-sharing.sql`: migration เพิ่มเติม
 

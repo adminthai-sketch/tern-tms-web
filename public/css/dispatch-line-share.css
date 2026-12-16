@@ -1,0 +1,102 @@
+.dispatch-line-share-dialog {
+    width:min(1320px,96vw);
+    height:92vh;
+    height:92dvh;
+    max-width:96vw;
+    max-height:96vh;
+    max-height:96dvh;
+    padding:0;
+    border:1px solid #cde8df;
+    border-radius:18px;
+    background:#f2f7f8;
+    box-shadow:0 24px 80px #0f29433d;
+    overflow:hidden;
+    color:#123d43;
+    font-family:Prompt,sans-serif;
+}
+.dispatch-line-share-dialog::backdrop {
+    background:#102d4659;
+}
+.dispatch-line-share-dialog[open] {
+    display:flex;
+    flex-direction:column;
+}
+.dispatch-line-share-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-shrink:0;
+    gap:16px;
+    padding:15px 20px;
+    border-bottom:1px solid #d2e9df;
+    background:#ecfdf5;
+}
+.dispatch-line-share-heading h2 {
+    margin:0;
+    font-size:19px;
+    font-weight:600;
+    color:#047857;
+}
+.dispatch-line-share-heading p {
+    margin:3px 0 0;
+    font-size:12px;
+    color:#52716c;
+}
+.dispatch-line-share-actions {
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-shrink:0;
+}
+.dispatch-line-share-actions a {
+    color:#047857;
+    font-size:12px;
+    text-decoration:underline;
+    text-underline-offset:3px;
+}
+.dispatch-line-share-close {
+    padding:8px 13px;
+    border:1px solid #add9c9;
+    border-radius:9px;
+    background:#fff;
+    color:#145d4d;
+    font:500 13px Prompt,sans-serif;
+    cursor:pointer;
+}
+.dispatch-line-share-close:hover {
+    background:#d1fae5;
+}
+.dispatch-line-share-close:focus-visible {
+    outline:2px solid #059669;
+    outline-offset:3px;
+}
+.dispatch-line-share-frame {
+    width:100%;
+    flex:1;
+    min-height:0;
+    border:0;
+    background:#f2f7f8;
+}
+@media(max-width:650px) {
+    .dispatch-line-share-dialog {
+        width:98vw;
+        max-width:98vw;
+        height:96vh;
+        height:96dvh;
+        border-radius:12px;
+    }
+    .dispatch-line-share-heading {
+        align-items:flex-start;
+        gap:10px;
+        padding:12px;
+    }
+    .dispatch-line-share-heading p {
+        display:none;
+    }
+    .dispatch-line-share-heading h2 {
+        font-size:16px;
+    }
+    .dispatch-line-share-actions {
+        gap:10px;
+    }
+}

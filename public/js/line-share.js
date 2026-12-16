@@ -1,8 +1,19 @@
 (function(){
+    const embedded=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='dispatch';
+    const tellParent=data=>{if(embedded)window.parent.postMessage(data,location.origin);};
+    if(embedded){
+        document.documentElement.classList.add('line-share-embedded');
+        document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!event.defaultPrevented)tellParent({type:'tms:line-share-close'});});
+    }
     const $=id=>document.getElementById(id),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
     let options={customers:[],recipients:[]},bookings=[],share=null,previewed=false,version=0,selectionVersion=0,admin=false;
     const selected=()=>[...document.querySelectorAll('#line-share-bookings input:checked')].map(e=>e.value);
-    const request=(url,body)=>tmsAuthenticatedRequest(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    let pendingRequests=0;
+    async function request(url,body){
+        pendingRequests++;tellParent({type:'tms:line-share-busy',busy:true});
+        try{return await tmsAuthenticatedRequest(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}
+        finally{pendingRequests--;tellParent({type:'tms:line-share-busy',busy:pendingRequests>0});}
+    }
     function status(text,bad=false){$('line-share-status').textContent=text;$('line-share-status').classList.toggle('error',bad);}
     function reset(){selectionVersion++;share=null;previewed=false;$('line-share-url').value='';$('line-share-send').textContent='ส่งทาง LINE';for(const action of ['create','copy','send','revoke'])$('line-share-'+action).disabled=true;$('line-share-card').hidden=true;$('line-share-monitor-preview').replaceChildren();$('line-share-count').textContent='เลือก '+selected().length+' / '+bookings.length+' Booking';}
     function recipients(){const customer=$('line-share-customer').value;$('line-share-recipient').replaceChildren(new Option('เลือกผู้รับที่จับคู่ไว้',''));

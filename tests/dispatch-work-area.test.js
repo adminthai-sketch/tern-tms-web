@@ -42,7 +42,7 @@ test('unsaved cells follow the sorted Order, include zero/null and clear after s
     }finally{await window.happyDOM.abort();}
 });
 
-test('folding Dispatch filters retains the selected tab, Save, typed filters and per-user preference',async()=>{
+test('folding Dispatch details always leaves filters, counters, the selected tab and Save accessible',async()=>{
     const html=fs.readFileSync('public/booking-manage.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'');
     const window=await environment(html),d=window.document;
     try{
@@ -51,6 +51,11 @@ test('folding Dispatch filters retains the selected tab, Save, typed filters and
         window.eval(read('workspace-toolbar'));window.dispatchEvent(new window.Event('DOMContentLoaded'));
         const fold=d.getElementById('dispatch-fold-panel'),panel=d.getElementById('dispatch-filter-panel');
         fold.click();assert.equal(panel.hidden,true);assert.equal(fold.getAttribute('aria-expanded'),'false');
+        assert.match(fold.textContent,/กางรายละเอียด/);
+        for(const id of ['filter-month','filter-run-date','filter-customer','filter-booking-no','global-search','dispatch-progress-summary']){
+            assert.equal(d.getElementById(id).closest('[hidden]'),null,id);
+            assert.equal(panel.contains(d.getElementById(id)),false,id);
+        }
         assert.equal(d.getElementById('filter-customer').value,'BFFS');
         assert.equal(d.getElementById('dispatch-primary-views').closest('[hidden]'),null);
         assert.equal(d.getElementById('btn-save-grid').closest('[hidden]'),null);
@@ -78,5 +83,15 @@ test('horizontal buttons and range stay synchronized with native scrolling and d
         width=400;holder.scrollLeft=0;window.workspaceSyncHorizontal();
         assert.equal(slider.disabled,true);assert.equal(left.disabled,true);assert.equal(right.disabled,true);
         assert.equal(d.getElementById('dispatch-scroll-caption').textContent,'แสดงครบทุกคอลัมน์');
+    }finally{await window.happyDOM.abort();}
+});
+test('saved folded details do not hide filters and opening tools reveals them in one click even when tools were previously expanded',async()=>{
+    const html=fs.readFileSync('public/booking-manage.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,''),window=await environment(html),d=window.document;
+    try{
+        window.workspaceUser={id:7};window.hotGridInstance={refreshDimensions(){}};
+        window.localStorage.setItem('dispatch-panel-folded-7','true');window.localStorage.setItem('dispatch-tools-expanded','true');
+        window.eval(read('workspace-toolbar'));window.dispatchEvent(new window.Event('DOMContentLoaded'));
+        const toggle=d.getElementById('dispatch-toggle-tools');assert.equal(toggle.getAttribute('aria-expanded'),'false');assert.equal(d.getElementById('filter-month').closest('[hidden]'),null);
+        toggle.click();assert.equal(d.getElementById('dispatch-filter-panel').hidden,false);assert.equal(d.getElementById('dispatch-extra-tools').hidden,false);assert.equal(toggle.getAttribute('aria-expanded'),'true');
     }finally{await window.happyDOM.abort();}
 });

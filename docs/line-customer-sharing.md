@@ -21,6 +21,8 @@
    - ถ้ามีแถวติ๊ก ใช้แถวที่ติ๊ก มิฉะนั้นใช้แถวตามตัวกรอง ต้องเป็นลูกค้าเดียว
    - เติมลูกค้าและ Booking ให้ เลือกผู้รับที่จับคู่ไว้ ดูตัวอย่าง แล้วสร้างลิงก์
    - คัดลอกลิงก์เอง หรือกดส่ง LINE อย่างชัดเจน ไม่มีการส่งอัตโนมัติจากการบันทึก/ดูตัวอย่าง
+   - ข้อความ LINE เป็น Flex Message หัวสีเขียว แสดงชื่อลูกค้า จำนวน Booking/เที่ยวค้าง/เที่ยวเสร็จ เปอร์เซ็นต์ และความคืบหน้า PICK UP / DELIVERY / RETURN
+   - แสดงรายละเอียดไม่เกิน 5 Booking ในการ์ด พร้อมจำนวนที่เหลือและปุ่มเปิดดูทั้งหมด ตัวอย่างในเว็บใช้ชุดข้อมูลเดียวกับข้อความ LINE ไม่แสดงการเงิน
    - มีประวัติลิงก์ล่าสุด เปิดลิงก์เดิมได้ แอดมินยกเลิกลิงก์ได้
 4. **หน้าลูกค้า** (`customer-monitor.html`)
    - การ์ดสรุป Booking, เสร็จ/ทั้งหมด, PICK UP / DELIVERY / RETURN และรายละเอียดเที่ยว/เบอร์ตู้
@@ -86,6 +88,7 @@ node tests/run-line-sharing.cjs <path-to-installed-@electric-sql/pglite>
 - `lib/line-core.js`: เข้ารหัส/ถอดรหัส, transaction และคำขอไป LINE
 - `lib/line-send.js`: จองงานส่ง, ใช้ retry key และเก็บผล
 - `public/line-share.html`, `public/js/line-share.js`: เลือก Booking / preview / ส่ง
+- `public/js/line-message.js`, `public/css/line-message.css`: สร้าง JSON ของ Flex Message และแสดงตัวอย่างการ์ดจากรูปแบบข้อมูลเดียวกัน
 - `public/js/modules/booking/workspace-line-share.js`, `public/css/dispatch-line-share.css`: ป๊อปอัปจากหน้าจัดรถ เก็บตัวกรอง/ตำแหน่งตาราง และคงคำขอที่กำลังส่งไว้เมื่อปิดหน้าต่าง
 - `public/customer-monitor.html`, `public/js/customer-monitor.js`, `public/js/line-monitor-view.js`: หน้าที่ลูกค้าเห็น
 - `sql/016-line-customer-sharing.sql`: migration เพิ่มเติม

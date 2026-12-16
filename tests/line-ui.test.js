@@ -35,7 +35,7 @@ test('LINE admin masks saved credentials, preserves blank values and never sends
     }finally{await env.close();}
 });
 test('customer share uses selected Booking, requires preview, and sends only on the explicit send button',async()=>{
-    const env=await page('line-share.html?customer_id=1&booking=BK-A',['session-login','line-monitor-view','line-share'],async(url,options)=>{
+    const env=await page('line-share.html?customer_id=1&booking=BK-A',['session-login','line-monitor-view','line-message','line-share'],async(url,options)=>{
         if(url.endsWith('sharing-options'))return {success:true,customers:[{id:1,short_name:'ABC'}],recipients:[{id:'7',customer_id:1,name:'กลุ่ม ABC',channel_name:'OA',recipient_type:'group',send_enabled:true}],shares:[]};
         if(url.includes('customer-bookings'))return {success:true,data:[booking]};
         if(url.endsWith('share-preview'))return {success:true,data:[booking]};
@@ -64,7 +64,7 @@ test('customer page sends only opaque token, hides stale work after expiry and k
 });
 test('embedded share uses the same explicit preview and send flow, reports busy state to its own origin, and Escape returns to dispatch',async()=>{
     const messages=[];let finishPreview;
-    const env=await page('line-share.html?customer_id=1&booking=BK-A&embed=dispatch',['session-login','line-monitor-view','line-share'],async url=>{
+    const env=await page('line-share.html?customer_id=1&booking=BK-A&embed=dispatch',['session-login','line-monitor-view','line-message','line-share'],async url=>{
         if(url.endsWith('sharing-options'))return {success:true,customers:[{id:1,short_name:'ABC'}],recipients:[{id:'7',customer_id:1,name:'กลุ่ม ABC',channel_name:'OA',recipient_type:'group',send_enabled:true}],shares:[]};
         if(url.includes('customer-bookings'))return {success:true,data:[booking]};
         if(url.endsWith('share-preview'))return new Promise(resolve=>finishPreview=()=>resolve({success:true,data:[booking]}));

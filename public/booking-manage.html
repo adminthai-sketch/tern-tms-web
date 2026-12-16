@@ -76,7 +76,7 @@
 
 <main class="flex-1 p-3 overflow-hidden flex flex-col gap-2 relative">
     <div id="dispatch-toolbar" class="bg-white px-3 py-2 rounded-lg shadow-sm border border-slate-200 flex flex-col gap-2 shrink-0 z-10">
-        <div class="flex flex-wrap justify-between items-center gap-2">
+        <div id="dispatch-filter-row" class="flex flex-wrap justify-between items-center gap-2">
             <div class="flex flex-wrap items-center gap-2">
                 <div class="flex items-center gap-1.5 bg-emerald-50 px-2 py-1 rounded border border-emerald-200 h-8">
                     <label class="text-xs font-bold text-emerald-700 flex items-center gap-1"><i class="fa-regular fa-calendar-check"></i> เดือน:</label>
@@ -122,6 +122,7 @@
             </div>
         </div>
         
+        <div id="dispatch-progress-summary" class="dispatch-progress-summary" role="status" aria-live="polite" aria-label="สรุป Booking และเที่ยวตามตัวกรองด้านบน"></div>
         <div id="dispatch-quick-tools" class="flex items-center gap-2 text-xs border-t border-slate-100 pt-2">
             <span class="font-bold text-slate-500"><i class="fa-solid fa-bolt text-amber-500"></i> ตัวกรองด่วน:</span>
             <button id="qf-pending" onclick="setQuickFilter('pending')" class="px-3 py-1 rounded-full border border-slate-300 bg-white hover:bg-blue-50 hover:text-blue-600 font-medium text-slate-600 transition-colors shadow-sm">รอลงเบอร์ตู้</button>
@@ -346,7 +347,10 @@
 <link rel="stylesheet" href="css/dispatch-stations.css?v=20261208">
 <link rel="stylesheet" href="css/dispatch-process.css?v=20261211i">
 <link rel="stylesheet" href="css/dispatch-tabs.css?v=20261210c">
-<link rel="stylesheet" href="css/dispatch-work-area.css?v=20261214d">
+<link rel="stylesheet" href="css/dispatch-work-area.css?v=20261216b">
+<link rel="stylesheet" href="css/dispatch-summary.css?v=20261216b">
+<script src="js/modules/booking/dispatch-summary.js?v=20261216b"></script>
+<script src="js/modules/booking/workspace-summary.js?v=20261216b"></script>
 <script src="js/modules/booking/workspace-stations.js?v=20261214c"></script>
 <script src="js/modules/booking/workspace-containers.js?v=20261210b"></script>
 <script src="js/modules/booking/workspace-fleet-quick.js?v=20261208"></script>
@@ -354,7 +358,7 @@
 <script src="js/modules/booking/workspace-process.js?v=20261211"></script>
 <script src="js/modules/booking/workspace-pending.js?v=20261211"></script>
 <script src="js/modules/booking/workspace-activity.js?v=20261211i"></script>
-<script src="js/modules/booking/workspace-grid.js?v=20261214b"></script>
+<script src="js/modules/booking/workspace-grid.js?v=20261216b"></script>
 <script src="js/modules/booking/workspace-tabs.js?v=20261211c"></script>
 <script src="js/modules/booking/workspace-persistence.js?v=20261208"></script>
 <script src="js/modules/booking/workspace-finance.js?v=20261208"></script>
@@ -363,7 +367,7 @@
 <script src="js/modules/booking/workspace-line-share.js?v=20261216"></script>
 <script src="js/modules/booking/workspace-stops.js?v=20261211h"></script>
 <script src="js/modules/booking/workspace-time.js?v=20261208"></script>
-<script src="js/modules/booking/workspace-toolbar.js?v=20261211g"></script>
+<script src="js/modules/booking/workspace-toolbar.js?v=20261216b"></script>
 <link rel="stylesheet" href="css/dispatch-column-layout.css?v=20261211c">
 <script src="js/modules/booking/column-layout-model.js?v=20261214"></script>
 <script src="js/modules/booking/workspace-layout-dialog.js?v=20261214"></script>

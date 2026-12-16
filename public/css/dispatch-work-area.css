@@ -5,6 +5,8 @@
 .dispatch-pending-legend {font-size:10px;color:#a16207;white-space:nowrap;}
 .dispatch-filter-panel {display:flex;flex-direction:column;gap:5px;border-top:1px solid #edf2f7;padding-top:7px;}
 .dispatch-filter-panel[hidden] {display:none!important;}
+#dispatch-filter-row {padding-top:6px;border-top:1px solid #edf2f7;}
+#dispatch-filter-row>.workspace-view-tabs {margin-left:auto;}
 #dispatch-primary-views {padding-top:3px;}
 #dispatch-station-controls {align-items:flex-start;}
 .dispatch-grid-shell {--dispatch-scroll-height:36px;--dispatch-grid-gap:8px;}

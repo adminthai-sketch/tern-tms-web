@@ -165,6 +165,7 @@ initContainerHandsontable = function(data) {
                     td.replaceChildren(); 
                     const btn = document.createElement('button');
                     btn.innerHTML = '<i class="fa-solid fa-truck-fast"></i> จัดรถ';
+                    if(typeof workspaceMarkCompletedTrip==='function')workspaceMarkCompletedTrip(btn,instance.getSourceDataAtRow(instance.toPhysicalRow(r)));
                     btn.className = 'w-full bg-blue-100 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-300 px-2 py-1 rounded shadow-sm text-[10px] font-bold transition-all';
                     btn.onclick = () => openDispatchModal(r);
                     btn.onmousedown = event => { event.preventDefault(); event.stopPropagation(); };
@@ -201,6 +202,7 @@ initContainerHandsontable = function(data) {
     });
     renderedGrid=hotGridInstance;
     renderDispatchStages(document.getElementById('filter-booking-no').value, data);
+    if(typeof workspaceUpdateProgress==='function')workspaceUpdateProgress();
     if(typeof workspaceScheduleHorizontal==='function')workspaceScheduleHorizontal();
 };
 
@@ -228,6 +230,7 @@ function workspaceTrackChanges(instance,changes,source) {
     if(suggestions.length)instance.setDataAtRowProp(suggestions,'fleet-auto');
     if(typeof workspaceOfferNewFleet==='function')workspaceOfferNewFleet(changes,source);
     editedRowIndices=new Set([...workspaceDirty.keys()]);updateSaveStatusBadge();
+    if(typeof workspaceUpdateProgress==='function')workspaceUpdateProgress();
     queueMicrotask(()=>{if(hotGridInstance===instance)instance.render();});
 }
 

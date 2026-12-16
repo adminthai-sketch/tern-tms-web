@@ -1,0 +1,10 @@
+.dispatch-progress-summary {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;min-height:30px;}
+.dispatch-progress-group {display:flex;align-items:center;gap:8px;padding:5px 9px;border:1px solid #dbe9ef;border-radius:9px;background:#f5fbff;color:#335d78;font:11px Prompt,sans-serif;}
+.dispatch-progress-group>strong {font-size:12px;color:#164e63;}
+.dispatch-progress-value {white-space:nowrap;}
+.dispatch-progress-value b {font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;}
+.dispatch-progress-value.progress-pending {color:#b45309;}
+.dispatch-progress-value.progress-completed {color:#047857;}
+.dispatch-progress-summary>small {font-size:10px;color:#64748b;}
+.dispatch-trip-complete {display:inline-flex;width:15px;height:15px;border-radius:50%;align-items:center;justify-content:center;background:#059669;color:#fff;font:700 11px/1 Prompt,sans-serif;vertical-align:middle;}
+@media(max-width:650px){.dispatch-progress-summary{gap:5px}.dispatch-progress-group{flex:1;gap:7px;padding:5px 7px}.dispatch-progress-summary>small{width:100%}}

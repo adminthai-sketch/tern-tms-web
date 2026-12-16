@@ -31,8 +31,9 @@
             reset();status(bookings.length?'เลือก Booking ที่ให้ลูกค้าเห็น แล้วกดดูตัวอย่าง':'ไม่พบ Booking ที่ยังค้างของลูกค้ารายนี้');
         }catch(e){status(e.message,true);}
     }
-    function card(data){const host=$('line-share-card');host.replaceChildren();host.hidden=false;const box=node('div');box.className='card';box.append(node('h3','TERN TMS · ติดตามงาน'));
-        for(const b of data.slice(0,8))box.append(node('p',b.booking_no+' · เสร็จ '+b.completed+'/'+b.total+' เที่ยว'));box.append(node('span','ดูความคืบหน้างาน →'));host.append(box);
+    function card(data){const host=$('line-share-card');host.hidden=false;
+        const customer=options.customers.find(c=>String(c.id)===$('line-share-customer').value);
+        TmsLineMessage.renderPreview(host,customer?.short_name||customer?.customer_name||'ลูกค้า',data);
     }
     function history(){
         const host=$('line-share-history');host.replaceChildren();

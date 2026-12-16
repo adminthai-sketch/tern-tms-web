@@ -1,0 +1,27 @@
+.line-message-card {max-width:370px;margin:0 auto;background:#fff;border:1px solid #d8e9e1;border-radius:16px;overflow:hidden;color:#123d43;font:13px/1.6 Prompt,sans-serif;}
+.line-message-header {padding:16px 18px;background:#047857;color:#fff;}
+.line-message-header small {display:block;color:#d1fae5;font-size:11px;letter-spacing:1px;}
+.line-message-header>strong {display:block;font-size:20px;margin-top:3px;}
+.line-message-body {padding:18px;}
+.line-message-body h3 {font-size:17px;margin:0 0 12px;overflow-wrap:anywhere;}
+.line-message-metrics {display:flex;gap:8px;padding:12px;background:#f0fdf4;border-radius:12px;}
+.line-message-metrics>div {flex:1;}
+.line-message-metrics strong {display:block;font-size:25px;color:#0f766e;font-variant-numeric:tabular-nums;}
+.line-message-metrics>div:nth-child(2) strong {color:#059669;}
+.line-message-metrics>div:nth-child(3) strong {color:#b45309;}
+.line-message-metrics small,.line-message-muted {font-size:11px;color:#64748b;}
+.line-message-body>.line-message-muted {margin-top:10px;}
+.line-message-booking {border-top:1px solid #e2e8f0;padding:12px 0;margin-top:12px;}
+.line-message-booking-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.line-message-booking-heading strong {overflow-wrap:anywhere;color:#164e63;}
+.line-message-booking-heading small {font-size:10px;color:#047857;white-space:nowrap;}
+.line-message-booking p {margin:4px 0 9px;}
+.line-message-route {font-size:11px;color:#475569;overflow-wrap:anywhere;}
+.line-message-stations {display:flex;gap:8px;}
+.line-message-stations>div {flex:1;}
+.line-message-stations small,.line-message-stations strong {display:block;}
+.line-message-stations small {font-size:10px;}
+.line-message-stations strong {font-size:15px;font-variant-numeric:tabular-nums;}
+.line-message-footer {padding:0 16px 16px;text-align:center;}
+.line-message-cta {display:block;padding:11px;border-radius:8px;background:#047857;color:white;font-weight:500;}
+.line-message-footer>small {display:block;margin-top:9px;color:#64748b;font-size:10px;}

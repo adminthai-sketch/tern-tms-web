@@ -31,7 +31,8 @@ async function workspaceSelectTab(tabId, sectionId) {
         workspaceView=tabId==='overview'?{...workspaceOverviewView}:Object.fromEntries(Object.keys(workspaceGroups).map(key=>[key,section.groups.includes(key)]));
         workspaceRefresh();
         if(typeof document!=='undefined'){
-            document.querySelector('#dispatch-view-select')?.focus({preventScroll:true});
+            const selector=sectionId?`[data-tab="${tabId}"][data-section="${section.id}"]`:`[data-tab="${tabId}"]:not([data-section])`;
+            document.querySelector('#dispatch-view-tabs '+selector)?.focus({preventScroll:true});
         }
     } finally {workspaceTabChanging=false;}
 }
@@ -45,29 +46,32 @@ async function workspaceToggleGroup(key,expanded){
         workspaceOverviewView={...workspaceView};if(typeof workspaceLayoutGroupsChanged==='function')workspaceLayoutGroupsChanged();workspaceRefresh(false);
     }finally{workspaceTabChanging=false;}
 }
-function workspaceRenderViewPicker(select){
-    if(!select)return;
-    select.replaceChildren();
-    for(const tab of workspaceTabDefinitions){
-        const group=tab.sections.length>1?document.createElement('optgroup'):select;
-        if(group!==select)group.label=tab.label;
-        for(const section of tab.sections){
-            const option=document.createElement('option');option.value=tab.id+':'+section.id;
-            option.textContent=tab.sections.length===1?tab.label:tab.label+' · '+section.label;group.append(option);
-        }
-        if(group!==select)select.append(group);
-    }
+function workspaceRenderViewTabs(host){
+    if(!host)return;
+    host.replaceChildren();
     const tab = workspaceTabDefinitions.find(item=>item.id===workspaceActiveTab);
     const sectionId=workspaceTabSections[tab.id]||tab.initial||tab.sections[0].id;
-    select.value=tab.id+':'+sectionId;
-    select.onchange=async()=>{
-        const [tabId,sectionId]=select.value.split(':');
-        try{await workspaceSelectTab(tabId,sectionId);}catch(error){alert(error.message);}
-        finally{workspaceRenderViewPicker(select);}
+    const buttons=(items,selected,sub)=>{
+        const strip=document.createElement('div');strip.className=sub?'dispatch-detail-subtabs':'dispatch-detail-tabs';
+        strip.setAttribute('role','tablist');strip.setAttribute('aria-label',sub?'รายละเอียด '+tab.label:'มุมมองตาราง');
+        for(const item of items){
+            const button=document.createElement('button');button.type='button';button.textContent=item.label;button.className='dispatch-detail-tab';
+            button.setAttribute('role','tab');button.setAttribute('aria-selected',String(item.id===selected));button.setAttribute('aria-controls','container-grid-container');
+            button.dataset.tab=sub?tab.id:item.id;if(sub)button.dataset.section=item.id;
+            button.style.setProperty('--tab-color',sub?tab.color:item.color);
+            button.onclick=()=>workspaceSelectTab(sub?tab.id:item.id,sub?item.id:undefined);strip.append(button);
+        }
+        strip.addEventListener('keydown',event=>{
+            const list=[...strip.querySelectorAll('button')],index=list.indexOf(event.target);if(index<0||!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
+            event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?list.length-1:(index+(event.key==='ArrowRight'?1:-1)+list.length)%list.length;list[next].focus();list[next].click();
+        });
+        return strip;
     };
+    host.append(buttons(workspaceTabDefinitions,tab.id,false));
+    if(tab.sections.length>1)host.append(buttons(tab.sections,sectionId,true));
 }
 function workspaceRenderTabs(host) {
-    host.replaceChildren();workspaceRenderViewPicker(document.getElementById('dispatch-view-select'));
+    host.replaceChildren();workspaceRenderViewTabs(document.getElementById('dispatch-view-tabs'));
     const folds=document.createElement('div');folds.className='dispatch-fold-groups';
     folds.setAttribute('role','group');folds.setAttribute('aria-label','เลือกหมวดคอลัมน์ที่แสดง');
     for(const [key,group]of Object.entries(workspaceGroups)){

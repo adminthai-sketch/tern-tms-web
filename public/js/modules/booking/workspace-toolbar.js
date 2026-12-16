@@ -14,7 +14,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const date=document.getElementById('filter-run-date'),datePicker=date.nextElementSibling;
     dates.append(document.getElementById('filter-month').parentElement,date);
     if(datePicker?.classList.contains('tms-filter'))dates.append(datePicker);
-    const view=node('label','มุมมอง','dispatch-view-picker'),select=node('select');select.id='dispatch-view-select';select.setAttribute('aria-label','เลือกมุมมองตาราง');view.append(select);
+    const view=node('div',undefined,'dispatch-view-tabs');view.id='dispatch-view-tabs';view.setAttribute('aria-label','มุมมองตาราง');
     const fold=node('button',undefined,'dispatch-toggle-tools');fold.type='button';fold.id='dispatch-fold-panel';fold.setAttribute('aria-controls','dispatch-filter-panel');
     fold.title='เปิดตัวกรองลูกค้า Booking ค้นหา และเครื่องมือ · ค่าที่เลือกยังใช้อยู่แม้พับเมนู';
     compact.append(dates,progress,view,fold);

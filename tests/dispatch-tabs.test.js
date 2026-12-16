@@ -64,23 +64,27 @@ test('saving after a tab switch sends the hidden draft to its Order and clears t
     assert.equal(calls[0].body.data[0].order_id,'B');assert.equal(calls[0].body.data[0].leg1_plate,'DRAFT-PLATE');
     assert.equal(vm.runInContext('workspaceDirty.size',ctx),0);assert.equal(badges,1);assert.equal(loaded,1);
 });
-test('compact view picker covers every station subsection and keeps invalid edits and hidden drafts intact',async()=>{
+test('one-click view tabs expose station subsections and keep invalid edits and hidden drafts intact',async()=>{
     const {Window}=await import('happy-dom'),w=new Window({url:'http://tms.local',settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
     try{
-        const d=w.document;d.body.innerHTML='<select id="dispatch-view-select"></select><details id="dispatch-group-menu"><summary>เลือกหมวดที่แสดง</summary><div id="dispatch-station-controls"></div></details>';
+        const d=w.document;d.body.innerHTML='<div id="dispatch-view-tabs"></div><details id="dispatch-group-menu"><summary>เลือกหมวดที่แสดง</summary><div id="dispatch-station-controls"></div></details>';
         let valid=true;const refreshes=[];w.workspaceFinishEditing=async()=>valid;w.alert=()=>{};
         w.workspaceRefresh=reset=>{refreshes.push(reset);w.workspaceRenderTabs(d.getElementById('dispatch-station-controls'));};
         w.eval(read('workspace-grid').split('initContainerHandsontable =')[0]+'\n'+read('workspace-tabs')+'\nwindow.viewTest={state:()=>({tab:workspaceActiveTab,view:workspaceView}),dirty:workspaceDirty};');
-        w.workspaceRenderTabs(d.getElementById('dispatch-station-controls'));const picker=d.getElementById('dispatch-view-select');
-        assert.equal(picker.value,'overview:all');assert.equal(picker.options.length,10);assert.equal(d.querySelector('[role=tablist]'),null);
+        w.workspaceRenderTabs(d.getElementById('dispatch-station-controls'));
+        const selected=()=>d.querySelectorAll('#dispatch-view-tabs [aria-selected=true]');
+        assert.equal(d.querySelectorAll('.dispatch-detail-tabs button').length,6);assert.equal(d.querySelector('select'),null);
+        assert.equal(selected()[0].dataset.tab,'overview');
         w.viewTest.dirty.set('A',{order_id:'A',leg1_driver:'DRAFT'});
         const flush=()=>new Promise(resolve=>setTimeout(resolve,20));
-        picker.value='factory:crew_delivery';picker.dispatchEvent(new w.Event('change'));await flush();
+        d.querySelector('.dispatch-detail-tabs [data-tab=factory]').click();await flush();
+        assert.equal(d.querySelectorAll('.dispatch-detail-subtabs button').length,3);assert.equal(selected()[1].dataset.section,'delivery');
+        d.querySelector('[data-section=crew_delivery]').click();await flush();
         assert.equal(w.viewTest.state().tab,'factory');assert.equal(w.viewTest.state().view.crew_delivery,true);assert.equal(w.viewTest.dirty.get('A').leg1_driver,'DRAFT');
-        valid=false;picker.value='finance:expense';picker.dispatchEvent(new w.Event('change'));await flush();assert.equal(picker.value,'factory:crew_delivery');assert.equal(refreshes.length,1);
+        valid=false;d.querySelector('.dispatch-detail-tabs [data-tab=finance]').click();await flush();assert.equal(selected()[0].dataset.tab,'factory');assert.equal(selected()[1].dataset.section,'crew_delivery');assert.equal(refreshes.length,2);
         valid=true;const checkbox=d.querySelector('[data-group=pickup]');checkbox.checked=false;checkbox.dispatchEvent(new w.Event('change'));await flush();
-        assert.equal(picker.value,'overview:all');assert.equal(w.viewTest.state().view.pickup,false);assert.equal(refreshes.at(-1),false);assert.ok(d.querySelector('[data-group=delivery]'));
+        assert.equal(selected()[0].dataset.tab,'overview');assert.equal(w.viewTest.state().view.pickup,false);assert.equal(refreshes.at(-1),false);assert.ok(d.querySelector('[data-group=delivery]'));
         await w.workspaceSelectTab('finance','expense');d.querySelector('#dispatch-station-controls button').click();await flush();
-        assert.equal(picker.value,'overview:all');assert.ok(Object.values(w.viewTest.state().view).every(Boolean));
+        assert.equal(selected()[0].dataset.tab,'overview');assert.ok(Object.values(w.viewTest.state().view).every(Boolean));
     }finally{await w.happyDOM.abort();}
 });

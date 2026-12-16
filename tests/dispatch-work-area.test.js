@@ -42,7 +42,7 @@ test('unsaved cells follow the sorted Order, include zero/null and clear after s
     }finally{await window.happyDOM.abort();}
 });
 
-test('compact Dispatch defaults to dates, counters and a view picker, while Save stays on the table',async()=>{
+test('compact Dispatch keeps dates, counters and view tabs visible, while Save stays on the table',async()=>{
     const html=fs.readFileSync('public/booking-manage.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'');
     const window=await environment(html),d=window.document;
     try{
@@ -53,7 +53,7 @@ test('compact Dispatch defaults to dates, counters and a view picker, while Save
         const fold=d.getElementById('dispatch-fold-panel'),panel=d.getElementById('dispatch-filter-panel');
         assert.equal(panel.hidden,true);assert.equal(fold.getAttribute('aria-expanded'),'false');
         assert.match(fold.textContent,/กางเมนู/);
-        for(const id of ['filter-month','filter-run-date','dispatch-progress-summary','dispatch-view-select']){
+        for(const id of ['filter-month','filter-run-date','dispatch-progress-summary','dispatch-view-tabs']){
             assert.equal(d.getElementById(id).closest('[hidden]'),null,id);
             assert.equal(panel.contains(d.getElementById(id)),false,id);
         }

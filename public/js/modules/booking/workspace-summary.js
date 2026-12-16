@@ -20,7 +20,7 @@ function workspaceUpdateProgress(){
         }
         group.title=key==='bookings'?'Booking จบครบเมื่อทุกเที่ยวของใบนั้นจบงาน รวมเที่ยวที่ซ่อนด้วยการค้นหา':'จำนวนเที่ยวตามตัวกรองด้านบน ก่อนเลือกเฉพาะงานค้างหรือตัวกรองด่วน';host.append(group);
     }
-    const hint=document.createElement('small');hint.textContent='ตามตัวกรองด้านบน · Booking จบเมื่อครบทุกเที่ยว';host.append(hint);
+    const hint=document.createElement('small');hint.textContent='ตามตัวกรองที่เลือก · Booking จบเมื่อครบทุกเที่ยว';host.append(hint);
 }
 function workspaceMarkCompletedTrip(button,row){
     if(!TmsDispatchSummary.complete(row))return;

@@ -1,4 +1,4 @@
-// Keep the grid visible by default, while preserving the existing tool handlers.
+// One compact work bar; move existing controls instead of rebuilding their values/handlers.
 window.addEventListener('DOMContentLoaded', () => {
     const panel = document.getElementById('dispatch-toolbar');
     const actions = document.getElementById('dispatch-toolbar-actions');
@@ -7,71 +7,47 @@ window.addEventListener('DOMContentLoaded', () => {
     const saveButton = document.getElementById('btn-save-grid');
     const primary = document.getElementById('dispatch-primary-views');
     const section = primary.parentElement;
-    const tools = document.createElement('div');
-    tools.id = 'dispatch-extra-tools';
-    tools.className = 'dispatch-extra-tools';
-    const secondary = document.createElement('div');
-    secondary.className = 'dispatch-secondary-actions';
-    for (const item of [...actions.children]) {
-        if (item.id !== 'btn-save-grid' && !item.getAttribute('onclick')?.includes('exportToExcel')) secondary.append(item);
-    }
-    tools.append(secondary);
     const badge = document.getElementById('save-status-badge');
-    actions.append(badge);
-    tools.append(document.getElementById('dispatch-quick-tools'));
-    for (const item of [...section.children]) {
-        if (item.id !== 'dispatch-primary-views' && item.id !== 'dispatch-booking-summary') tools.append(item);
-    }
-    panel.append(tools);
-    const toggle = document.createElement('button');
-    toggle.id = 'dispatch-toggle-tools'; toggle.type = 'button';
-    toggle.className = 'dispatch-toggle-tools';
-    toggle.setAttribute('aria-controls', tools.id);
-    let expanded = false;
-    try { expanded = localStorage.getItem('dispatch-tools-expanded') === 'true'; } catch {}
-    function render() {
-        tools.hidden = !expanded;
-        toggle.textContent = expanded&&!folded ? '▾ พับเครื่องมือ' : '▸ เครื่องมือเพิ่มเติม';
-        toggle.setAttribute('aria-expanded', String(expanded&&!folded));
-        requestAnimationFrame(() => hotGridInstance?.refreshDimensions());
-    }
-    toggle.onclick = () => {
-        expanded = !expanded;
-        try { localStorage.setItem('dispatch-tools-expanded', String(expanded)); } catch {}
-        render();
-    };
-    actions.append(toggle);
-
-    // Filters and totals remain available; only secondary details/tools can fold.
+    const node=(tag,text,className)=>{const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(className)item.className=className;return item;};
     const compact=document.createElement('div');compact.className='dispatch-compact-actions';
-    const detailPanel=document.createElement('div');detailPanel.id='dispatch-filter-panel';
-    detailPanel.className='dispatch-filter-panel';
-    section.removeChild(primary);
+    const dates=node('div',undefined,'dispatch-date-filters');dates.id='dispatch-date-filters';
+    const date=document.getElementById('filter-run-date'),datePicker=date.nextElementSibling;
+    dates.append(document.getElementById('filter-month').parentElement,date);
+    if(datePicker?.classList.contains('tms-filter'))dates.append(datePicker);
+    const view=node('label','มุมมอง','dispatch-view-picker'),select=node('select');select.id='dispatch-view-select';select.setAttribute('aria-label','เลือกมุมมองตาราง');view.append(select);
+    const fold=node('button',undefined,'dispatch-toggle-tools');fold.type='button';fold.id='dispatch-fold-panel';fold.setAttribute('aria-controls','dispatch-filter-panel');
+    fold.title='เปิดตัวกรองลูกค้า Booking ค้นหา และเครื่องมือ · ค่าที่เลือกยังใช้อยู่แม้พับเมนู';
+    compact.append(dates,progress,view,fold);
+
+    const detailPanel=node('div',undefined,'dispatch-filter-panel');detailPanel.id='dispatch-filter-panel';
     const pendingFilter=primary.querySelector('.workspace-view-tabs');
+    filters.append(document.getElementById('dispatch-quick-tools'));
     if(pendingFilter)filters.append(pendingFilter);
-    detailPanel.append(document.getElementById('dispatch-booking-summary'),tools);
-    compact.append(actions);
-    const legend=document.createElement('span');legend.className='dispatch-pending-legend';legend.textContent='■ สีเหลือง = ยังไม่บันทึก';
-    const fold=document.createElement('button');fold.type='button';fold.id='dispatch-fold-panel';fold.className='dispatch-toggle-tools';
-    fold.setAttribute('aria-controls',detailPanel.id);
-    const key='dispatch-panel-folded-'+(workspaceUser.id||'local');
-    let folded=false;
-    try{folded=localStorage.getItem(key)==='true';}catch{}
-    const renderFold=()=>{
-        detailPanel.hidden=folded;fold.setAttribute('aria-expanded',String(!folded));
-        fold.textContent=folded?'▾ กางรายละเอียด':'▴ พับรายละเอียด';
-        toggle.textContent=expanded&&!folded?'▾ พับเครื่องมือ':'▸ เครื่องมือเพิ่มเติม';
-        toggle.setAttribute('aria-expanded',String(expanded&&!folded));
-        requestAnimationFrame(()=>hotGridInstance?.refreshDimensions());
-    };
-    fold.onclick=()=>{folded=!folded;try{localStorage.setItem(key,String(folded));}catch{}renderFold();};
-    const oldToggle=toggle.onclick;
-    toggle.onclick=()=>{
-        if(folded){folded=false;expanded=true;try{localStorage.setItem(key,'false');localStorage.setItem('dispatch-tools-expanded','true');}catch{}renderFold();render();}
-        else oldToggle();
-    };
-    const saveActions=document.createElement('div');saveActions.id='dispatch-save-actions';saveActions.className='dispatch-save-actions';
-    saveActions.append(badge,saveButton);
-    compact.append(legend,fold,saveActions);panel.replaceChildren(compact,filters,progress,detailPanel,primary);
-    renderFold();render();
+    const tools=node('div',undefined,'dispatch-extra-tools');tools.id='dispatch-extra-tools';
+    tools.append(actions);
+    const groups=node('details',undefined,'dispatch-group-menu');groups.id='dispatch-group-menu';groups.append(node('summary','เลือกหมวดที่แสดง'),primary);actions.append(groups);
+    for(const item of [...section.children]){
+        if(item.id==='dispatch-booking-summary')continue;
+        if(item.tagName==='BUTTON')actions.append(item);
+        else if(item.tagName==='DIV'&&item.querySelector('button'))for(const child of [...item.children])actions.append(child);
+        else tools.append(item);
+    }
+    detailPanel.append(filters,tools,document.getElementById('dispatch-booking-summary'));
+    panel.replaceChildren(compact,detailPanel);
+
+    const dock=node('div',undefined,'dispatch-grid-actions');dock.id='dispatch-grid-actions';
+    const caption=node('div','ตารางเที่ยววิ่ง','dispatch-grid-caption');caption.append(node('small','■ สีเหลือง = ยังไม่บันทึก'));
+    const saveActions=node('div',undefined,'dispatch-save-actions');saveActions.id='dispatch-save-actions';saveActions.append(badge,saveButton);dock.append(caption,saveActions);
+    document.querySelector('.dispatch-grid-shell').prepend(dock);
+    const key='dispatch-toolbar-expanded-v2-'+(workspaceUser.id||'local');let expanded=false;
+    try{expanded=localStorage.getItem(key)==='true';}catch{}
+    function render(){
+        const saved=typeof workspaceCaptureScroll==='function'?workspaceCaptureScroll():null;
+        detailPanel.hidden=!expanded;fold.textContent=expanded?'▴ พับเมนู':'▾ กางเมนู';fold.setAttribute('aria-expanded',String(expanded));
+        if(!expanded)groups.open=false;
+        requestAnimationFrame(()=>{hotGridInstance?.refreshDimensions();if(saved&&typeof workspaceRestoreScroll==='function')workspaceRestoreScroll(saved);if(typeof workspaceScheduleHorizontal==='function')workspaceScheduleHorizontal();});
+    }
+    fold.onclick=()=>{expanded=!expanded;try{localStorage.setItem(key,String(expanded));}catch{}render();};
+    if(typeof workspaceRenderTabs==='function')workspaceRenderTabs(document.getElementById('dispatch-station-controls'));
+    render();
 });

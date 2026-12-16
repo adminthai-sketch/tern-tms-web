@@ -42,29 +42,31 @@ test('unsaved cells follow the sorted Order, include zero/null and clear after s
     }finally{await window.happyDOM.abort();}
 });
 
-test('folding Dispatch details always leaves filters, counters, the selected tab and Save accessible',async()=>{
+test('compact Dispatch defaults to dates, counters and a view picker, while Save stays on the table',async()=>{
     const html=fs.readFileSync('public/booking-manage.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'');
     const window=await environment(html),d=window.document;
     try{
         window.workspaceUser={id:7};window.hotGridInstance={refreshDimensions(){}};
         d.getElementById('filter-customer').value='BFFS';
+        const dateTrigger=d.createElement('div');dateTrigger.className='tms-filter';dateTrigger.innerHTML='<button>วันที่วิ่งงาน · ทั้งหมด</button>';d.getElementById('filter-run-date').after(dateTrigger);
         window.eval(read('workspace-toolbar'));window.dispatchEvent(new window.Event('DOMContentLoaded'));
         const fold=d.getElementById('dispatch-fold-panel'),panel=d.getElementById('dispatch-filter-panel');
-        fold.click();assert.equal(panel.hidden,true);assert.equal(fold.getAttribute('aria-expanded'),'false');
-        assert.match(fold.textContent,/กางรายละเอียด/);
-        for(const id of ['filter-month','filter-run-date','filter-customer','filter-booking-no','global-search','dispatch-progress-summary']){
+        assert.equal(panel.hidden,true);assert.equal(fold.getAttribute('aria-expanded'),'false');
+        assert.match(fold.textContent,/กางเมนู/);
+        for(const id of ['filter-month','filter-run-date','dispatch-progress-summary','dispatch-view-select']){
             assert.equal(d.getElementById(id).closest('[hidden]'),null,id);
             assert.equal(panel.contains(d.getElementById(id)),false,id);
         }
+        for(const id of ['filter-customer','filter-booking-no','global-search','dispatch-toolbar-actions'])assert.equal(panel.contains(d.getElementById(id)),true,id);
         assert.equal(d.getElementById('filter-customer').value,'BFFS');
-        assert.equal(d.getElementById('dispatch-primary-views').closest('[hidden]'),null);
+        assert.equal(dateTrigger.parentElement.id,'dispatch-date-filters');assert.equal(dateTrigger.closest('[hidden]'),null);
         assert.equal(d.getElementById('btn-save-grid').closest('[hidden]'),null);
         assert.equal(d.getElementById('btn-save-grid').parentElement.id,'dispatch-save-actions');
-        assert.equal(d.querySelector('.dispatch-compact-actions').lastElementChild.id,'dispatch-save-actions');
+        assert.equal(d.getElementById('dispatch-save-actions').parentElement.id,'dispatch-grid-actions');
         assert.equal(d.getElementById('dispatch-save-actions').lastElementChild.id,'btn-save-grid');
-        assert.equal(window.localStorage.getItem('dispatch-panel-folded-7'),'true');
-        d.getElementById('dispatch-toggle-tools').click();assert.equal(panel.hidden,false);
-        assert.equal(d.getElementById('dispatch-extra-tools').hidden,false);
+        assert.equal(d.getElementById('dispatch-toggle-tools'),null);
+        fold.click();assert.equal(panel.hidden,false);assert.equal(window.localStorage.getItem('dispatch-toolbar-expanded-v2-7'),'true');
+        fold.click();assert.equal(panel.hidden,true);assert.equal(d.getElementById('filter-customer').value,'BFFS');
     }finally{await window.happyDOM.abort();}
 });
 
@@ -85,13 +87,19 @@ test('horizontal buttons and range stay synchronized with native scrolling and d
         assert.equal(d.getElementById('dispatch-scroll-caption').textContent,'แสดงครบทุกคอลัมน์');
     }finally{await window.happyDOM.abort();}
 });
-test('saved folded details do not hide filters and opening tools reveals them in one click even when tools were previously expanded',async()=>{
+test('folding the menu preserves draft values, grid identity, scroll and per-user expanded preference without filtering or saving',async()=>{
     const html=fs.readFileSync('public/booking-manage.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,''),window=await environment(html),d=window.document;
     try{
-        window.workspaceUser={id:7};window.hotGridInstance={refreshDimensions(){}};
-        window.localStorage.setItem('dispatch-panel-folded-7','true');window.localStorage.setItem('dispatch-tools-expanded','true');
+        window.workspaceUser={id:7};const grid={refreshDimensions(){}};window.hotGridInstance=grid;
+        const restored=[];window.workspaceCaptureScroll=()=>({left:850,top:300});window.workspaceRestoreScroll=state=>restored.push(state);
+        window.applyFilters=()=>assert.fail('folding must not filter');window.saveGridChanges=()=>assert.fail('folding must not save');
+        window.localStorage.setItem('dispatch-toolbar-expanded-v2-7','true');
+        d.getElementById('filter-booking-no').value='["BK-A","BK-B"]';d.getElementById('global-search').value='KEEP';
         window.eval(read('workspace-toolbar'));window.dispatchEvent(new window.Event('DOMContentLoaded'));
-        const toggle=d.getElementById('dispatch-toggle-tools');assert.equal(toggle.getAttribute('aria-expanded'),'false');assert.equal(d.getElementById('filter-month').closest('[hidden]'),null);
-        toggle.click();assert.equal(d.getElementById('dispatch-filter-panel').hidden,false);assert.equal(d.getElementById('dispatch-extra-tools').hidden,false);assert.equal(toggle.getAttribute('aria-expanded'),'true');
+        const toggle=d.getElementById('dispatch-fold-panel');assert.equal(toggle.getAttribute('aria-expanded'),'true');
+        toggle.click();assert.equal(d.getElementById('dispatch-filter-panel').hidden,true);assert.equal(toggle.getAttribute('aria-expanded'),'false');
+        assert.equal(d.getElementById('filter-month').closest('[hidden]'),null);assert.equal(d.getElementById('filter-run-date').closest('[hidden]'),null);
+        assert.equal(d.getElementById('filter-booking-no').value,'["BK-A","BK-B"]');assert.equal(d.getElementById('global-search').value,'KEEP');assert.equal(window.hotGridInstance,grid);
+        assert.ok(restored.length>=2);assert.deepEqual(restored.at(-1),{left:850,top:300});assert.equal(window.localStorage.getItem('dispatch-toolbar-expanded-v2-7'),'false');
     }finally{await window.happyDOM.abort();}
 });

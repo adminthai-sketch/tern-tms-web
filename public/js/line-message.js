@@ -19,7 +19,7 @@
         const label=(value,extra={})=>({type:'text',text:value,wrap:true,...extra});
         const metric=(name,value,color)=>({type:'box',layout:'vertical',flex:1,spacing:'xs',contents:[label(String(value),{size:'xl',weight:'bold',color}),label(name,{size:'xxs',color:'#64748B'})]});
         const body=[label(data.customer,{size:'lg',weight:'bold',color:'#123D43'}),
-            {type:'box',layout:'horizontal',backgroundColor:'#F0FDF4',cornerRadius:'12px',paddingAll:'12px',spacing:'sm',contents:[metric('Booking',data.bookingCount,'#0F766E'),metric('เที่ยวเสร็จ',data.completed,'#059669'),metric('เที่ยวค้าง',data.pending,'#B45309')]},
+            {type:'box',layout:'horizontal',backgroundColor:'#F0F9FF',cornerRadius:'12px',paddingAll:'12px',spacing:'sm',contents:[metric('Booking',data.bookingCount,'#0F4C81'),metric('เที่ยวเสร็จ',data.completed,'#059669'),metric('เที่ยวค้าง',data.pending,'#B45309')]},
             label(`ทั้งหมด ${data.total} เที่ยว · เสร็จแล้ว ${data.percent}%`,{size:'xs',color:'#475569'})];
         for(const item of data.items){
             body.push({type:'separator',color:'#E2E8F0'},
@@ -32,9 +32,9 @@
         }
         if(data.extra)body.push(label(`อีก ${data.extra} Booking · ดูทั้งหมดในลิงก์`,{size:'xs',color:'#64748B'}));
         return [{type:'flex',altText:text(`TERN TMS · ${data.customer} · ${data.bookingCount} Booking · เสร็จ ${data.completed}/${data.total} เที่ยว · ค้าง ${data.pending} เที่ยว`,'',400),contents:{type:'bubble',size:'mega',
-            header:{type:'box',layout:'vertical',backgroundColor:'#047857',paddingAll:'18px',spacing:'xs',contents:[label('TERN TMS',{size:'xs',color:'#D1FAE5',weight:'bold'}),label('สรุปงานขนส่ง',{size:'lg',weight:'bold',color:'#FFFFFF'})]},
+            header:{type:'box',layout:'vertical',backgroundColor:'#0F4C81',paddingAll:'18px',spacing:'xs',contents:[label('TERN TMS',{size:'xs',color:'#DBEAFE',weight:'bold'}),label('สรุปงานขนส่ง',{size:'lg',weight:'bold',color:'#FFFFFF'})]},
             body:{type:'box',layout:'vertical',spacing:'md',paddingAll:'18px',contents:body},
-            footer:{type:'box',layout:'vertical',spacing:'sm',paddingAll:'16px',contents:[{type:'button',style:'primary',color:'#047857',action:{type:'uri',label:'ดูความคืบหน้างาน',uri:url}},label('แตะดูข้อมูลล่าสุด · Booking ที่จบครบจะหยุดแสดง',{size:'xxs',color:'#64748B',align:'center'})]}}}];
+            footer:{type:'box',layout:'vertical',spacing:'sm',paddingAll:'16px',contents:[{type:'button',style:'primary',color:'#0284C7',action:{type:'uri',label:'ดูความคืบหน้างาน',uri:url}},label('แตะดูข้อมูลล่าสุด · Booking ที่จบครบจะหยุดแสดง',{size:'xxs',color:'#64748B',align:'center'})]}}}];
     }
     function renderPreview(host,customer,bookings){
         const data=cardData(customer,bookings),d=host.ownerDocument;

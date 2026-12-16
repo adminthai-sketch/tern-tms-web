@@ -4,7 +4,7 @@ const booking={booking_no:'BK-A',mode:'EXPORT',run_date:'2026-12-16',origin:'ล
     stations:{pickup:{done:10,total:10},delivery:{done:9,total:10},return:{done:8,total:10}},trip_fee:99999,iv_no:'INTERNAL-IV',orders:[{driver:'PRIVATE-DRIVER'}]};
 test('LINE Flex card summarizes pending work and station progress with the existing customer URL and no internal fields',()=>{
     const url='https://example.com/customer-monitor.html#opaque',payload=flexMessage('ลูกค้า ABC',[booking,{...booking,booking_no:'CLOSED',closed:true}],url)[0];
-    assert.equal(payload.type,'flex');assert.match(payload.altText,/ค้าง 2 เที่ยว/);assert.equal(payload.contents.header.backgroundColor,'#047857');
+    assert.equal(payload.type,'flex');assert.match(payload.altText,/ค้าง 2 เที่ยว/);assert.equal(payload.contents.header.backgroundColor,'#0F4C81');
     assert.equal(payload.contents.footer.contents[0].action.uri,url);assert.equal(payload.contents.footer.contents[0].action.type,'uri');
     const json=JSON.stringify(payload);for(const expected of ['16/12/2026','โรงงาน ABC','รับตู้','10/10','9/10','8/10','สรุปงานขนส่ง'])assert.ok(json.includes(expected),expected);
     assert.doesNotMatch(json,/99999|INTERNAL-IV|PRIVATE-DRIVER|CLOSED/);

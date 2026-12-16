@@ -31,8 +31,7 @@ async function workspaceSelectTab(tabId, sectionId) {
         workspaceView=tabId==='overview'?{...workspaceOverviewView}:Object.fromEntries(Object.keys(workspaceGroups).map(key=>[key,section.groups.includes(key)]));
         workspaceRefresh();
         if(typeof document!=='undefined'){
-            const selector=sectionId?`[data-tab="${tabId}"][data-section="${section.id}"]`:`[data-tab="${tabId}"]:not([data-section])`;
-            document.querySelector('#dispatch-station-controls '+selector)?.focus({preventScroll:true});
+            document.querySelector('#dispatch-view-select')?.focus({preventScroll:true});
         }
     } finally {workspaceTabChanging=false;}
 }
@@ -46,44 +45,41 @@ async function workspaceToggleGroup(key,expanded){
         workspaceOverviewView={...workspaceView};if(typeof workspaceLayoutGroupsChanged==='function')workspaceLayoutGroupsChanged();workspaceRefresh(false);
     }finally{workspaceTabChanging=false;}
 }
-function workspaceRenderTabs(host) {
+function workspaceRenderViewPicker(select){
+    if(!select)return;
+    select.replaceChildren();
+    for(const tab of workspaceTabDefinitions){
+        const group=tab.sections.length>1?document.createElement('optgroup'):select;
+        if(group!==select)group.label=tab.label;
+        for(const section of tab.sections){
+            const option=document.createElement('option');option.value=tab.id+':'+section.id;
+            option.textContent=tab.sections.length===1?tab.label:tab.label+' · '+section.label;group.append(option);
+        }
+        if(group!==select)select.append(group);
+    }
     const tab = workspaceTabDefinitions.find(item=>item.id===workspaceActiveTab);
     const sectionId=workspaceTabSections[tab.id]||tab.initial||tab.sections[0].id;
-    const buttons=(items,selected,sub)=>{
-        const strip=document.createElement('div');strip.className=sub?'dispatch-detail-subtabs':'dispatch-detail-tabs';
-        strip.setAttribute('role','tablist');strip.setAttribute('aria-label',sub?'รายละเอียด '+tab.label:'ส่วนของเที่ยววิ่ง');
-        items.forEach(item=>{
-            const button=document.createElement('button');button.type='button';button.textContent=item.label;
-            button.className='dispatch-detail-tab';button.setAttribute('role','tab');
-            button.dataset.tab=sub?tab.id:item.id;
-            if(sub)button.dataset.section=item.id;
-            button.setAttribute('aria-selected',String(item.id===selected));button.setAttribute('aria-controls','container-grid-container');
-            button.style.setProperty('--tab-color',sub?tab.color:item.color);
-            button.onclick=()=>workspaceSelectTab(sub?tab.id:item.id,sub?item.id:undefined);
-            strip.append(button);
-        });
-        strip.addEventListener('keydown',event=>{
-            const list=[...strip.querySelectorAll('button')],index=list.indexOf(event.target);
-            if(index<0||!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
-            event.preventDefault();
-            const next=event.key==='Home'?0:event.key==='End'?list.length-1:(index+(event.key==='ArrowRight'?1:-1)+list.length)%list.length;
-            list[next].focus();list[next].click();
-        });
-        return strip;
+    select.value=tab.id+':'+sectionId;
+    select.onchange=async()=>{
+        const [tabId,sectionId]=select.value.split(':');
+        try{await workspaceSelectTab(tabId,sectionId);}catch(error){alert(error.message);}
+        finally{workspaceRenderViewPicker(select);}
     };
-    host.append(buttons(workspaceTabDefinitions,tab.id,false));
-    if(tab.sections.length>1)host.append(buttons(tab.sections,sectionId,true));
-    if(tab.id==='overview'){
-        const folds=document.createElement('div');folds.className='dispatch-fold-groups';
-        folds.setAttribute('role','group');folds.setAttribute('aria-label','กางหรือพับแต่ละหมวด');
-        for(const [key,group]of Object.entries(workspaceGroups)){
-            const button=document.createElement('button');button.type='button';button.className='dispatch-group-fold workspace-zone-'+workspaceColors[key];
-            const open=workspaceView[key]!==false;button.textContent=(open?'▾ ':'▸ ')+group.label;
-            button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',(open?'พับ ':'กาง ')+group.label);
-            button.onclick=()=>workspaceToggleGroup(key);folds.append(button);
-        }
-        const reset=document.createElement('button');reset.type='button';reset.textContent='เปิดทุกหมวด';reset.className='dispatch-group-fold';
-        reset.onclick=async()=>{if(!await workspaceFinishEditing())return;workspaceView=workspaceDefaultView();workspaceOverviewView={...workspaceView};if(typeof workspaceLayoutGroupsChanged==='function')workspaceLayoutGroupsChanged();workspaceRefresh(false);};
-        folds.append(reset);host.append(folds);
+}
+function workspaceRenderTabs(host) {
+    host.replaceChildren();workspaceRenderViewPicker(document.getElementById('dispatch-view-select'));
+    const folds=document.createElement('div');folds.className='dispatch-fold-groups';
+    folds.setAttribute('role','group');folds.setAttribute('aria-label','เลือกหมวดคอลัมน์ที่แสดง');
+    for(const [key,group]of Object.entries(workspaceGroups)){
+        const label=document.createElement('label');label.className='dispatch-group-choice workspace-zone-'+workspaceColors[key];
+        const input=document.createElement('input');input.type='checkbox';input.checked=workspaceView[key]!==false;input.dataset.group=key;input.setAttribute('aria-label','แสดง '+group.label);
+        const caption=document.createElement('span');caption.textContent=group.label;label.append(input,caption);
+        input.onchange=async()=>{await workspaceToggleGroup(key,input.checked);workspaceRenderTabs(host);host.querySelector(`[data-group="${key}"]`)?.focus({preventScroll:true});};
+        folds.append(label);
     }
+    const reset=document.createElement('button');reset.type='button';reset.textContent='เปิดทุกหมวด';reset.className='dispatch-group-fold';
+    reset.onclick=async()=>{if(!await workspaceFinishEditing())return;workspaceActiveTab='overview';workspaceView=workspaceDefaultView();workspaceOverviewView={...workspaceView};if(typeof workspaceLayoutGroupsChanged==='function')workspaceLayoutGroupsChanged();workspaceRefresh(false);};
+    folds.append(reset);host.append(folds);
+    const summary=document.querySelector('#dispatch-group-menu > summary');
+    if(summary)summary.textContent='เลือกหมวดที่แสดง · '+Object.keys(workspaceGroups).filter(key=>workspaceView[key]!==false).length+'/'+Object.keys(workspaceGroups).length;
 }

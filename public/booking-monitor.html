@@ -119,7 +119,8 @@
                 <p class="font-bold text-slate-600 text-sm">กำลังประมวลผลข้อมูล...</p>
             </div>
             <div id="monitor-operational-table" class="overflow-auto flex-1 p-0">
-                <table class="w-full text-left border-collapse">
+                <table class="monitor-station-table w-full text-left border-collapse">
+                    <colgroup><col><col><col><col><col><col><col><col><col><col><col></colgroup>
                     <thead class="bg-slate-800 text-white sticky top-0 z-10 shadow-sm">
                         <tr>
                             <th class="py-2.5 px-3 text-[11px] font-bold uppercase w-12 text-center">ดูตู้</th>
@@ -160,7 +161,7 @@
     <script src="/js/modules/booking/monitor-stations.js?v=20261211i"></script>
     <script src="/js/modules/booking/monitor-route.js?v=20261217"></script>
     <script src="/js/import-dates.js?v=20261217"></script>
-    <link rel="stylesheet" href="/css/monitor-route.css?v=20261217">
+    <link rel="stylesheet" href="/css/monitor-route.css?v=20261217b">
     <script src="/js/modules/booking/monitor-controls.js?v=20261210"></script>
     <script src="/js/modules/booking/monitor-crew.js?v=20261208"></script>
     <script src="/js/session-login.js?v=20261215"></script>
@@ -504,17 +505,18 @@
                 `;
 
                 // Sub-Table
-                html += `<tr id="child-${bk.booking_no}" class="hidden sub-table-row bg-slate-50/80"><td colspan="11" class="p-4 border-b border-slate-200">`;
-                html += `<div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
-                            <table class="w-full text-left">
+                html += `<tr id="child-${bk.booking_no}" class="hidden sub-table-row bg-slate-50/80"><td colspan="11" class="p-0 border-b border-slate-200">`;
+                html += `<div class="monitor-trip-card bg-white border-y border-slate-200 overflow-hidden">
+                            <table class="monitor-station-table monitor-trip-table w-full text-left">
+                                <colgroup><col><col><col><col><col><col><col><col><col><col><col></colgroup>
                                 <thead class="bg-slate-200/50">
                                     <tr>
-                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">Order ID</th>
+                                        <th colspan="2" class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">Order ID</th>
                                         <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">ตู้ / ซีล</th>
                                         <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">รถรับช่วงล่าสุด</th>
-                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">คนขับรับช่วงล่าสุด</th>
-                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">ขั้นตอนหลัก</th>
-                                        <th class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b text-center">จัดการ</th>
+                                        <th colspan="2" class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b">คนขับรับช่วงล่าสุด</th>
+                                        <th colspan="3" class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b text-center">ขั้นตอนหลัก</th>
+                                        <th colspan="2" class="py-1.5 px-3 text-[10px] font-bold text-slate-600 border-b text-center">จัดการ</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">`;
@@ -525,12 +527,12 @@
                     
                     html += `
                         <tr class="hover:bg-slate-50">
-                            <td class="py-2 px-3 font-mono text-[10px] text-slate-500">${o.order_id}</td>
+                            <td colspan="2" class="py-2 px-3 font-mono text-[10px] text-slate-500">${o.order_id}</td>
                             <td class="py-2 px-3 text-[11px] font-bold text-slate-700">${o.container_1_no ? `<a class="text-blue-700 underline" href="/booking-list.html?select=${encodeURIComponent(bk.booking_no)}&amp;month=${encodeURIComponent(String(bk.run_date || "").slice(0, 7))}">${monitorCrewText(o.container_1_no)}</a>` : '<span class="text-slate-400">ยังไม่ได้เบอร์ตู้</span>'} <br><span class="text-[9px] text-slate-400 font-normal">ซีล: ${monitorCrewText(o.seal_1_no) || '-'}</span></td>
                             <td class="py-2 px-3 text-[11px] font-bold text-blue-800">${monitorCrewText(crew.plate) || '<span class="text-slate-300">-</span>'}</td>
-                            <td class="py-2 px-3 text-[11px] text-slate-600">${monitorCrewText(crew.driver) || '<span class="text-slate-300">-</span>'}<br><small>${monitorCrewText(crew.label)}</small></td>
-                            <td class="py-2 px-3">${monitorRouteHtml(o)}</td>
-                            <td class="py-2 px-3 text-center">
+                            <td colspan="2" class="py-2 px-3 text-[11px] text-slate-600">${monitorCrewText(crew.driver) || '<span class="text-slate-300">-</span>'}<br><small>${monitorCrewText(crew.label)}</small></td>
+                            <td colspan="3" class="monitor-route-cell py-2">${monitorRouteHtml(o)}</td>
+                            <td colspan="2" class="py-2 px-3 text-center">
                                 <a href="/booking-manage.html?select=${encodeURIComponent(bk.booking_no)}&amp;month=${encodeURIComponent(String(bk.run_date || "").slice(0, 7))}" class="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white px-2 py-1 rounded text-[10px] font-bold transition-colors border border-blue-200 inline-block shadow-sm">
                                     <i class="fa-solid fa-truck-arrow-right"></i> จัดรถ
                                 </a>

@@ -23,7 +23,8 @@ window.addEventListener('DOMContentLoaded', () => {
     const view=node('div',undefined,'dispatch-view-tabs');view.id='dispatch-view-tabs';view.setAttribute('aria-label','มุมมองตาราง');
     const fold=node('button',undefined,'dispatch-toggle-tools');fold.type='button';fold.id='dispatch-fold-panel';fold.setAttribute('aria-controls','dispatch-filter-panel');
     fold.title='เปิดเครื่องมือและตัวเลือกเพิ่มเติม · วันที่ ลูกค้า Booking และค้นหาใช้งานได้ตลอด';
-    compact.append(dates,progress,view,fold);
+    const viewRow=node('div',undefined,'dispatch-view-row');viewRow.append(view,fold);
+    compact.append(dates,progress,viewRow);
 
     const detailPanel=node('div',undefined,'dispatch-filter-panel');detailPanel.id='dispatch-filter-panel';
     const pendingFilter=primary.querySelector('.workspace-view-tabs');

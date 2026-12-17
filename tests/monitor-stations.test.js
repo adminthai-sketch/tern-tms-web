@@ -66,6 +66,10 @@ test('Monitor summarizes four main columns and shows actual activity in each tri
         assert.doesNotMatch(detail.textContent,/สถานะล่าสุด/);
         assert.match(detail.textContent,/รับช่วง B/);assert.doesNotMatch(detail.textContent,/จัดรอ C/);
         assert.equal(detail.querySelector('tbody tr').children.length,6);
+        const master=d.querySelector('#monitor-operational-table > table'),child=detail.querySelector('.monitor-trip-table');
+        assert.equal(master.querySelector('colgroup').children.length,11);assert.equal(child.querySelector('colgroup').children.length,11);
+        const cells=[...detailRows[0].children];assert.equal(cells.slice(0,4).reduce((total,cell)=>total+cell.colSpan,0),6);
+        assert.equal(cells[4].colSpan,3);assert.equal(cells.reduce((total,cell)=>total+cell.colSpan,0),11);
         assert.doesNotMatch(d.querySelector('main').textContent,/สถานะล่าสุด/);
         const tableBefore=d.getElementById('monitor-tbody').innerHTML;
         d.getElementById('filter-customer').value='ค่าที่กรองไว้';

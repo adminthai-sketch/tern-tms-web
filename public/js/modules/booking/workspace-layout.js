@@ -29,12 +29,15 @@ function workspaceRestoreContainerColumns(layout){
             if(!view.order.includes(field)&&view.order.includes(previous))view.order.splice(view.order.indexOf(previous)+1,0,field);
             previous=field;
         }
+        for(const [field,anchor,before]of [['order_rent_date','order_vgm_cutoff',false],['order_demurrage','order_rent_date',false],['actual_return_date','order_return_cutoff',true],['order_detention_date','order_return_cutoff',false]]){
+            if(!view.order.includes(field)&&view.order.includes(anchor))view.order.splice(view.order.indexOf(anchor)+(before?0:1),0,field);
+        }
     }
     return layout;
 }
 function workspaceLayoutSchema(){
     return [['_checkbox','เลือก'],['_action','จัดรถ'],['order_id','Order ID'],['booking_no','Booking'],
-        ...Object.values(workspaceGroups).flatMap(group=>group.fields).filter(([key])=>!workspaceTableExcluded.has(key))];
+        ...Object.keys(workspaceGroups).flatMap(key=>typeof workspaceStationFields==='function'?workspaceStationFields(key,true):workspaceGroups[key].fields).filter(([key])=>!workspaceTableExcluded.has(key))];
 }
 function workspaceLayoutGroup(field){
     if(['_checkbox','_action'].includes(field))return 'manage';

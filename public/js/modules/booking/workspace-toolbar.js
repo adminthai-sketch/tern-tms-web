@@ -14,9 +14,15 @@ window.addEventListener('DOMContentLoaded', () => {
     const date=document.getElementById('filter-run-date'),datePicker=date.nextElementSibling;
     dates.append(document.getElementById('filter-month').parentElement,date);
     if(datePicker?.classList.contains('tms-filter'))dates.append(datePicker);
+    for(const id of ['filter-customer','filter-booking-no']){
+        const input=document.getElementById(id),picker=input.nextElementSibling;dates.append(input);
+        if(picker?.classList.contains('tms-filter'))dates.append(picker);
+    }
+    dates.append(document.getElementById('global-search'));
+    const clear=filters.querySelector('[onclick="clearAllFilters()"]');if(clear)dates.append(clear);
     const view=node('div',undefined,'dispatch-view-tabs');view.id='dispatch-view-tabs';view.setAttribute('aria-label','มุมมองตาราง');
     const fold=node('button',undefined,'dispatch-toggle-tools');fold.type='button';fold.id='dispatch-fold-panel';fold.setAttribute('aria-controls','dispatch-filter-panel');
-    fold.title='เปิดตัวกรองลูกค้า Booking ค้นหา และเครื่องมือ · ค่าที่เลือกยังใช้อยู่แม้พับเมนู';
+    fold.title='เปิดเครื่องมือและตัวเลือกเพิ่มเติม · วันที่ ลูกค้า Booking และค้นหาใช้งานได้ตลอด';
     compact.append(dates,progress,view,fold);
 
     const detailPanel=node('div',undefined,'dispatch-filter-panel');detailPanel.id='dispatch-filter-panel';

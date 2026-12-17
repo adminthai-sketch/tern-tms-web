@@ -53,11 +53,11 @@ test('compact Dispatch keeps dates, counters and view tabs visible, while Save s
         const fold=d.getElementById('dispatch-fold-panel'),panel=d.getElementById('dispatch-filter-panel');
         assert.equal(panel.hidden,true);assert.equal(fold.getAttribute('aria-expanded'),'false');
         assert.match(fold.textContent,/กางเมนู/);
-        for(const id of ['filter-month','filter-run-date','dispatch-progress-summary','dispatch-view-tabs']){
+        for(const id of ['filter-month','filter-run-date','filter-customer','filter-booking-no','global-search','dispatch-progress-summary','dispatch-view-tabs']){
             assert.equal(d.getElementById(id).closest('[hidden]'),null,id);
             assert.equal(panel.contains(d.getElementById(id)),false,id);
         }
-        for(const id of ['filter-customer','filter-booking-no','global-search','dispatch-toolbar-actions'])assert.equal(panel.contains(d.getElementById(id)),true,id);
+        assert.equal(panel.contains(d.getElementById('dispatch-toolbar-actions')),true);
         assert.equal(d.getElementById('filter-customer').value,'BFFS');
         assert.equal(dateTrigger.parentElement.id,'dispatch-date-filters');assert.equal(dateTrigger.closest('[hidden]'),null);
         assert.equal(d.getElementById('btn-save-grid').closest('[hidden]'),null);

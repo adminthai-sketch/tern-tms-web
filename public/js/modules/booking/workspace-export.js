@@ -4,7 +4,7 @@ function workspaceExportRows(instance, mode, selected) {
 }
 window.exportToExcel = async function() {
     const {dialog} = workspaceDialog('ดาวน์โหลด Excel', 'blue');
-    const allFields=[['order_id','Order ID'],['booking_no','Booking'],...Object.values(workspaceGroups).flatMap(g=>g.fields).filter(([key])=>!key.startsWith('_')),['container_2_no','เบอร์ตู้ 2'],['seal_2_no','SEAL 2'],['tare_2','TARE 2'],['max_gross_2','MAX GROSS 2']];
+    const allFields=[['order_id','Order ID'],['booking_no','Booking'],...Object.keys(workspaceGroups).flatMap(key=>typeof workspaceStationFields==='function'?workspaceStationFields(key,true):workspaceGroups[key].fields).filter(([key])=>!key.startsWith('_')),['container_2_no','เบอร์ตู้ 2'],['seal_2_no','SEAL 2'],['tare_2','TARE 2'],['max_gross_2','MAX GROSS 2']];
     const visibleRows=()=>workspaceExportRows(hotGridInstance,'all',workspaceSelected);
     const picked=()=>workspaceExportRows(hotGridInstance,'selected',workspaceSelected);
     const customerIds=[...new Set(visibleRows().map(r=>r.customer_id).filter(Boolean))];
@@ -78,13 +78,13 @@ window.exportToExcel = async function() {
         try{
             if(workspaceDirty.size&&!await saveGridChanges())return;
             const byId=new Map(rawShipmentList.map(row=>[row.order_id,row]));
-            const rows=ids.map(id=>byId.get(id));
+            const rows=ids.map(id=>{const source=byId.get(id);if(!source)return null;const copy={...source};if(typeof workspacePrepareImport==='function')workspacePrepareImport(copy);return copy;});
             if(rows.some(row=>!row))throw Error('มีเที่ยวเปลี่ยนแปลง กรุณาปิดแล้วเปิดดาวน์โหลดใหม่');
             if(templatesLoaded&&customerId&&!templates.some(t=>String(t.customer_id)===String(customerId))&&confirm('ลูกค้านี้ยังไม่มีรูปแบบ Excel ต้องการบันทึกรูปแบบนี้ไว้ใช้ครั้งถัดไปไหม?')){
                 scope.value=String(customerId);name.value=name.value.trim()||customerName+' Excel';await saveTemplate();
             }
             // aoa_to_sheet stores user text as string cells, never executable formula objects.
-            const sheet=XLSX.utils.aoa_to_sheet([fields.map(k=>allFields.find(([field])=>field===k)[1]),...rows.map(row=>fields.map(key=>row[key]??''))]);
+            const sheet=XLSX.utils.aoa_to_sheet([fields.map(k=>allFields.find(([field])=>field===k)[1]),...rows.map(row=>fields.map(key=>typeof workspaceFieldApplies==='function'&&!workspaceFieldApplies(row,key)?'':row[key]??''))]);
             const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,'Dispatch Data');XLSX.writeFile(book,'TMS_Export_'+Date.now()+'.xlsx');
         }catch(e){alert(e.message);}finally{download.disabled=false;download.textContent=workspaceDirty.size?'บันทึกแล้วดาวน์โหลด Excel':'ดาวน์โหลด Excel';}
     };

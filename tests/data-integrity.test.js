@@ -22,6 +22,7 @@ function routesFor(file, pool) {
             if (name === '../lib/session') return {readSession:()=>null};
             if (name === '../lib/shipment-leg-writes') return require('../lib/shipment-leg-writes');
             if (name === '../lib/dispatch-activity') return require('../lib/dispatch-activity');
+            if (name === '../lib/import-schedule') return require('../lib/import-schedule');
             throw new Error('Unexpected dependency: ' + name);
         }
     };

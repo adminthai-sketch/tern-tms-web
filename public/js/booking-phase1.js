@@ -241,6 +241,7 @@ loadBookingForEdit = async function(bookingNo) {
         if (!response.ok || !result.success || !item) throw new Error('ไม่พบ Booking ที่ต้องการแก้ไข');
         await legacyLoadBooking(bookingNo, item);
         originalBooking = item;
+        if(typeof bookingImportLoad==='function')bookingImportLoad(item);
         document.getElementById('editingOrderId').value = item.id;
         document.getElementById('pCustomer').dataset.customerId = item.customer_id || '';
         document.getElementById('pCustomerId').value = item.customer_id || '';
@@ -289,6 +290,7 @@ function phaseBookingPayload(payload) {
     }
     if (payload.mode === 'EXPORT') delete payload.demurrage;
     payload.agent = document.getElementById(payload.mode === 'IMPORT' ? 'pAgentImp' : 'pAgentExp').value;
+    if(typeof bookingImportPayload==='function')bookingImportPayload(payload);
     return payload;
 }
 

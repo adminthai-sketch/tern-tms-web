@@ -94,4 +94,4 @@ function tmsBookingSummary(orders) {
     return {total:unique.length, containers, counts};
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {tmsOperationStage, tmsOperationDone, tmsOperationProgress, tmsOperationLastLeg, tmsOperationYard, tmsBookingSummary,tmsOperationActualActivity};
+if (typeof module !== 'undefined' && module.exports) module.exports = {tmsOperationStage, tmsOperationDone, tmsOperationProgress, tmsOperationLastLeg, tmsOperationYard, tmsBookingSummary,tmsOperationActualActivity,tmsOperationContainer};

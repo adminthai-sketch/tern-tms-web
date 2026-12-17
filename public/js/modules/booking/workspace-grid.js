@@ -11,13 +11,13 @@ let workspaceMode = ''; // เก็บโหมดงานของ Booking �
 // 🎨 1. ตั้งค่าหมวดหมู่ตารางและสี (แยกรายได้-ค่าใช้จ่าย)
 const workspaceGroups = {
     job: { label: 'ข้อมูลงาน', fields: [['_stage','สถานีปัจจุบัน'],['mode','MODE'],['customer_name','ลูกค้า'],['job_owner','เจ้าของงาน'],['origin','ต้นทาง'],['factory','โรงงาน'],['destination','ปลายทาง'],['container_size','ขนาดตู้']] },
-    pickup: { label: '1. รับตู้', fields: [['leg1_plate','ทะเบียนรถ'],['leg1_driver','คนขับ'],['_accept_pickup','รับช่วงงาน'],['leg1_appointment','CY DATE'],['order_vgm_cutoff','VGM Cutoff'],['leg1_completed','รับตู้แล้ว']] },
+    pickup: { label: '1. รับตู้', fields: [['leg1_plate','ทะเบียนรถ'],['leg1_driver','คนขับ'],['_accept_pickup','รับช่วงงาน'],['leg1_appointment','CY DATE'],['order_vgm_cutoff','VGM Cutoff'],['order_rent_date','IM · RENT DATE'],['order_demurrage','IM · DEMURRAGE (Time)'],['leg1_completed','รับตู้แล้ว']] },
     container: { label: '2. ข้อมูลตู้', fields: [['container_1_no','เบอร์ตู้'],['seal_1_no','SEAL'],['tare_1','TARE'],['max_gross_1','MAX GROSS'],['_container_status','สถานะเบอร์ตู้'],['_container2','ตู้ 2 · รายเที่ยว']] },
     travel_to_factory: { label: '3. เดินทาง', fields: [['_movement_delivery','ไปโรงงาน / ลาน / พัก'],['_stop_pickup','ลานฝากก่อนโรงงาน']] },
     crew_delivery: { label: '4. รถ / คนขับ', fields: [['_copy_delivery','ใช้รถ / คนขับเดิม'],['leg2_plate','ทะเบียนรถไปโรงงาน'],['leg2_driver','คนขับไปโรงงาน'],['_accept_delivery','รับช่วงงาน']] },
     delivery: { label: '5. โรงงาน', fields: [['leg2_appointment','เวลานัดโรงงาน'],['_arrival_delivery','เช็คอินถึงโรงงาน'],['_working_delivery','กำลังบรรจุ / ลงสินค้า'],['leg2_completed','บรรจุ / ลงสินค้าเสร็จ']] },
     travel_to_return: { label: 'เดินทางต่อ', fields: [['_movement_returns','เดินทางต่อ / ลาน / พัก'],['_stop_delivery','ลานฝากหลังโรงงาน'],['_copy_returns','ใช้รถ / คนขับเดิม'],['leg3_plate','ทะเบียนรถส่ง / คืนตู้'],['leg3_driver','คนขับส่ง / คืนตู้'],['_accept_returns','รับช่วงงาน']] },
-    returns: { label: '6. ส่ง / คืนตู้', fields: [['order_return_cutoff','Cutoff Time'],['_waiting_returns','รอลงตู้ / รอคืนตู้'],['leg3_completed','ลงตู้เสร็จ / เสร็จงาน']] },
+    returns: { label: '6. ส่ง / คืนตู้', fields: [['actual_return_date','IM · RETURN DATE & TIME · คืนตู้จริง'],['order_return_cutoff','Cutoff Time'],['order_detention_date','IM · DETENTION DATE · กำหนดคืนตู้'],['_waiting_returns','รอลงตู้ / รอคืนตู้'],['leg3_completed','ลงตู้เสร็จ / เสร็จงาน']] },
     revenue: { label: 'รายได้ (ลูกค้า)', fields: [['trans_fee','ค่าขนส่ง'],['additional_total','รายได้อื่นรวม'],['additional_notes','หมายเหตุรายได้เพิ่ม'],['iv_no','IV']] },
     expense: { label: 'ค่าใช้จ่าย (ต้นทุน)', fields: [['trip_fee','ค่าเที่ยว'],['port_pass_fee','ค่าผ่านท่า'],['shore_fee','ชอร์'],['lift_fee','ยกตู้'],['deposit_fee','ฝากตู้'],['other_expense','ค่าใช้จ่ายอื่น'],['ar_no','AR']] }
 };
@@ -37,7 +37,8 @@ function workspaceGroupLabel(key) {
         travel_to_return: isImport ? 'หลังโรงงาน · ไปคืนตู้ / ลานฝาก / จอดพัก' : 'หลังโรงงาน · ไปท่าเรือ / ลานฝาก / จอดพัก',
         returns: isImport ? 'RETURN · รอคืนตู้ → คืนตู้เสร็จ' : 'RETURN · รอลงตู้ → ลงตู้เสร็จ / เสร็จงาน'
     };
-    return dynamicLabels[key] || workspaceGroups[key].label;
+    if(workspaceMode==='MIXED'&&['pickup','delivery','returns'].includes(key))return ({pickup:'EX รับตู้เปล่า / IM รับตู้หนัก',delivery:'EX โรงงานบรรจุ / IM โรงงานลงสินค้า',returns:'EX ส่งตู้หนักเข้าท่า / IM คืนตู้เปล่าที่ลาน'})[key];
+    return (['pickup','delivery','returns'].includes(key)?(isImport?'IM · ':'EX · '):'')+(dynamicLabels[key] || workspaceGroups[key].label);
 }
 
 // ⏰ 3. ระบบแจ้งเตือนเวลา (VGM / Cutoff)
@@ -72,7 +73,8 @@ function workspaceBuildColumns(all = false) {
     const groups = [{label:'จัดการ',colspan:2},{label:'เลขอ้างอิง',colspan:2}];
     for (const [key, group] of Object.entries(workspaceGroups)) {
         if (all || workspaceView[key] !== false) {
-            const selected = all?group.fields:group.fields.filter(([key])=>!workspaceTableExcluded.has(key));
+            const source=typeof workspaceStationFields==='function'?workspaceStationFields(key,all):group.fields;
+            const selected = all?source:source.filter(([key])=>!workspaceTableExcluded.has(key));
             fields.push(...selected);
             groups.push({label:workspaceGroupLabel(key), colspan:selected.length});
         } else if(typeof workspaceActiveTab==='undefined'||workspaceActiveTab==='overview') {
@@ -98,7 +100,7 @@ function workspaceSummary(row, key) {
 
 initContainerHandsontable = function(data) {
     const modes = [...new Set(data.map(row=>row.mode))];
-    workspaceMode = modes.length === 1 ? modes[0] : 'EXPORT'; // Default EXPORT if mixed/empty
+    workspaceMode = modes.length === 1 ? modes[0] : modes.length?'MIXED':'EXPORT';
     if (hotGridInstance) hotGridInstance.destroy();
     
     const { fields, groups } = workspaceBuildColumns();
@@ -111,6 +113,7 @@ initContainerHandsontable = function(data) {
         for (const [field, fallback] of [['leg1_appointment','cy_date'],['leg2_appointment',row.mode==='IMPORT'?'unload_date':'load_date'],['order_vgm_cutoff','vgm_cutoff'],['order_return_cutoff','cutoff_time']]) {
             if (row[field] == null) row[field] = row[fallback] || null;
         }
+        if(typeof workspacePrepareImport==='function')workspacePrepareImport(row);
         for (const key of Object.keys(workspaceGroups)) row['_summary_'+key] = workspaceSummary(row,key);
     }
     
@@ -127,6 +130,7 @@ initContainerHandsontable = function(data) {
                 column.className += ' workspace-time-cell';
                 column.renderer = workspaceTimeRenderer;
             }
+            if(typeof workspaceImportTimeField==='function'&&workspaceImportTimeField(field))column.renderer=workspaceImportRenderer;
             if (field.startsWith('_copy_')) {
                 column.readOnly = true;
                 column.renderer = workspaceCopyRenderer;
@@ -142,6 +146,9 @@ initContainerHandsontable = function(data) {
             // Render Time Warnings
             if(field === 'order_vgm_cutoff' || field === 'order_return_cutoff') {
                 column.renderer = (instance, td, r, c, p, value, properties) => {
+                    td.classList.remove('deadline-yellow','deadline-red','deadline-overdue');
+                    const sourceRow=instance.getSourceDataAtRow(instance.toPhysicalRow(r));
+                    if(sourceRow.mode==='IMPORT'){Handsontable.renderers.TextRenderer(instance,td,r,c,p,'—',properties);return;}
                     Handsontable.renderers.TextRenderer(instance, td, r, c, p, workspaceFormatDateTime(value), properties);
                     const row = instance.getSourceDataAtRow(instance.toPhysicalRow(r));
                     td.classList.remove('deadline-yellow','deadline-red','deadline-overdue');
@@ -176,7 +183,7 @@ initContainerHandsontable = function(data) {
         }), 
         nestedHeaders: [groups, fields.map(([,label])=>label)], rowHeaders: true, fixedColumnsLeft: 2, width: '100%', height: '100%',
         colWidths: fields.map(([field]) => {
-            const fallback=field.startsWith('_movement_')?205 : field.startsWith('_stop_')?200 : field==='_container2'||field==='additional_notes'?240 : field==='_checkbox'?45 : field==='_action'?90 : field==='additional_total'?170 : field.startsWith('_summary')?220 : field==='order_id'?140 : field==='booking_no'?140 : field.endsWith('_driver')?160 : field.includes('appointment')||field.includes('cutoff')?170 : field.endsWith('_completed')?190 : /^_(arrival|working|waiting)_/.test(field)?170 : field==='_container_status'?150 : 110;
+            const fallback=field.startsWith('_movement_')?205 : field.startsWith('_stop_')?200 : field==='_container2'||field==='additional_notes'?240 : field==='_checkbox'?45 : field==='_action'?90 : field==='additional_total'?170 : field.startsWith('_summary')?220 : field==='order_id'?140 : field==='booking_no'?140 : field.endsWith('_driver')?160 : field.includes('appointment')||field.includes('cutoff')||field.includes('detention')||field==='actual_return_date'||field==='order_demurrage'?220 : field.endsWith('_completed')?190 : /^_(arrival|working|waiting)_/.test(field)?170 : field==='_container_status'?150 : 110;
             return typeof workspaceLayoutWidth==='function'?workspaceLayoutWidth(field,fallback):fallback;
         }),
         rowHeights: index => workspaceContainerRowHeight(renderedGrid,data,index), columnHeaderHeight: [34, 30], wordWrap: false, manualColumnResize: true, columnSorting: true, filters: true, dropdownMenu: true,
@@ -186,13 +193,14 @@ initContainerHandsontable = function(data) {
         afterGetColHeader: workspaceStationHeader,
         beforeKeyDown: workspaceGridKeyDown,
         afterRenderer: workspaceProcessRowStyle,
+        cells(row,col){const field=fields[col]?.[0],item=data[row];return item&&typeof workspaceFieldApplies==='function'&&!workspaceFieldApplies(item,field)?{readOnly:true}:{};},
         afterColumnResize(size,column){if(typeof workspaceRememberColumnWidth==='function')workspaceRememberColumnWidth(this,size,column);if(typeof workspaceScheduleHorizontal==='function')workspaceScheduleHorizontal();},
         afterOnCellMouseDown(event, coords) {
             if(coords.row < 0) return;
             const field = hotGridInstance.colToProp(coords.col);
             const item=hotGridInstance.getSourceDataAtRow(hotGridInstance.toPhysicalRow(coords.row));
             if(field==='_stop_pickup'||field==='_stop_delivery'){openWorkspaceStops(item,{segment:field==='_stop_pickup'?'after_pickup':'after_delivery'});return;}
-            if(event.detail===2 && /(_appointment|_cutoff|actual_.*_date)$/.test(field)){workspaceEditTime(coords.row,field);return;}
+            if(event.detail===2 && (/(_appointment|_cutoff|actual_.*_date)$/.test(field)||(typeof workspaceImportTimeField==='function'&&workspaceImportTimeField(field)))){workspaceEditTime(coords.row,field);return;}
             if(String(field).startsWith('_summary_'))workspaceToggleGroup(field.slice(9),true);
         },
         licenseKey: 'non-commercial-and-evaluation',
@@ -217,6 +225,9 @@ function workspaceTrackChanges(instance,changes,source) {
         if(field==='_checkbox'){if(value)workspaceSelected.add(row.order_id);else workspaceSelected.delete(row.order_id);continue;}
         if(row[field]!==value)writes.push([physical,field,value]);
         const patch=workspaceDirty.get(row.order_id)||{order_id:row.order_id};
+        if(field==='order_detention_date'&&!all.some(change=>change[0]===visual&&change[1]==='order_detention_manual')){
+            patch.order_detention_manual=true;row.order_detention_manual=true;
+        }
         patch[field]=value===''?null:value;workspaceDirty.set(row.order_id,patch);
         affected.add(physical);
     }

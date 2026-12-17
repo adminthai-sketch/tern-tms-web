@@ -13,7 +13,7 @@ test('full column schema preserves the physical process order while individual t
     const ordered=['leg1_completed','container_1_no','_container2','_movement_delivery','_stop_pickup','_copy_delivery','leg2_plate','leg2_appointment','_arrival_delivery','_working_delivery','leg2_completed','_movement_returns','_stop_delivery','_copy_returns','leg3_plate','order_return_cutoff','_waiting_returns','leg3_completed'];
     for(let i=0;i<ordered.length;i++){assert.ok(fields.includes(ordered[i]),ordered[i]);if(i)assert.ok(fields.indexOf(ordered[i])>fields.indexOf(ordered[i-1]),ordered[i]);}
     assert.equal(new Set(fields).size,fields.length);
-    assert.deepEqual(Array.from(vm.runInContext('workspaceGroups.returns.fields.map(item=>item[0])',ctx)),['order_return_cutoff','_waiting_returns','leg3_completed']);
+    assert.deepEqual(Array.from(vm.runInContext('workspaceGroups.returns.fields.map(item=>item[0])',ctx)),['actual_return_date','order_return_cutoff','order_detention_date','_waiting_returns','leg3_completed']);
     assert.match(ctx.workspaceGroupLabel('returns'),/รอลงตู้ → ลงตู้เสร็จ/);
     vm.runInContext("workspaceMode='IMPORT'",ctx);assert.match(ctx.workspaceGroupLabel('returns'),/รอคืนตู้ → คืนตู้เสร็จ/);
 });

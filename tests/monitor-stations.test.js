@@ -48,7 +48,8 @@ test('Monitor summarizes four main columns and shows actual activity in each tri
     window.document.write(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,''));window.document.close();
     await new Promise(resolve=>setTimeout(resolve,10));
     try{
-        for(const file of ['operation-status','monitor-crew','monitor-stations'])window.eval(fs.readFileSync('public/js/modules/booking/'+file+'.js','utf8'));
+        window.eval(fs.readFileSync('public/js/import-dates.js','utf8'));
+        for(const file of ['operation-status','monitor-crew','monitor-stations','monitor-route'])window.eval(fs.readFileSync('public/js/modules/booking/'+file+'.js','utf8'));
         const orders=[row({order_id:'P'}),row({order_id:'D',leg1_completed:true,leg2_activity:'working',leg2_driver:'รับช่วง B',leg2_plate:'B',leg3_driver:'จัดรอ C',leg3_plate:'C',_confirmedCrew:{leg_no:2,plate:'B',driver:'รับช่วง B'}}),
             row({order_id:'R',leg2_completed:true,leg3_activity:'parked'}),row({order_id:'C',leg3_completed:true})].map(o=>({...o,booking_no:'BK',run_date:'2026-12-10'}));
         window.eval(script+'\ncurrentScope="all";rawShipments='+JSON.stringify(orders)+';processAndGroupData();');
@@ -60,7 +61,8 @@ test('Monitor summarizes four main columns and shows actual activity in each tri
         const detailRows=[...detail.querySelectorAll('tbody tr')];
         assert.match(detailRows[1].children[4].textContent,/โรงงาน · กำลังบรรจุ/);
         assert.match(detailRows[2].children[4].textContent,/จอดพักพร้อมตู้/);
-        assert.equal(detailRows[3].children[4].textContent,'ลงตู้เสร็จ');
+        assert.equal(detailRows[3].children[4].querySelector('.monitor-route-caption>span').textContent,'ลงตู้เสร็จ');
+        assert.equal(detailRows[3].children[4].querySelectorAll('.monitor-route-step').length,3);
         assert.doesNotMatch(detail.textContent,/สถานะล่าสุด/);
         assert.match(detail.textContent,/รับช่วง B/);assert.doesNotMatch(detail.textContent,/จัดรอ C/);
         assert.equal(detail.querySelector('tbody tr').children.length,6);

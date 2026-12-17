@@ -136,6 +136,7 @@ window.openDispatchModal = function(rowVisualIndex) {
 
     renderDispatchEndpoint(currentJobMode, jobType);
     workspaceLoadActivityFields(rData);
+    if(typeof workspaceLoadImportModal==='function')workspaceLoadImportModal(rData);
     const modal = document.getElementById('dispatch-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -231,6 +232,7 @@ function readDispatchModalFields() {
     return {
         order_id: currentDispatchOrder.order_id,
         ...workspaceReadActivityFields(),
+        ...(typeof workspaceReadImportModal==='function'?workspaceReadImportModal(currentDispatchOrder):{}),
         booking_no: currentDispatchOrder.booking_no,
         is_drop_only: document.getElementById('is-drop-only').checked,
         
@@ -238,7 +240,7 @@ function readDispatchModalFields() {
         leg1_driver: document.getElementById('modal-leg1-driver').value,
         leg1_appointment: formatDatetimeForDB(document.getElementById('modal-leg1-time').value),
         actual_drop_date: formatDatetimeForDB(document.getElementById('modal-leg1-actual').value),
-        order_vgm_cutoff: formatDatetimeForDB(document.getElementById('modal-leg1-vgm').value),
+        ...(currentDispatchOrder.mode==='IMPORT'?{}:{order_vgm_cutoff:formatDatetimeForDB(document.getElementById('modal-leg1-vgm').value)}),
 
         leg2_plate: document.getElementById('modal-leg2-plate').value,
         leg2_driver: document.getElementById('modal-leg2-driver').value,
@@ -248,7 +250,7 @@ function readDispatchModalFields() {
         leg3_plate: document.getElementById('modal-leg3-plate').value,
         leg3_driver: document.getElementById('modal-leg3-driver').value,
         actual_return_date: formatDatetimeForDB(document.getElementById('modal-leg3-actual').value),
-        order_return_cutoff: formatDatetimeForDB(document.getElementById('modal-leg3-cutoff').value),
+        ...(currentDispatchOrder.mode==='IMPORT'?{}:{order_return_cutoff:formatDatetimeForDB(document.getElementById('modal-leg3-cutoff').value)}),
     };
 }
 

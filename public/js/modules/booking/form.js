@@ -79,7 +79,7 @@ async function loadBookingForEdit(bookingNo) {
                 let cleanStr = String(dtStr).trim().replace(' ', 'T'); 
                 if (cleanStr.length > 16) cleanStr = cleanStr.substring(0, 16);
                 const input = document.getElementById(idBase);
-                if (input) input.value = cleanStr;
+                if (input) input.value = input.type==='date'?cleanStr.slice(0,10):cleanStr;
             };
 
             if (item.mode === 'EXPORT') {

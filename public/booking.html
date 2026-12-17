@@ -207,7 +207,7 @@
                                         <div class="font-bold text-blue-800 mb-2">📦 PICK UP</div>
                                         <div class="space-y-2">
                                             <div><label class="block text-slate-600 mb-1 text-xs">CY DATE & TIME</label><input type="datetime-local" id="pCyImp" class="w-full px-2 py-1 border border-slate-300 rounded text-xs bg-white"></div>
-                                            <div><label class="block text-red-600 font-bold mb-1 text-xs">RENT CUTOFF (Time)</label><input type="datetime-local" id="pRentImp" class="w-full px-2 py-1 border border-red-300 rounded text-xs bg-white"></div>
+                                            <div><label class="block text-red-600 font-bold mb-1 text-xs">IM · RENT DATE</label><input type="date" id="pRentImp" class="w-full px-2 py-1 border border-red-300 rounded text-xs bg-white"></div>
                                             <div><label class="block text-red-600 font-bold mb-1 text-xs">DEMURRAGE (Time)</label><input type="datetime-local" id="pDemImp" class="w-full px-2 py-1 border border-red-300 rounded text-xs bg-white"></div>
                                         </div>
                                     </div>
@@ -217,7 +217,8 @@
                                     </div>
                                     <div class="bg-blue-50/40 p-3 rounded-lg border border-blue-100">
                                         <div class="font-bold text-blue-800 mb-2">🔄 RETURN</div>
-                                        <div><label class="block text-slate-600 mb-1 text-xs">RETURN DATE & TIME</label><input type="datetime-local" id="pReturnImp" class="w-full px-2 py-1 border border-slate-300 rounded text-xs bg-white"></div>
+                                        <div><label class="block text-slate-600 mb-1 text-xs">IM · RETURN DATE & TIME — วัน–เวลาคืนตู้จริง</label><input type="datetime-local" id="pReturnImp" class="w-full px-2 py-1 border border-slate-300 rounded text-xs bg-white"><p class="text-[10px] text-slate-500 mt-1">ข้อมูลอ้างอิงหัว Booking · ยืนยันคืนตู้จริงแยกรายเที่ยวในหน้าจัดรถ</p></div>
+                                        <div class="mt-2"><label class="block text-purple-700 font-bold mb-1 text-xs" for="pDetentionImp">IM · DETENTION DATE — กำหนดคืนตู้เปล่า</label><input type="date" id="pDetentionImp" class="w-full px-2 py-1 border border-purple-300 rounded text-xs bg-white"><div class="flex items-center justify-between gap-2 mt-1"><small id="detention-date-hint" class="text-slate-500">อัตโนมัติ · UNLOAD DATE + 3 วัน</small><button type="button" id="detention-use-auto" class="text-xs text-purple-700 underline">ใช้วันอัตโนมัติ</button></div></div>
                                     </div>
                                 </div>
                             </div>
@@ -360,7 +361,7 @@
                         let cleanStr = String(dtStr).trim().replace(' ', 'T'); 
                         if (cleanStr.length > 16) cleanStr = cleanStr.substring(0, 16);
                         const input = document.getElementById(idBase);
-                        if (input) input.value = cleanStr;
+                if (input) input.value = input.type==='date'?cleanStr.slice(0,10):cleanStr;
                     };
 
                     if (item.mode === 'EXPORT') {
@@ -559,7 +560,9 @@
         </div>
     </dialog>
 
-    <script src="/js/booking-phase1.js?v=20261123d"></script>
+    <script src="/js/import-dates.js?v=20261217"></script>
+    <script src="/js/booking-phase1.js?v=20261217"></script>
+    <script src="/js/booking-import.js?v=20261217"></script>
     <script src="/js/auth.js?v=20261123d"></script>
     <script src="/js/password.js?v=20261123d"></script>
 </body>

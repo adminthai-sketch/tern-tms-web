@@ -5,6 +5,7 @@ const {acceptCompletedLegs}=require('../lib/handoffs');
 const {readSession}=require('../lib/session');
 const {saveShipmentLegPatch}=require('../lib/shipment-leg-writes');
 const {activityPatch,saveDispatchActivity,operationalStatus}=require('../lib/dispatch-activity');
+const importSchedule=require('../lib/import-schedule');
 
 const cleanVal = (val) => (!val || val === '' || val === 'NaN') ? null : String(val).trim();
 const cleanNum = (val) => {
@@ -40,7 +41,7 @@ async function saveBookingDetails(client, b, saved, existing) {
             saved = result.rows[0];
         }
     }
-    return saved;
+    return importSchedule.saveHeader(client,b,saved,existing);
 }
 
 async function selectedCustomer(client, b) {
@@ -233,7 +234,7 @@ router.post('/bookings/header', async (req, res) => {
                 open_gate = COALESCE(EXCLUDED.open_gate, bookings.open_gate), 
                 rent_cutoff = COALESCE(EXCLUDED.rent_cutoff, bookings.rent_cutoff), 
                 demurrage = CASE WHEN $26 THEN EXCLUDED.demurrage ELSE bookings.demurrage END,
-                unload_date = COALESCE(EXCLUDED.unload_date, bookings.unload_date), 
+                unload_date = CASE WHEN $27 THEN EXCLUDED.unload_date ELSE bookings.unload_date END,
                 return_date = COALESCE(EXCLUDED.return_date, bookings.return_date), 
                 job_type = EXCLUDED.job_type, 
                 price_type = EXCLUDED.price_type, 
@@ -248,7 +249,7 @@ router.post('/bookings/header', async (req, res) => {
             getAgentVal(b), cleanVal(b.cy_date), cleanVal(b.vgm_cutoff), cleanVal(b.cutoff_time), cleanVal(b.load_date), cleanVal(b.open_gate),
             cleanVal(b.rent_cutoff), cleanVal(b.demurrage), cleanVal(b.unload_date), cleanVal(b.return_date),
             cleanVal(b.job_type), cleanVal(b.price_type), hasField(b, 'trip_fee') ? priceValue(b.trip_fee) : 0, hasField(b, 'trans_fee') ? priceValue(b.trans_fee) : 0, cleanVal(b.container_size),
-            hasField(b, 'trip_fee'), hasField(b, 'trans_fee'), hasField(b, 'demurrage')
+            hasField(b, 'trip_fee'), hasField(b, 'trans_fee'), hasField(b, 'demurrage'), hasField(b,'unload_date')
         ];
         const saved = await client.query(query, values);
         const header = await saveBookingDetails(client, b, saved.rows[0], existing);
@@ -257,6 +258,7 @@ router.post('/bookings/header', async (req, res) => {
         res.json({ success: true, message: `บันทึกหัวบุคกิ้งเลข ${b.booking_no} เรียบร้อย!` });
     } catch (error) {
         if (client) await client.query('ROLLBACK');
+        error=importSchedule.migrationError(error);
         res.status(error.status || 500).json({ success: false, message: error.message });
     } finally { if (client) client.release(); }
 });
@@ -299,7 +301,7 @@ router.put('/bookings/:id', async (req, res) => {
         }
         for (const field of ['mode', 'run_date', 'job_name', 'job_type', 'origin', 'destination', 'container_size', 'price_type',
             'cy_date', 'vgm_cutoff', 'cutoff_time', 'rent_cutoff', 'load_date', 'unload_date', 'open_gate', 'return_date']) {
-            if (hasField(b, field) && cleanVal(b[field]) !== null) setField(field, cleanVal(b[field]));
+            if (hasField(b, field) && (cleanVal(b[field]) !== null || field==='unload_date')) setField(field, cleanVal(b[field]));
         }
         if (hasField(b, 'demurrage')) setField('demurrage', cleanVal(b.demurrage));
         if (hasField(b, 'customer_id') || hasField(b, 'customer_name')) {
@@ -321,6 +323,7 @@ router.put('/bookings/:id', async (req, res) => {
         res.json({ success: true, message: 'อัปเดตข้อมูลสำเร็จ' });
     } catch (err) {
         if (client) await client.query('ROLLBACK');
+        err=importSchedule.migrationError(err);
         res.status(err.status || 500).json({ success: false, message: err.message });
     } finally { if (client) client.release(); }
 });
@@ -337,7 +340,8 @@ router.get('/shipments', async (req, res) => {
                 (SELECT COALESCE(jsonb_agg(to_jsonb(st) ORDER BY segment DESC,position,stop_id),'[]'::jsonb) FROM shipment_stops st WHERE st.order_id=s.order_id) AS confirmed_stops,
                 b.id AS booking_id, b.mode, b.run_date, b.customer_id, c.short_name AS customer_name,
                 b.origin, b.destination, COALESCE(s.order_container_size, b.container_size) AS container_size, b.job_type, b.agent, b.job_name, b.job_owner, b.factory,
-                b.cy_date, b.vgm_cutoff, b.cutoff_time, b.demurrage, b.load_date, b.unload_date, b.return_date, b.open_gate,
+                b.cy_date, b.vgm_cutoff, b.cutoff_time, b.rent_cutoff, b.demurrage, b.load_date, b.unload_date, b.return_date, b.open_gate,
+                to_jsonb(b)->>'detention_date' AS detention_date, COALESCE((to_jsonb(b)->>'detention_manual')::boolean,false) AS detention_manual,
                 f.trip_fee, f.trans_fee, f.port_pass_fee, f.shore_fee, f.lift_fee, f.deposit_fee, f.advance_fee, f.other_expense,
                 f.iv_no, f.ar_no, to_jsonb(f)->'additional_revenue' AS additional_revenue,
                 container1.container_no AS container_1_no, container1.seal_no AS seal_1_no,
@@ -402,6 +406,7 @@ async function saveDispatchPatch(client, row, actor=null) {
         const completed=`leg${index+1}_completed`;
         if(hasField(patch,field)&&!hasField(patch,completed))patch[completed]=!!patch[field];
     }
+    Object.assign(patch,importSchedule.orderPatch(row,result.rows[0]));
     const order = { ...result.rows[0], ...patch, ...activities };
     patch.overall_status = operationalStatus(order);
     const persisted={...patch};
@@ -545,6 +550,7 @@ router.post('/shipments', async (req, res) => {
         res.json({ success: true, message: 'บันทึกสำเร็จ' });
     } catch (error) {
         if (client) await client.query('ROLLBACK');
+        error=importSchedule.migrationError(error);
         res.status(error.status || 500).json({ success: false, message: error.message });
     } finally { if (client) client.release(); }
 });

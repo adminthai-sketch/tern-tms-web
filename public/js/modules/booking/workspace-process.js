@@ -26,6 +26,11 @@ function workspaceProcessExtraChanges(instance,changes,source) {
     const original=[...changes],extra=new Map();
     const actualFields=['actual_drop_date','actual_load_date','actual_return_date'];
     for(const [visual,field,,value] of original){
+        const actualIndex=actualFields.indexOf(field);
+        if(actualIndex>=0&&!original.some(change=>change[0]===visual&&change[1]===`leg${actualIndex+1}_completed`)){
+            const row=instance.getSourceDataAtRow(instance.toPhysicalRow(visual));
+            if(row)extra.set(visual+':actual-completed',[visual,`leg${actualIndex+1}_completed`,row[`leg${actualIndex+1}_completed`]??false,!!value]);
+        }
         const match=String(field).match(/^leg([123])_(completed|activity)$/);
         if(!match)continue;
         const row=instance.getSourceDataAtRow(instance.toPhysicalRow(visual));if(!row)continue;

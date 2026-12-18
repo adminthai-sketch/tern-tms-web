@@ -573,66 +573,7 @@ window.saveGridSettings = async function() {
 };
 
 window.addNewContainerRow = function() {
-    if (editedRowIndices.size) return alert('กรุณาบันทึกตารางก่อนเพิ่มเที่ยว');
-    const filterBooking = document.getElementById('filter-booking-no').value;
-    if (TmsFilters.values(filterBooking).length > 1) { alert('เลือก Booking เดียวก่อนเพิ่มเที่ยว'); return; }
-    if (!filterBooking) { alert("⚠️ กรุณากรองเลือกเลข Booking ที่ต้องการเพิ่มตู้ในช่องค้นหาด้านบนก่อนครับ!"); return; }
-
-    const templateRow = rawShipmentList.find(r => r.booking_no === filterBooking && (!r.order_id || !r.order_id.includes('ORD-ADD')));
-    if (!templateRow) { alert("❌ ไม่พบข้อมูลตั้งต้นของ Booking นี้ กรุณารีเฟรชหรือติดต่อแอดมินครับ"); return; }
-
-    const timestampID = `ORD-ADD-${Date.now().toString().slice(-4)}`;
-    
-    const newRow = {
-        _checkbox: false,
-        order_id: timestampID,
-        booking_no: filterBooking,
-        
-        run_date: templateRow.run_date,
-        _disp_run_date: templateRow._disp_run_date, 
-        job_name: templateRow.job_name,
-        mode: templateRow.mode,
-        customer_name: templateRow.customer_name,
-        origin: templateRow.origin,
-        destination: templateRow.destination,
-        container_size: templateRow.container_size,
-        price_type: templateRow.price_type,
-        
-        cy_date: templateRow.cy_date,
-        vgm_cutoff: templateRow.vgm_cutoff,
-        cutoff_time: templateRow.cutoff_time,
-        rent_cutoff: templateRow.rent_cutoff,
-        demurrage: templateRow.demurrage,
-        load_date: templateRow.load_date,
-        unload_date: templateRow.unload_date,
-        open_gate: templateRow.open_gate,
-        return_date: templateRow.return_date,
-
-        _disp_cy_date: templateRow._disp_cy_date,
-        _disp_load_date: templateRow._disp_load_date,
-        _disp_return_date: templateRow._disp_return_date,
-
-        vehicle_type: '',
-        trip_fee: templateRow.trip_fee,
-        trans_fee: templateRow.trans_fee,
-        port_pass_fee: 0,
-        shore_fee: 0,
-        lift_fee: 0,
-        deposit_fee: 0,
-        advance_fee: 0,
-        other_expense: 0,
-        remark: '',
-        overall_status: 'รอจัดรถ'
-    };
-
-    rawShipmentList.unshift(newRow); 
-    dispatchStage = 'all';
-    containerQuickFilter = '';
-    document.getElementById('global-search').value = '';
-    applyFilters(); 
-    editedRowIndices.add(0);
-    updateSaveStatusBadge();
-    alert(`✅ สร้างเที่ยววิ่งเพิ่มให้ Booking: ${filterBooking} เรียบร้อยแล้วครับ!`);
+    return workspaceAddBookingOrders();
 };
 
 window.deleteContainerRows = async function() {

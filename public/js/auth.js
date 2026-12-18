@@ -8,6 +8,60 @@ function clearAutofilledSearch(event) {
 document.addEventListener('input', clearAutofilledSearch, true);
 document.addEventListener('focus', clearAutofilledSearch, true);
 
+if (!document.getElementById('tms-menu-access-style')) {
+    const style = document.createElement('link');
+    style.id = 'tms-menu-access-style'; style.rel = 'stylesheet';
+    style.href = '/css/menu-access.css?v=20261218';
+    document.head.append(style);
+}
+
+let tmsAccessNoticeTimer;
+function showMenuAccessNotice() {
+    document.getElementById('tms-access-notice')?.remove();
+    clearTimeout(tmsAccessNoticeTimer);
+    const notice = document.createElement('div');
+    notice.id = 'tms-access-notice'; notice.className = 'tms-access-notice';
+    notice.setAttribute('role', 'alert');
+    const message = document.createElement('span');
+    message.textContent = 'บัญชีนี้ยังไม่มีสิทธิ์เข้าเมนูนี้ กรุณาติดต่อผู้ดูแลระบบ';
+    const close = document.createElement('button');
+    close.type = 'button'; close.textContent = '×'; close.setAttribute('aria-label', 'ปิดข้อความ');
+    close.addEventListener('click', () => notice.remove());
+    notice.append(message, close); document.body.append(notice);
+    tmsAccessNoticeTimer = setTimeout(() => notice.remove(), 7000);
+}
+
+function setMenuAccess(el, allowed) {
+    if (!el.tmsOriginalLink) {
+        el.tmsOriginalLink = {href: el.getAttribute('href'), title: el.getAttribute('title'),
+            role: el.getAttribute('role'), tabindex: el.getAttribute('tabindex')};
+        const guard = event => {
+            if (el.getAttribute('aria-disabled') !== 'true') return;
+            if (event.type === 'keydown' && !['Enter', ' '].includes(event.key)) return;
+            event.preventDefault(); event.stopImmediatePropagation(); showMenuAccessNotice();
+        };
+        el.addEventListener('click', guard, true);
+        el.addEventListener('keydown', guard, true);
+    }
+    el.classList.remove('hidden');
+    el.style.display = el.classList.contains('flex') ? 'flex' : 'block';
+    el.classList.toggle('tms-menu-locked', !allowed);
+    if (allowed) {
+        for (const [name, value] of Object.entries(el.tmsOriginalLink)) {
+            if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
+        }
+        el.removeAttribute('aria-disabled'); el.querySelector('.tms-menu-lock')?.remove();
+    } else {
+        el.removeAttribute('href'); el.setAttribute('aria-disabled', 'true');
+        el.setAttribute('role', 'link'); el.setAttribute('tabindex', '0');
+        el.title = 'บัญชีนี้ยังไม่มีสิทธิ์เข้าเมนูนี้ กรุณาติดต่อผู้ดูแลระบบ';
+        if (!el.querySelector('.tms-menu-lock')) {
+            const lock = document.createElement('span'); lock.className = 'tms-menu-lock';
+            lock.setAttribute('aria-hidden', 'true'); lock.textContent = '🔒'; el.append(lock);
+        }
+    }
+}
+
 // Shared typography for authenticated screens, including third-party table widgets.
 if (!document.getElementById('tms-prompt-font')) {
     const font = document.createElement('link');
@@ -18,14 +72,14 @@ if (!document.getElementById('tms-prompt-font')) {
 // public/js/auth.js
 document.addEventListener('DOMContentLoaded', () => {
     // 1. ตรวจสอบการล็อกอิน (ถ้ายังไม่ล็อกอิน เตะกลับไปหน้า login)
-    const savedUser = localStorage.getItem('tms_user');
-    if (!savedUser) {
+    let user;
+    try { user = JSON.parse(localStorage.getItem('tms_user') || 'null'); } catch {}
+    if (!user?.username) {
         window.location.href = '/login.html';
         return;
     }
 
     // 2. ดึงข้อมูลสิทธิ์และตำแหน่ง
-    const user = JSON.parse(savedUser);
     const p = user.permissions || {};
     const roleUpper = (user.role || '').toUpperCase();
     const isAdmin = p.admin || roleUpper === 'ADMIN';
@@ -45,22 +99,16 @@ document.addEventListener('DOMContentLoaded', () => {
         { id: 'menu-line-customers', allowed: p.line_customers || isAdmin },
         { id: 'menu-monitor', allowed: p.monitor || p.billing || isAdmin },
         { id: 'menu-booking', allowed: p.booking || isAdmin },
-        { id: 'menu-dispatch', allowed: p.dispatch || isAdmin },
+        // Booking staff retain their existing access to the shared dispatch workspace.
+        { id: 'menu-dispatch', allowed: p.dispatch || p.booking || isAdmin },
         { id: 'menu-billing', allowed: p.billing || isAdmin }
     ];
 
     menuConfig.forEach(menu => {
         const el = document.getElementById(menu.id);
         if (el) {
-            if (menu.allowed) {
-                el.classList.remove('hidden');
-                if(menu.id==='menu-monitor'&&p.billing&&!p.monitor&&!isAdmin)el.href='/booking-monitor.html?view=billing';
-                // ให้แสดงผลตามโครงสร้างเดิม (เช่น flex)
-                el.style.display = el.classList.contains('flex') ? 'flex' : 'block';
-            } else {
-                el.classList.add('hidden');
-                el.style.display = 'none';
-            }
+            setMenuAccess(el, !!menu.allowed);
+            if(menu.allowed&&menu.id==='menu-monitor'&&p.billing&&!p.monitor&&!isAdmin)el.href='/booking-monitor.html?view=billing';
         }
     });
 
@@ -85,6 +133,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (currentPath === '/booking-monitor.html' || currentPath.includes('/monitor')) {
         isAllowed = p.monitor || p.billing || isAdmin;
         pageName = 'มอนิเตอร์';
+    } else if (currentPath === '/booking-manage.html') {
+        isAllowed = p.dispatch || p.booking || isAdmin;
+        pageName = 'จัดการตู้และจัดรถ';
     } else if (currentPath.includes('/booking')) {
         isAllowed = p.booking || isAdmin;
         pageName = "สร้างบุคกิ้ง";
@@ -106,6 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // 6. ฟังก์ชัน Global สำหรับกดปุ่ม Logout ออกจากระบบ
 window.logout = function() {
+    window.TmsWelcomeState?.clear();
     localStorage.removeItem('tms_user');
     fetch('/api/logout',{method:'POST'}).finally(()=>{window.location.href='/login.html';});
 };

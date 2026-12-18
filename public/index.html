@@ -7,6 +7,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/css/menu-access.css?v=20261218" id="tms-menu-access-style">
+    <link rel="stylesheet" href="/css/login-welcome.css?v=20261218">
     <script>
         tailwind.config = { theme: { extend: { fontFamily: { sans: ['Prompt', 'sans-serif'] }, colors: { primary: '#0f4c81', bglight: '#f8fafc' } } } }
     </script>
@@ -57,7 +59,7 @@
             </a>
 
             <!-- เมนู 3: จัดการตู้และจัดรถ (Monitor & Dispatch) -->
-            <a href="/booking-manage.html" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:shadow-lg hover:border-emerald-300 transition-all group flex flex-col text-center items-center h-full relative overflow-hidden">
+            <a href="/booking-manage.html" id="menu-dispatch" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:shadow-lg hover:border-emerald-300 transition-all group flex flex-col text-center items-center h-full relative overflow-hidden">
                 <div class="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
                     <i class="fa-solid fa-truck-ramp-box"></i>
                 </div>
@@ -93,8 +95,8 @@
                 <span class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl"><i class="fa-brands fa-line"></i></span>
                 <div><h4 class="font-bold text-slate-800">จับคู่ลูกค้า LINE</h4><p class="text-xs text-slate-500">เลือกผู้รับและผูกลูกค้าสำหรับส่งงาน</p></div>
             </a>
-        <div id="admin-section" class="hidden w-full flex flex-col items-center">
-            <a href="/admin.html" class="w-full max-w-sm bg-white p-5 rounded-xl shadow-sm border border-emerald-200 hover:shadow-lg hover:border-emerald-500 transition-all flex items-center gap-4 group">
+        <div id="admin-section" class="w-full flex flex-col items-center">
+            <a href="/admin.html" id="menu-admin" class="w-full max-w-sm bg-white p-5 rounded-xl shadow-sm border border-emerald-200 hover:shadow-lg hover:border-emerald-500 transition-all flex items-center gap-4 group">
                 <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-emerald-600 group-hover:text-white transition-colors"><i class="fa-solid fa-database"></i></div>
                 <div>
                     <h4 class="font-bold text-slate-800 group-hover:text-emerald-700">จัดการข้อมูลหลังบ้าน</h4>
@@ -105,31 +107,9 @@
         </div>
     </main>
 
-    <script>
-        window.addEventListener('DOMContentLoaded', () => {
-            const savedUser = localStorage.getItem('tms_user');
-            if (!savedUser) { window.location.href = '/login.html'; return; }
-            
-            const user = JSON.parse(savedUser);
-            document.getElementById('user-fullname').innerText = user.fullName || user.username;
-            const roleName = (user.role || 'USER').toUpperCase();
-            document.getElementById('user-role-badge').innerText = roleName;
-
-            const p = user.permissions || {};
-            // จัดการสิทธิ์การมองเห็นเมนู
-            if (p.admin || roleName === 'ADMIN') document.getElementById('admin-section').classList.remove('hidden');
-            if (p.monitor || roleName === 'ADMIN') { document.getElementById('menu-monitor').classList.remove('hidden'); document.getElementById('menu-monitor').style.display = 'flex'; }
-            if (p.booking || roleName === 'ADMIN') { document.getElementById('menu-booking').classList.remove('hidden'); document.getElementById('menu-booking').style.display = 'flex'; }
-            if (p.billing || roleName === 'ADMIN') { document.getElementById('menu-billing').classList.remove('hidden'); document.getElementById('menu-billing').style.display = 'flex'; }
-            
-            const dashboardAllowed=(p.dashboard??p.billing)||p.admin||roleName==='ADMIN';
-            document.getElementById('menu-dashboard').classList.toggle('hidden',!dashboardAllowed);
-            document.getElementById('menu-dashboard').style.display=dashboardAllowed?'flex':'none';
-        });
-
-        function logout() { localStorage.removeItem('tms_user'); window.location.href = '/login.html'; }
-    </script>
-    <script src="/js/auth.js?v=20261215-workspaces"></script>
+    <script src="/js/auth.js?v=20261218-menu-access"></script>
+    <script src="/js/login-welcome-state.js?v=20261218"></script>
+    <script src="/js/login-welcome.js?v=20261218"></script>
     <script src="/js/password.js"></script>
 </body>
 </html>

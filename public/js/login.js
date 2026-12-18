@@ -1,6 +1,7 @@
 (function(){
     const reauth=new URLSearchParams(location.search).get('reauth')==='1';
     document.addEventListener('DOMContentLoaded',()=>{
+        window.TmsWelcomeState?.clear();
         // A remembered display name is not proof that the server session is valid.
         let user;try{user=JSON.parse(localStorage.getItem('tms_user')||'null');}catch{}
         if(user?.username)document.getElementById('username').value=user.username;
@@ -22,7 +23,10 @@
             if(reauth){
                 document.getElementById('login-form').classList.add('hidden');document.getElementById('login-notice').classList.add('hidden');
                 const success=document.getElementById('login-success');success.textContent='เข้าสู่ระบบแล้ว · กลับไปแท็บงานเดิมแล้วกดปุ่มที่ต้องการอีกครั้งได้เลย ไม่ต้องรีเฟรชแท็บงาน';success.classList.remove('hidden');
-            }else location.href='/index.html';
+            }else {
+                window.TmsWelcomeState?.mark(result.user);
+                location.href='/index.html';
+            }
         }catch(failure){message.textContent=failure.message||'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้';error.classList.remove('hidden');}
         finally{button.innerHTML=original;button.disabled=false;}
     };

@@ -34,8 +34,10 @@ test('home menu reflects a dashboard-only grant and an explicit dashboard denial
     try{
         for(const [permissions,dashboard,billing]of [[{dashboard:true,billing:false},true,false],[{dashboard:false,billing:true},false,true],[{billing:true},true,true]]){
             w.localStorage.setItem('tms_user',JSON.stringify({username:'staff',role:'Staff',permissions}));w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
-            assert.equal(w.document.getElementById('menu-dashboard').style.display==='none',!dashboard);
-            assert.equal(w.document.getElementById('menu-billing').style.display==='none',!billing);
+            assert.equal(w.document.getElementById('menu-dashboard').style.display,'flex');
+            assert.equal(w.document.getElementById('menu-billing').style.display,'flex');
+            assert.equal(w.document.getElementById('menu-dashboard').getAttribute('aria-disabled')==='true',!dashboard);
+            assert.equal(w.document.getElementById('menu-billing').getAttribute('aria-disabled')==='true',!billing);
         }
     }finally{await w.happyDOM.abort();}
 });
